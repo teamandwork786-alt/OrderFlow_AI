@@ -22,6 +22,13 @@ const eventDetails = {
       line_count: z.number().int().min(1)
     })
     .strict(),
+  ORDER_CONFIRMATION_EMAIL_FAILED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      error_code: z.enum(["DELIVERY_FAILED"])
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

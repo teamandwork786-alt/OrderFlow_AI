@@ -1,0 +1,195 @@
+I have reviewed your Slice 1B merge and delivery preflight
+report. The merge and verification results are accepted.
+
+You may proceed with the following decisions.
+
+DECISION 1 — PRE-DELIVERY-MAIN TAG
+
+APPROVED.
+
+Create the annotated tag:
+
+pre-delivery-main
+
+Point it exactly at commit:
+
+501c959
+
+Before creating it, verify:
+- Current main HEAD is 501c959.
+- Working tree is clean.
+- The tag does not already exist.
+
+Do not push the tag to GitHub.
+Keep it local.
+
+DECISION 2 — PLAN.MD CHANGES
+
+APPROVED WITH RESTRICTIONS.
+
+Each delivered slice may update plan.md to:
+- Update the document version where required.
+- Append its corresponding change-log entry.
+- Mark the relevant change as awaiting review.
+
+However:
+- Sections 9 and 10 must remain unchanged.
+- Do not mark any human approval as accepted.
+- Do not fill in human sign-off fields.
+- Do not record acceptance on my behalf.
+- Do not change scope, architecture or acceptance criteria.
+- Report every plan.md change in the slice report.
+
+DECISION 3 — .ENV.EXAMPLE CHANGES
+
+APPROVED WITH RESTRICTIONS.
+
+You may apply the delivered .env.example changes required
+by each slice.
+
+However:
+- Preserve existing database credentials and URLs.
+- Do not introduce random database passwords.
+- Do not change the existing PostgreSQL roles.
+- Do not overwrite settings unrelated to the slice.
+- Explain every removed setting.
+- Specifically explain why DELIVERY_CHARGE_PKR is removed
+  and where its replacement is defined.
+- Keep the file consistent with the current architecture.
+
+Show me the exact diff in each slice report.
+
+DECISION 4 — .ENV FILE
+
+NOT APPROVED FOR NOW.
+
+Do not create .env yet.
+
+Do not modify the running Compose environment.
+Do not randomize database credentials.
+Do not change existing database connection URLs.
+
+If isolated browser testing requires environment variables,
+create a temporary settings file OUTSIDE the repository.
+
+Use random values for test-only secrets where necessary.
+Never print secret values in logs or reports.
+
+Ask me again if a permanent .env file becomes necessary.
+
+DECISION 5 — ISOLATED BROWSER TESTING
+
+APPROVED WITH STRICT ISOLATION.
+
+I approve creating a separate database named:
+
+orderflow_e2e
+
+It must be completely independent of:
+- orderflow
+- orderflow_test
+
+Before creating it:
+1. Verify that orderflow_e2e does not already exist.
+2. Confirm the database creation command targets only
+   orderflow_e2e.
+3. Do not modify either existing database.
+4. Do not modify or reset the running PostgreSQL container.
+5. Do not stop or restart any existing containers.
+
+You may run migrations and seed data ONLY against
+orderflow_e2e.
+
+ALLOW_DESTRUCTIVE_SEED=true may only be used when the
+connection is explicitly confirmed to target orderflow_e2e.
+
+Add safety checks that abort if the target database is
+orderflow or orderflow_test.
+
+Run isolated local servers on the proposed free ports:
+- API: 3100
+- Mock OIDC: 4001
+- Web: 5174
+- Analytics: 4101
+
+Do not interfere with the existing Docker application.
+
+Run the Playwright browser tests against the isolated
+environment.
+
+Report:
+- Tests executed.
+- Tests passed.
+- Tests failed.
+- Screenshots or other available test evidence.
+- Any remaining browser issues.
+
+DECISION 6 — TEST DATABASE GROWTH
+
+I DO NOT approve unlimited growth of orderflow_test.
+
+Before proceeding with repeated test runs, inspect how
+the tests create their data and propose a safe solution.
+
+Preferred options:
+- An isolated disposable database for each test run.
+- A dedicated test-data cleanup mechanism that only
+  affects test-owned records.
+- Another isolated strategy that does not touch
+  orderflow.
+
+Never reset or truncate orderflow_test without asking me.
+
+Do not allow test data to accumulate indefinitely.
+
+ADDITIONAL OPEN ITEMS
+
+Before starting Slice 1C, report the following:
+
+1. Migration 0015 is not listed in plan.md section 6.
+   Explain why and propose the correct documentation fix.
+
+2. Two approved offline packages are unused.
+   Explain whether they are optional, required or
+   accidentally omitted.
+
+3. Confirm the Git workflow for all future slices.
+   Use my approved workflow:
+   - Each slice gets its own branch.
+   - Each slice is based on the previous accepted main.
+   - Review and verify the slice.
+   - Merge into local main using --no-ff.
+   - Do not push to GitHub.
+   - Preserve the slice branch and commit history.
+
+EXECUTION ORDER
+
+1. Create and verify pre-delivery-main at 501c959.
+2. Prepare the isolated browser-test environment.
+3. Run Slice 1B browser tests.
+4. Resolve the test database growth strategy.
+5. Report migration 0015 and offline package questions.
+6. Write 00-preflight.md with the actual timestamps,
+   decisions, checks and evidence.
+
+After completing these tasks, STOP.
+
+Do not start applying Slice 1C until I have reviewed
+the complete report and explicitly approved it.
+
+GENERAL SAFETY RULES
+
+- Never push to GitHub.
+- Never change remote branches.
+- Never force-push.
+- Never delete existing branches.
+- Never modify existing user data.
+- Never reset orderflow or orderflow_test.
+- Never stop or restart the four existing containers.
+- Never overwrite project documentation without approval.
+- Never record human sign-off on my behalf.
+- Never silently change the approved architecture or PRD.
+
+If an unexpected issue occurs, stop and report it.
+
+Proceed with the approved preflight tasks only.

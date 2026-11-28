@@ -45,3 +45,35 @@ Human follow-up:
 Rebuilt the Slice 1B API, web, and mock OIDC containers after discovering the running stack still served the Slice 1A API (the storefront route returned 404). The current API then returned an empty product list. With the user's approval, ran the guarded seed against the configured Compose database; it completed and the storefront returned all eight products.
 
 Verification after rebuild and seed: lint, typecheck, format check, 74 unit/integration tests, 17 SQL tests, and all 17 Playwright tests passed. API, mock OIDC, web, and PostgreSQL were healthy. The checkout walkthrough by a human and review of product descriptions are still pending. No slice acceptance or merge decision was made.
+
+
+---
+
+# Slice 1C workflow log
+
+Date: 2026-11-28
+Branch: `slice/1C-email-status-link` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first: OpenAPI and shared schemas, `0003_email_outbox` with grants, the `EmailAdapter` port and mock adapter, the single outbox insert inside the order transaction, after-commit delivery with `FAILED` marking and audit, `GET /admin/email-outbox`, the token status link with a per-IP limiter, `/track`, and the Admin & Health shell with the Email outbox section.
+
+Notable points:
+- The web app imports `@orderflow/shared` from its built `dist`; the first browser run failed until the shared package was rebuilt. `npm run typecheck` and `npm run build` already rebuild it.
+- The staff navigation lists only pages that exist; each later slice adds its entry.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Read an outbox email by eye; confirm the wording.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
+---
+
+## Local integration (agent)
+
+Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+
+| Slice | Delivered code applied | Integration fixes (commits) | Notes |
+|---|---|---|---|
+| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |

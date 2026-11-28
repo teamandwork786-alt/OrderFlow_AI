@@ -1,0 +1,12 @@
+2026-11-29T01:59:04+05:00 slice-tools.sh preview S1C (before apply, HEAD 1752626)
+preview S1C: 37 files; new=18; replace-unchanged=19; replace-with-local-change=0
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/app.ts apps/api/src/config.ts apps/api/src/http/routes/storefront.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/orders/index.ts apps/web/src/view/app.tsx apps/web/src/view/page-frame.tsx apps/web/src/view/styles.css docker-compose.yml docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md .env.example packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md
+migration 0003_email_outbox statements: CREATE TABLE email_outbox; CREATE INDEX email_outbox_created_at_idx; CREATE FUNCTION email_outbox_guard_update; CREATE TRIGGER email_outbox_guard_update (additive only)
+2026-11-29T01:59:10+05:00 apply-slice.sh S1C . -> applied S1C
+slice-tools.sh postapply S1C (after the -uall tool fix):
+postapply S1C: delivered files identical in working tree: yes
+changed paths: 37; manifest lines: 37; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0
+git diff --check: clean
+ 19 files changed, 649 insertions(+), 11 deletions(-)   (tracked files; 18 new files untracked until staged)
+package.json / package-lock.json: unchanged (npm ci not needed)

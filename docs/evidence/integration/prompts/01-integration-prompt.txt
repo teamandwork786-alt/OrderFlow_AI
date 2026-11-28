@@ -1,0 +1,166 @@
+# ORDERFLOW AI - SEQUENTIAL SLICE INTEGRATION INTO LOCAL MAIN, WITH FULL EVIDENCE RECORD
+
+You are working in my local ISE_PROJECT repository (OrderFlow AI), a university final project (Deliverable D4, AI-Native Development Workflow). It is graded on product quality AND process quality. A feature or step that cannot be shown with evidence at the demo may get no credit. So this job has two equal parts:
+  PART A - integrate 13 already-implemented slices into LOCAL main, one slice at a time, each on its own branch, and make everything work.
+  PART B - keep a complete, truthful record of every action: WHEN it happened, WHAT was done, WHY, and HOW, for every slice, command group, failure, fix, conflict, decision and artefact change.
+
+DO NOT DEVELOP THE SLICES FROM SCRATCH. The code already exists in the delivery folders. Your job is integration, debugging, verification, local Git management and evidence. Do not redesign, replace or unnecessarily rewrite anything. Read this whole prompt before acting.
+
+======================================================================
+1. SOURCE DELIVERY
+======================================================================
+Location: "~/Downloads/Orderflow delivery" (the path contains a space: QUOTE it in every command). It is either an extracted directory or a ZIP. If it is a ZIP, extract it into a NEW EMPTY directory outside the repository (for example ~/orderflow-delivery-extracted). Never extract inside the repository. Never overwrite an existing extraction without checking it.
+
+It contains DELIVERY_GUIDE.md, apply-slice.sh, verify-slice.sh, slice-manifest.txt and folders S1C S1D S1E S1F S2A S2B S2C S3 S4A S4B S5A S5B S5C. Each folder holds repo-relative files for one slice; copying the folder CONTENTS onto the repo root applies the slice. Slices are cumulative: a later folder may replace a file from an earlier one, and the later copy is intended.
+
+Order and branch names (exact):
+ 1 S1C  slice/1C-email-status-link
+ 2 S1D  slice/1D-catalogue-photos
+ 3 S1E  slice/1E-staff-queue
+ 4 S1F  slice/1F-payments
+ 5 S2A  slice/2A-staff-workspace
+ 6 S2B  slice/2B-dispatch-delivery
+ 7 S2C  slice/2C-offline
+ 8 S3   slice/3-stock-requests
+ 9 S4A  slice/4A-address-requests
+10 S4B  slice/4B-cancellation
+11 S5A  slice/5A-refunds
+12 S5B  slice/5B-reports
+13 S5C  slice/5C-admin-health
+
+DELIVERY_GUIDE.md has, per slice, the files, the commit message, verification commands, browser-test filter and human-only tasks. Read it completely first. It wins over this prompt on a specific command or commit message, unless that would break a hard rule below.
+
+======================================================================
+2. HARD RULES (never break)
+======================================================================
+Git safety
+- DO NOT PUSH. No git push, no remote changes, no pull requests. Local only. Do not change git config or the remote configuration. Use my configured git identity.
+- No destructive Git: no force, no reset --hard, no rebase of existing branches, no amend, no branch deletion, no history rewriting, no git clean on tracked work, no switch/checkout that discards uncommitted changes. If something seems to need one of these, stop and ask me.
+- After a slice is merged into main, its branch is FROZEN: no commit, rebase, amend, rename or delete. Leave it exactly as merged.
+- Local lightweight tags are allowed (they are non-destructive): pre-delivery-main and integrated-<slice>. Never move or delete a tag.
+Protected documents
+- Never edit PRD.md, docs/architecture.md, AGENTS.md or any ADR. Differences between documents and code go into docs/proposed-changes.md as proposals for a human decision.
+- Never record Accept/Revise/Reject decisions or gate sign-offs in plan.md sections 9 and 10, and never write a human decision into the evidence files. Those are the team's.
+Secrets
+- Never read, print or commit .env or secrets. Never print a PostgreSQL URL. Put random local values into .env (SESSION_SECRET, OIDC secrets, MOCK_OIDC_DEMO_PASSWORD, INTERNAL_SERVICE_SECRET and similar) without displaying them. Make sure .env is git-ignored.
+Truthfulness (the most important rule for the evidence)
+- Report a test as passed only if you ran it in THIS integration and saw it pass. Give real counts (passed/failed/skipped). Results copied from the delivered docs are "delivered claim", never "verified here".
+- Every timestamp comes from the real clock at the moment of the event (run `date -Iseconds` or use the git commit date). Never invent, estimate or back-date. If something is written later than it happened, mark it "recorded later" with its own real timestamp.
+- Never invent human actions: no reviewer names, approvals, manual walkthroughs, demo rehearsals, member contributions, decisions or "AI output rejected by the team" that did not happen. Distinguish "automated check by the agent" from "human review".
+- If something cannot be verified (Docker, phone, manual walkthrough), say so explicitly.
+Markdown
+- Every Markdown file you create or edit is ASCII only: no emojis, curly quotes, em dashes, ellipsis characters, Unicode arrows or check marks.
+
+======================================================================
+3. ONE-TIME CHECKS BEFORE TOUCHING ANYTHING (show me the real results)
+======================================================================
+A. git status must be clean. If not, report exactly what is dirty and stop (no stash, no discard).
+B. You are in the right repository, on local main. Slice 1B must be present. The delivered folders were built against commit 31305b4 (S1B-Customer-order). Run: git merge-base --is-ancestor 31305b4 main, and git diff --stat 31305b4 main. The diff must be empty, or every difference must be listed to me and explained before you continue. If 1B is missing, stop.
+C. Create the local tag: git tag pre-delivery-main (if it already exists, do not overwrite; ask me).
+D. Read DELIVERY_GUIDE.md, slice-manifest.txt, package.json, package-lock.json, .env.example, docker-compose.yml, plan.md, README.md, docs/proposed-changes.md and docs/slices/*. Read PRD.md, docs/architecture.md, AGENTS.md and any ADRs only as reference (read-only).
+E. Environment: PostgreSQL running; the app database and the isolated orderflow_test database exist (create them from the names in .env.example if missing); .env created from .env.example with random local values; npm ci; npx playwright install chromium. Demo accounts and catalogue need the guide's seed command (ALLOW_DESTRUCTIVE_SEED=true npm run db:seed): run it once, only on the local development database, and first tell me what it resets and wait if the database holds data that could matter.
+F. None of the 13 branch names may exist locally. If one does, do not reuse, rename or delete it: stop and ask me.
+G. Create the evidence skeleton (section 6) and commit it on a first branch named evidence/00-skeleton ... NO: do not add branches. Instead create the skeleton files on the S1C branch as the first commit of that branch (see section 6).
+Write the results of A-F into docs/evidence/integration/00-preflight.md (with real timestamps, the commands and their outputs, redacted).
+
+======================================================================
+4. THE SLICE LOOP (ONE slice at a time; finish and merge it before starting the next)
+======================================================================
+Never create all branches from the original main. Every new branch is created from the CURRENT local main, which already contains all previously merged slices.
+
+STEP 1 Select slice (Quality Gate 1: Slice Readiness)
+ - git switch main; confirm clean, and confirm main contains every earlier slice.
+ - From docs/slices/SLICE_<id>_CONTEXT.md (inside the folder you are about to apply, read it from the delivery folder first), plan.md and DELIVERY_GUIDE.md, extract: slice id/name, scope, linked requirement(s)/PRD references, acceptance criteria (or references to PRD criteria), mode (HITL/AFK) and the delivered reason for it, owned scenarios. Record PRESENT or MISSING for each. If scope, requirement links or acceptance criteria are missing, do not code: write it to the record and stop for my decision (this is Gate 1 failing: clarify before coding).
+STEP 2 Create the branch: git switch -c <branch> from main.
+STEP 3 Load context (record exactly which files you read) and PREVIEW the apply:
+ - List the files in the delivery folder that will overwrite files already on main. Compare each with main's current copy. If main differs from the previously delivered version because of a local fix, re-apply that local fix on top of the new copy, record it, and re-run the affected tests. Never overwrite blindly.
+ - Compare against slice-manifest.txt using ONLY this folder's lines. git status may show fewer files than listed (identical files); EXTRA files are a stop condition.
+STEP 4 Apply: copy the folder CONTENTS onto the repo root (not the folder itself). Delete nothing unless the guide lists deletions. Then: npm ci if package-lock.json changed; npm run db:generate; npm run db:migrate. Do not edit existing migrations. If a migration fails, stop and report; no destructive database recovery.
+STEP 5 Run checks (Quality Gate 2: Functional Verification, and Gate 3 inputs)
+ - npm run lint; npm run typecheck; npm run format:check; npm test; npm run test:sql.
+ - Start the app with the ROOT scripts (npm run dev, or dev:oidc, dev:api, dev:analytics, dev:web; the per-workspace dev scripts do not load .env). Run the browser tests for the slice with the filter given in the guide: npm run test:e2e -- <filter>. Do not invent filters.
+ - Known behaviour: order creation is limited to 10/hour/user and sign-ins per 15 minutes; restart the API if a limit is hit and before a whole-suite run. Products titled "E2E ..." are test leftovers.
+ - Save the summary lines (counts) of each command to docs/evidence/integration/logs/<slice>-<check>.txt (strip colour codes, redact secrets and URLs, keep only the tail with the counts and any failures).
+STEP 6 Gate 3: Architecture / Constraint check. Check what can be checked automatically and record each result: PRD.md, docs/architecture.md and AGENTS.md unchanged (git diff against main is empty for them); no DELETE/TRUNCATE grants for the app role (SQL tests); migrations additive and numbered in order; cross-module access only through module index files; only the audit module writes audit events; money as strings; no secrets or .env in the commit; Markdown ASCII only; no out-of-scope features (AGENTS section 3.2). List violations honestly. This is the agent's automated check, not the team's review.
+STEP 7 Debug and fix genuine defects only
+ - For each failure: find the root cause; make the smallest fix that keeps the slice behaviour and earlier slices working; re-run the failing check and every check the fix could affect. Never delete a test, weaken an assertion or skip a check. If a test or requirement looks wrong or unclear, explain and stop for my decision.
+ - Every failure/correction loop gets its own entry in the slice record (see section 5). Fixes needed to make the slice work are committed ON THE SLICE BRANCH before merging, as separate commits with clear subjects.
+STEP 8 Commit the slice with the exact message from DELIVERY_GUIDE.md, including the Co-Authored-By and Claude-Session lines. Review staged files first: no .env, secrets, databases, build output or unrelated files. Commit the slice evidence file (branch part) in the same branch, as a separate commit "docs(evidence): <slice> branch record".
+STEP 9 Merge (Quality Gate 4: Regression / Integration check)
+ - git switch main; confirm clean; git merge --no-ff <branch> -m "merge: <slice name> into main". Resolve conflicts carefully: keep what earlier slices need plus the new slice's intent; never take one side blindly; record every conflict (file, both sides, decision, why). If unclear, stop and ask.
+ - On main run the full checks again: lint, typecheck, format:check, npm test, npm run test:sql and the slice's browser tests. From S2C onward (and whenever shared screens or workflows changed) run the WHOLE browser suite with the API restarted first. It must work after integration. A defect found only after the merge is fixed with a NEW commit on main; never touch the merged branch.
+STEP 10 Freeze and record
+ - Create the local tag integrated-<slice> on the merge commit. Confirm the branch tip is unchanged since its last commit.
+ - Write the main part of the slice record (post-merge results, merge commit, conflicts, plan.md state) and the updates in section 6, commit them on main as "docs(evidence): <slice> integration record", and re-check git status is clean.
+STEP 11 Print the slice report (section 7) and continue to the next slice automatically, unless a stop condition occurs.
+
+STOP AND ASK ME when: the tree is dirty unexpectedly; main lacks Slice 1B or differs from 31305b4 unexplained; a branch name exists; delivery contents or the manifest do not match the guide; a Gate 1 item is missing; a conflict is unclear; a failure is not a clear fixable defect; a migration fails; a database action could lose data; something needs push/force/reset/delete/rewrite; a protected document would need editing; a human decision or approval is required. Do not stop for routine, clearly diagnosed fixes, and never silently bypass a failed check.
+
+If interrupted (context limit, crash): work out the state from git branch, git log, tags and docs/evidence/integration/, resume at the first slice that is not merged, and never redo a merged slice.
+
+======================================================================
+5. THE RECORD: WHEN / WHAT / WHY / HOW FOR EVERYTHING
+======================================================================
+Write evidence AS THINGS HAPPEN, not at the end. Files live in docs/evidence/integration/ (no delivery folder contains this path, so later slices cannot overwrite it). Do NOT write integration notes into docs/evidence/workflow-log.md or test-evidence.md: each delivery folder contains those files whole and the next slice would overwrite them.
+
+5.1 Event rule. Every meaningful event gets one entry with these five fields, no exceptions:
+  WHEN  real timestamp (date -Iseconds) and, for Git events, the commit id and commit time
+  WHAT  exactly what happened (action, files, command, result in real numbers)
+  WHY   the reason: the requirement, rule, failure or decision behind it
+  HOW   the method: the exact command(s), the files read, how the cause was found, how the result was checked
+  WHO   "Claude Code agent (supervised by: <human to fill>)" or the human name only if I state it
+Meaningful events: preflight checks; reading the context; each apply; each command group and its result; each failure; each root-cause finding; each fix (with the alternative fixes considered and why rejected); each re-test; each conflict and resolution; each Git operation (branch, commit, merge, tag); each artefact change (plan.md, README, proposed-changes); each thing not verified; each stop and my answer.
+
+5.2 Per-slice file docs/evidence/integration/<slice>.md (for example S1C.md) with these sections:
+  A. Identity: slice id/name; linked requirement(s) and PRD references; responsible member (leave "(human to fill)"); branch; main commit before; implementation commit; fix commits; merge commit; tag.
+  B. Gate 1 - Slice Readiness: scope; requirements; acceptance criteria (quote the source file and section); result PRESENT/MISSING.
+  C. Mode and reason: HITL or AFK as stated in the slice context, with its reason, plus a factual line on how this integration was run (agent executed, human supervising).
+  D. Context loaded: the exact files read, and the AI chat/task reference (Claude Code integration session in VS Code, start timestamp, and the original delivery session link from the commit trailers).
+  E. Event timeline: table WHEN | WHAT | WHY | HOW | RESULT.
+  F. Apply details: files applied; files replaced or updated from earlier slices; local fixes re-applied; manifest comparison.
+  G. Gate 2 - Functional verification: the Testing Evidence table (5.3).
+  H. Gate 3 - Architecture/constraint check: checklist with real results; "agent automated check only; team review: PENDING".
+  I. Gate 4 - Regression/integration: results on the branch and on main (counts); whole browser suite from S2C onward; conflicts.
+  J. Failures, iterations and corrections: for each loop: symptom, evidence, root cause, why this fix, alternatives rejected, how verified, commit id. If there were none, write "none occurred in this integration" (do not invent any).
+  K. Human decision: "Accept / Revise / Reject: PENDING. By: ____ Date: ____ Reason: ____" (always left for the team).
+  L. Integration evidence: merge command and commit, conflicts, post-merge results, branch-frozen confirmation (tip commit id before and after).
+  M. Context updates: plan.md state at this point (commit id, the change-log row for the slice, how to retrieve: git show integrated-<slice>:plan.md), proposed-changes items, README changes, ADR changes (none by the agent; proposals only).
+  N. Not verified and human-only tasks (from the guide).
+  O. Evidence index: commit ids, log files, test ids.
+
+5.3 Testing Evidence table (per slice, exactly these columns, required by the testing instructions):
+  | Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+  Test Type is one of: Functional, Negative, EP, BVA, Regression, Integration, Security/Permission, Browser E2E, SQL contract. Build the rows from the tests that matter and that you actually ran in this integration (map test ids to requirements and the slice's acceptance criteria). Use EP/BVA rows only where the input really has classes or boundaries (quantities, lengths, dates, ranges, limits), not mechanically. Actual Result and Pass/Fail come only from this run's real output. If a test was not run, write NOT RUN and why. If something failed first and passed after a fix, keep BOTH rows (first attempt FAIL, then after the fix PASS) because failed attempts and retesting are demo evidence.
+
+5.4 Index file docs/evidence/integration/INDEX.md: one row per slice with the Workflow Evidence Log fields the deliverable demands: slice id/name and requirement(s) | leading member (human to fill) | acceptance criteria (reference) | HITL/AFK mode | AI chat/task reference | important iterations or correction loops | test/check result (counts) | human decision (always PENDING) | major issue/change | relevant plan.md version/commit | integration status (merge commit, tag, frozen). Update it after every slice.
+
+5.5 Plan history (plan.md is a living artefact; its history is mandatory). Do not edit plan.md sections 9 and 10. After each merge, record in INDEX.md and the slice file the plan.md commit id and blob id (git rev-parse main:plan.md), and copy a snapshot to docs/plan-history/plan-after-<slice>.md (ASCII). At the end, confirm that git log --follow plan.md and the snapshots reconstruct the whole evolution, and write docs/plan-history/README.md explaining how to retrieve any version.
+
+5.6 Group Contribution Log skeleton docs/evidence/integration/GROUP_CONTRIBUTION_LOG.md: rows per member (Ibrahim, Ihtesham, Taha, Ahmed) by slice with columns: slices owned | AI interactions | decisions | fixes | integration work | review/testing done. Fill ONLY facts that are in the repository history or that I tell you. Everything else stays "(member to fill)". Add one section that records exactly what the AI agent did in this integration. Never assign work to a person who did not do it.
+
+5.7 Prompt evidence: save this very prompt, unchanged, as docs/evidence/integration/prompts/integration-prompt.md, and save every later instruction I give you in the same folder with its real timestamp. Keep a "Rejected or revised approaches" section in INDEX.md listing, with real references, anything that was tried and changed during integration (for example a first fix that failed). List only real ones.
+
+======================================================================
+6. SKELETON (first commit on the S1C branch, before applying S1C)
+======================================================================
+Create: docs/evidence/integration/{00-preflight.md,INDEX.md,GROUP_CONTRIBUTION_LOG.md,logs/,prompts/integration-prompt.md} and docs/plan-history/README.md. Commit as "docs(evidence): add integration record skeleton" on slice/1C-email-status-link, then apply S1C.
+
+======================================================================
+7. REPORT AFTER EACH SLICE (plain ASCII text, also saved in the slice file)
+======================================================================
+Slice; branch; implementation commit; fix commits; merge commit; tag; migration applied; files applied; files replaced from earlier slices; local fixes re-applied; conflicts and resolution; exact commands; real results (passed/failed/skipped) on the branch and on main; Gate 1-4 outcomes (agent checks) and the pending human decision; failures and fixes with reasons; what was not verified; Docker limits; human-only tasks; current main commit; slice branch commit; working tree clean; branch frozen.
+
+======================================================================
+8. AFTER S5C: FINAL VALIDATION AND SUBMISSION MATERIAL
+======================================================================
+On main: lint, typecheck, format:check, npm test, npm run test:sql, and the WHOLE browser suite (API restarted first). Then:
+ 1. Gate 5 - Final Product Check: docs/evidence/integration/GATE5.md with a table of the main end-to-end flows (customer order to dispatch, payment, offline, stock request, address request, cancellation, refund, reports, roles and health), the core FRs, important edge cases and the NFRs that were checked (accessibility/keyboard, 375/768/1280 widths, permissions, data safety), each with the real result from this run or "needs human demo". Use the existing demo-path browser test (scenario 68) as automated evidence, labelled as automated only.
+ 2. Final Project Report: docs/FINAL_PROJECT_REPORT.md (start from docs/FINAL_REPORT.md) with: implemented scope; architecture and implementation summary; key challenges; CCP Analysis with all eight elements (problem statement; complexity drivers; at least one trade-off; at least two alternatives and why the chosen one won, reusing architecture/ADR reasoning; system integration; solution evaluation with real measured evidence, such as the real test counts and, only if you actually measure them, real response times; scalability and feasibility; ethical/societal impact: privacy, security, legal, accessibility); limitations and known issues; group contribution summary (member rows left "(member to fill)"). Base every statement on the repository documents and real results.
+ 3. Final Demo readiness checklist docs/DEMO_CHECKLIST.md mapping each demo item to its evidence: working product and major flows; core requirements; plan.md evolution; vertical-slice decomposition; at least one complete implementation loop; an AI output that was revised or rejected; integration of multiple slices; testing evidence; one CCP trade-off/alternative; individual contributions. Mark each READY (evidence path), NEEDS HUMAN, or NOT AVAILABLE. For "an AI output that was revised or rejected", list only real candidates found in the records (real failed first attempts, corrected fixes, rejected alternatives) and say a team member must confirm and own the choice. Do not create one.
+ 4. docs/RUN_AND_ACCESS.md: exact steps to run the product locally (root scripts), the demo accounts (emails; the password is in the environment variable named MOCK_OIDC_DEMO_PASSWORD, never print its value), the ports, and how to reset test data.
+ 5. docs/DEFENSE_GUIDE.md: for each slice 4 to 6 lines (what it does, why it exists, how it works, the main trade-off, where its tests are) so any member can explain it. Facts only, from the repository.
+ 6. Verify: all 13 slices present; Slice 1B still works; all migrations applied; no secrets or unintended files committed; all new Markdown is ASCII; git log --oneline --graph; list the 13 branches with their commit ids and confirm each is unchanged since its merge; list the integrated-<slice> tags; confirm nothing was pushed, no remote was changed, no history was rewritten, and the working tree is clean.
+ 7. Commit these on main as "docs(evidence): final validation and submission material" (no push).
+Final summary to me: real test counts, everything not verified, manual testing still required, human-only tasks, pending decisions in docs/proposed-changes.md, outstanding defects, and the list of records the team must complete by hand (human decisions, responsible members, contribution rows, the confirmed revised/rejected AI output, demo rehearsal). Mark no human decision or gate as complete.
+
+START NOW with section 3 (one-time checks). Show me their actual results before you modify any project file. If they pass, begin S1C and follow the full workflow through S5C. After S1C only, pause and show me its slice report so I can confirm the setup and the record format before the other 12.

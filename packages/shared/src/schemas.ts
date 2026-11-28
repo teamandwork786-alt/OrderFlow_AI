@@ -146,6 +146,37 @@ export const CustomerOrderListSchema = z.object({
   total: z.int()
 });
 
+/** Status-only view behind the emailed tracking link (Slice 1C). */
+export const TrackingStatusSchema = z.object({
+  order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+  lifecycle_status: OrderStatusSchema,
+  created_at: z.string(),
+  payment_verified_at: z.string().nullable(),
+  dispatched_at: z.string().nullable(),
+  delivered_at: z.string().nullable(),
+  tracking_number: z.string().nullable()
+});
+
+export const EmailOutboxItemSchema = z.object({
+  id: z.uuid(),
+  order_number: z.string(),
+  to_address: z.string(),
+  subject: z.string(),
+  body_text: z.string(),
+  status: z.enum(["STORED", "FAILED"]),
+  error_code: z.string().nullable(),
+  created_at: z.string()
+});
+
+export const EmailOutboxListSchema = z.object({
+  items: z.array(EmailOutboxItemSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export type TrackingStatus = z.infer<typeof TrackingStatusSchema>;
+export type EmailOutboxItem = z.infer<typeof EmailOutboxItemSchema>;
 export type CreateOrderBody = z.infer<typeof CreateOrderBodySchema>;
 export type CustomerOrder = z.infer<typeof CustomerOrderSchema>;
 export type StorefrontProduct = z.infer<typeof StorefrontProductSchema>;

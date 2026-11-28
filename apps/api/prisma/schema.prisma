@@ -115,6 +115,7 @@ model Order {
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   items             OrderItem[]
   checklistSteps    ChecklistStep[]
+  emailOutbox       EmailOutbox?
 
   @@index([customerUserId, createdAt(sort: Desc)], map: "orders_customer_user_id_created_at_idx")
   @@map("orders")
@@ -160,4 +161,19 @@ model IdempotencyKey {
 
   @@unique([actorId, requestId], map: "idempotency_keys_actor_request_key")
   @@map("idempotency_keys")
+}
+
+model EmailOutbox {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId   String   @unique(map: "email_outbox_order_id_key") @map("order_id") @db.Uuid
+  toAddress String   @map("to_address") @db.VarChar(320)
+  subject   String   @db.VarChar(200)
+  bodyText  String   @map("body_text")
+  status    String   @default("STORED") @db.VarChar(10)
+  errorCode String?  @map("error_code") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "email_outbox_created_at_idx")
+  @@map("email_outbox")
 }

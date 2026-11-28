@@ -174,6 +174,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/storefront/orders/{orderNumber}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Status-only tracking link (Slice 1C)
+     * @description Public, no session. Returns status, timestamps and the tracking number only: never an address, phone, name, item or price. A wrong, missing or malformed token and an unknown order number all return the same 404. Limited per IP (default 30 per minute). Responses are sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+     */
+    get: operations["getOrderStatusByToken"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/email-outbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the mock email outbox (Slice 1C)
+     * @description Requires `system.manage` (Owner and Admin). Newest first. The outbox holds the recipient address and the tracking link, never a delivery address, phone or price.
+     */
+    get: operations["listEmailOutbox"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -252,6 +292,46 @@ export interface components {
       delivery_address: string;
       note?: string | null;
       items: components["schemas"]["CustomerOrderItem"][];
+    };
+    TrackingStatus: {
+      order_number: string;
+      /** @enum {unknown} */
+      lifecycle_status:
+        | "PENDING_PAYMENT"
+        | "PAID"
+        | "PREPARING"
+        | "DISPATCHED"
+        | "DELIVERED"
+        | "CANCELLED";
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      payment_verified_at: string | null;
+      /** Format: date-time */
+      dispatched_at: string | null;
+      /** Format: date-time */
+      delivered_at: string | null;
+      /** @description Always null until the dispatch slice records one */
+      tracking_number: string | null;
+    };
+    EmailOutboxItem: {
+      /** Format: uuid */
+      id: string;
+      order_number: string;
+      to_address: string;
+      subject: string;
+      body_text: string;
+      /** @enum {unknown} */
+      status: "STORED" | "FAILED";
+      error_code: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    EmailOutboxList: {
+      items: components["schemas"]["EmailOutboxItem"][];
+      page: number;
+      page_size: number;
+      total: number;
     };
   };
   responses: {
@@ -561,6 +641,58 @@ export interface operations {
       401: components["responses"]["ApiError"];
       403: components["responses"]["ApiError"];
       404: components["responses"]["ApiError"];
+    };
+  };
+  getOrderStatusByToken: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: never;
+      path: {
+        orderNumber: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Order status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrackingStatus"];
+        };
+      };
+      404: components["responses"]["ApiError"];
+      429: components["responses"]["ApiError"];
+    };
+  };
+  listEmailOutbox: {
+    parameters: {
+      query?: {
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of stored emails */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmailOutboxList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
     };
   };
 }

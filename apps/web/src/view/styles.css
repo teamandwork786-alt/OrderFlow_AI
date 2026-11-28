@@ -349,3 +349,162 @@ h1 {
       border-color 120ms ease;
   }
 }
+
+/* Staff navigation and Admin & Health (Slice 1C) */
+
+.ops-nav {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.ops-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: min(100% - 2rem, 64rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-nav-link {
+  display: inline-block;
+  padding: 0.75rem 1rem;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ops-nav-link:hover,
+.ops-nav-link.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.admin-tab {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+}
+
+.card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.outbox-list {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outbox-item {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--page);
+}
+
+.outbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.outbox-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.outbox-meta dt,
+.track-times dt {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.outbox-meta dd,
+.track-times dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.outbox-body {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pill-ok {
+  background: #e3f4e8;
+  color: #17603a;
+}
+
+.pill-bad,
+.pill-cancelled {
+  background: #fde8e6;
+  color: #9b1c12;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.track-card {
+  max-width: 34rem;
+}
+
+.track-status {
+  margin: 0 0 1rem;
+}
+
+.track-times {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}

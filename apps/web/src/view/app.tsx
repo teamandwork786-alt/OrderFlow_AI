@@ -16,6 +16,8 @@ import { CartPage } from "./cart-page.js";
 import { CheckoutPage } from "./checkout-page.js";
 import { OrderDetailPage, MyOrdersPage } from "./my-orders-pages.js";
 import { ShopPage } from "./shop-page.js";
+import { AdminHealthPage } from "./admin-pages.js";
+import { TrackPage } from "./track-page.js";
 import { AdminSignInPage } from "./admin-sign-in-page.js";
 import { SignInPage } from "./sign-in-page.js";
 
@@ -124,6 +126,15 @@ function RoutedApp() {
             </AuthenticatedRoute>
           }
         />
+        <Route
+          path="/admin/*"
+          element={
+            <AuthenticatedRoute signInPath="/admin/sign-in">
+              {(user) => <AdminHealthPage user={user} />}
+            </AuthenticatedRoute>
+          }
+        />
+        <Route path="/track" element={<TrackPage />} />
         <Route path="/no-access" element={<NoAccessPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

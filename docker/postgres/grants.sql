@@ -32,3 +32,9 @@ GRANT SELECT ON products TO orderflow_app;
 GRANT UPDATE (updated_at) ON products TO orderflow_app;
 GRANT SELECT, INSERT ON orders, order_items, checklist_steps, idempotency_keys TO orderflow_app;
 GRANT USAGE ON SEQUENCE order_number_seq TO orderflow_app;
+
+-- Slice 1C (0003_email_outbox). The app role inserts the stored email with
+-- the order and may later update only status and error_code. Never
+-- DELETE/TRUNCATE. The read-only analytics role has no access.
+GRANT SELECT, INSERT ON email_outbox TO orderflow_app;
+GRANT UPDATE (status, error_code) ON email_outbox TO orderflow_app;

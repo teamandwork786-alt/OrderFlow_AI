@@ -1,0 +1,22 @@
+# plan.md history
+
+`plan.md` is the team's living master plan. Its full history is kept in Git; this folder adds a readable snapshot after each slice integrated into local main.
+
+## How to retrieve any version
+
+- Every committed version: `git log --follow --format='%h %ad %s' --date=iso-strict -- plan.md`
+- One version as text: `git show <commit>:plan.md`
+- The version right after a slice was integrated: `git show integrated-<slice>:plan.md` (for example `git show integrated-S1C:plan.md`)
+- The version before any delivered slice: `git show pre-delivery-main:plan.md`
+- Differences between two versions: `git diff <commit-a> <commit-b> -- plan.md`
+- Snapshot files in this folder: `plan-after-<slice>.md`, copied from `main` right after the slice's merge commit (identical to `git show integrated-<slice>:plan.md`)
+
+## Rules followed during the integration
+
+- Each delivered slice changes `plan.md` only in its header version line and by appending one change-log row (section 11) marked "awaiting review" (approved by the user with restrictions; see `docs/evidence/integration/prompts/03-decisions-after-1B-merge.txt`).
+- Sections 9 and 10 (human sign-offs and decisions) are not changed by the agent; the automated Gate 3 check compares them with `pre-delivery-main` for every slice.
+
+## Index of snapshots
+
+| Snapshot | Merge commit | plan.md blob |
+|---|---|---|
