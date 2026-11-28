@@ -1,7 +1,7 @@
 import { MAX_QUANTITY } from "../model/cart.js";
 import { formatPkr, parseMoney } from "../model/money.js";
 import type { PricedLine } from "../controller/storefront.js";
-import { CategoryTile } from "./storefront-art.js";
+import { ProductPicture } from "./storefront-art.js";
 
 interface BagLinesProps {
   lines: PricedLine[];
@@ -18,7 +18,7 @@ export function BagLines({ lines, onQuantity, onRemove }: BagLinesProps) {
         return (
           <li key={product.id} className="sf-line">
             <div className="sf-line-art">
-              <CategoryTile category={product.category} />
+              <ProductPicture product={product} />
             </div>
             <div className="sf-line-body">
               <p className="sf-line-title">{product.title}</p>

@@ -88,6 +88,7 @@ model Product {
   createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
   orderItems   OrderItem[]
+  images       ProductImage[]
 
   @@map("products")
 }
@@ -176,4 +177,29 @@ model EmailOutbox {
 
   @@index([createdAt(sort: Desc), id(sort: Desc)], map: "email_outbox_created_at_idx")
   @@map("email_outbox")
+}
+
+model ProductImage {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  fileName    String   @unique(map: "product_images_file_name_key") @map("file_name") @db.VarChar(60)
+  contentType String   @map("content_type") @db.VarChar(20)
+  byteSize    Int      @map("byte_size")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdBy   String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([productId, isActive, sortOrder, createdAt], map: "product_images_product_active_idx")
+  @@map("product_images")
+}
+
+model SystemSetting {
+  key       String   @id @db.VarChar(60)
+  value     Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("system_settings")
 }

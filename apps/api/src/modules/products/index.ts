@@ -1,7 +1,24 @@
 import { Prisma } from "@prisma/client";
 import type { StorefrontProduct } from "@orderflow/shared";
 import { prisma } from "../../db/prisma.js";
+import { getDeliveryCharge } from "../settings/index.js";
 import { heldProductIds } from "../stock/index.js";
+import { imagePath } from "./admin.js";
+
+export {
+  addProductImages,
+  createProduct,
+  listAdminProducts,
+  updateProduct,
+  updateProductImage
+} from "./admin.js";
+export {
+  IMAGE_FILE_PATTERN,
+  CONTENT_TYPE_BY_EXTENSION,
+  parseImageUpload,
+  productsUploadDir,
+  uploadedFiles
+} from "./images.js";
 
 export interface LockedProduct {
   id: string;
@@ -11,17 +28,28 @@ export interface LockedProduct {
   availability: string;
 }
 
-export async function listStorefrontProducts(): Promise<StorefrontProduct[]> {
+export async function listStorefrontProducts(): Promise<{
+  items: StorefrontProduct[];
+  deliveryCharge: string;
+}> {
   return prisma.$transaction(async (transaction) => {
     const rows = await transaction.product.findMany({
       where: { availability: { not: "HIDDEN" } },
-      orderBy: [{ category: "asc" }, { title: "asc" }]
+      orderBy: [{ category: "asc" }, { title: "asc" }],
+      include: {
+        images: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          select: { id: true, fileName: true }
+        }
+      }
     });
+    const deliveryCharge = (await getDeliveryCharge(transaction)).toFixed(2);
     const held = await heldProductIds(
       transaction,
       rows.map((row) => row.id)
     );
-    return rows.map((row) => ({
+    const items = rows.map((row) => ({
       id: row.id,
       sku: row.sku,
       title: row.title,
@@ -33,9 +61,16 @@ export async function listStorefrontProducts(): Promise<StorefrontProduct[]> {
       badge: row.badge,
       price: row.pricePkr.toFixed(2),
       availability:
-        row.availability === "AVAILABLE" ? "AVAILABLE" : "OUT_OF_STOCK",
-      is_held: held.has(row.id)
+        row.availability === "AVAILABLE"
+          ? ("AVAILABLE" as const)
+          : ("OUT_OF_STOCK" as const),
+      is_held: held.has(row.id),
+      images: row.images.map((image) => ({
+        id: image.id,
+        path: imagePath(image.fileName)
+      }))
     }));
+    return { items, deliveryCharge };
   });
 }
 

@@ -21,6 +21,8 @@ import { createAdminRouter } from "./http/routes/admin.js";
 import { createAuthRouter } from "./http/routes/auth.js";
 import { createMyOrdersRouter } from "./http/routes/my-orders.js";
 import { createOrdersRouter } from "./http/routes/orders.js";
+import { createSettingsRouter } from "./http/routes/settings.js";
+import { createUploadsRouter } from "./http/routes/uploads.js";
 import { createStorefrontRouter } from "./http/routes/storefront.js";
 
 export function createApp(): Application {
@@ -75,6 +77,8 @@ export function createApp(): Application {
   app.use("/api/v1", createStorefrontRouter());
   app.use("/api/v1", createOrdersRouter());
   app.use("/api/v1", createAdminRouter());
+  app.use("/api/v1", createSettingsRouter());
+  app.use(createUploadsRouter());
   app.use("/api/v1", createMyOrdersRouter());
 
   if (config.NODE_ENV === "test") {
@@ -107,7 +111,7 @@ export function createApp(): Application {
 function createOidcRateLimiter() {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 20,
+    limit: config.AUTH_RATE_LIMIT_PER_15_MIN,
     standardHeaders: "draft-8",
     legacyHeaders: false
   });

@@ -21,12 +21,10 @@ const EnvironmentSchema = z
       .transform((value) => value === "true"),
     EMAIL_ADAPTER: z.enum(["mock"]).default("mock"),
     PUBLIC_BASE_URL: z.url().optional(),
+    AUTH_RATE_LIMIT_PER_15_MIN: z.coerce.number().int().min(1).default(20),
     TRACKING_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     ORDER_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(10),
-    DELIVERY_CHARGE_PKR: z
-      .string()
-      .regex(/^[0-9]{1,10}(\.[0-9]{1,2})?$/)
-      .default("0.00")
+    UPLOAD_DIR: z.string().min(1).default("uploads")
   })
   .superRefine((config, context) => {
     if (

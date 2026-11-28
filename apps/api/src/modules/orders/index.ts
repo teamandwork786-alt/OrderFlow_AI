@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { CreateOrderBody, CustomerOrder } from "@orderflow/shared";
-import { config } from "../../config.js";
 import { prisma } from "../../db/prisma.js";
 import { createAuditEvent } from "../audit/index.js";
 import { getOwnOrderById } from "../customers/index.js";
@@ -18,6 +17,7 @@ import {
   storeResult
 } from "../idempotency/index.js";
 import { lockProductsForShare } from "../products/index.js";
+import { getDeliveryCharge } from "../settings/index.js";
 import { heldProductIds } from "../stock/index.js";
 
 interface Actor {
@@ -102,7 +102,7 @@ export async function createStorefrontOrder(
       (sum, line) => sum.add(line.lineTotal),
       new Prisma.Decimal(0)
     );
-    const delivery = new Prisma.Decimal(config.DELIVERY_CHARGE_PKR);
+    const delivery = await getDeliveryCharge(transaction);
     const total = subtotal.add(delivery);
     if (!new Prisma.Decimal(body.expected_total).equals(total)) {
       throw new DomainError(

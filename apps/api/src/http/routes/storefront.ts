@@ -10,7 +10,8 @@ const StatusQuerySchema = z.object({ token: z.string().max(100).optional() });
 export function createStorefrontRouter(): Router {
   const router = Router();
   router.get("/storefront/products", async (_request, response) => {
-    response.json({ items: await listStorefrontProducts() });
+    const { items, deliveryCharge } = await listStorefrontProducts();
+    response.json({ items, delivery_charge_pkr: deliveryCharge });
   });
   router.get(
     "/storefront/orders/:orderNumber",

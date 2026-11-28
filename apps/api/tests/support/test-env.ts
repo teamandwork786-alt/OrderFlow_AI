@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const appDatabaseUrl = process.env.IDENTITY_TEST_DATABASE_APP_URL;
 if (!appDatabaseUrl) {
@@ -19,3 +21,4 @@ process.env.OIDC_REDIRECT_URI ??=
 process.env.OIDC_SCOPES ??= "openid profile email";
 process.env.SESSION_SECRET ??= randomBytes(32).toString("base64url");
 process.env.SESSION_COOKIE_SECURE ??= "false";
+process.env.UPLOAD_DIR ??= join(tmpdir(), "orderflow-test-uploads");

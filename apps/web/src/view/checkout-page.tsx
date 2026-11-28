@@ -131,8 +131,18 @@ export function CheckoutPage() {
                 ))}
               </ul>
               <p className="sf-subtotal">
-                <span>Total</span>{" "}
+                <span>Subtotal</span>{" "}
                 <strong>{formatPkr(priced.subtotalMinor)}</strong>
+              </p>
+              <p className="sf-subtotal">
+                <span>Delivery</span>{" "}
+                <strong>{formatPkr(priced.deliveryMinor)}</strong>
+              </p>
+              <p className="sf-subtotal">
+                <span>Total</span>{" "}
+                <strong data-testid="checkout-total">
+                  {formatPkr(priced.totalMinor)}
+                </strong>
               </p>
               <p className="sf-muted">
                 Payment is arranged after your order is placed.

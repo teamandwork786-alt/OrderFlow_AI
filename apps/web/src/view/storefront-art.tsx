@@ -1,4 +1,7 @@
-/** Inline SVG artwork. No icon library and no product photos until Slice 1D. */
+/** Inline SVG artwork. No icon library. Real photos replace the tile when a product has them (Slice 1D). */
+import type { StorefrontProduct } from "@orderflow/shared";
+import { imageUrl } from "../model/storefront-api.js";
+
 export function BotanicalMark({ size = 28 }: { size?: number }) {
   return (
     <svg
@@ -75,5 +78,19 @@ export function CategoryTile({ category }: { category: string }) {
         {!PALETTE[category] && <circle cx="100" cy="100" r="40" />}
       </g>
     </svg>
+  );
+}
+
+/** The product's first photo, or the category tile when it has none. */
+export function ProductPicture({ product }: { product: StorefrontProduct }) {
+  const first = product.images[0];
+  if (!first) return <CategoryTile category={product.category} />;
+  return (
+    <img
+      className="tile-art tile-photo"
+      src={imageUrl(first.path)}
+      alt={product.title}
+      loading="lazy"
+    />
   );
 }

@@ -68,12 +68,25 @@ Human follow-up:
 - Read an outbox email by eye; confirm the wording.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
 ---
 
-## Local integration (agent)
+# Slice 1D workflow log
 
-Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+Date: 2026-11-28
+Branch: `slice/1D-catalogue-photos` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
 
-| Slice | Delivered code applied | Integration fixes (commits) | Notes |
-|---|---|---|---|
-| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
+Implemented, tests first: OpenAPI and shared schemas, `0004_product_images_settings` with grants, the image pipeline (`multer` memory storage, magic-byte check, `sharp` re-encode), product and image admin routes, settings routes, read-only upload serving, storefront photo and delivery-charge output, admin Products and Settings pages, and photos in the shop, quick view and bag.
+
+Notable points:
+- Adding Products and Settings changed the Admin & Health landing page, which broke one 1C browser step; that step was updated.
+- A 1B SQL test pinned the old "products are read only" grant. It was updated to the new contract and the change is listed in the evidence file.
+- The sign-in rate limit became configurable after a full browser run exceeded 20 sign-ins.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Take a photo on a phone from Admin & Health; review product text.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.

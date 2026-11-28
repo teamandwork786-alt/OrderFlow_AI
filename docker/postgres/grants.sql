@@ -38,3 +38,14 @@ GRANT USAGE ON SEQUENCE order_number_seq TO orderflow_app;
 -- DELETE/TRUNCATE. The read-only analytics role has no access.
 GRANT SELECT, INSERT ON email_outbox TO orderflow_app;
 GRANT UPDATE (status, error_code) ON email_outbox TO orderflow_app;
+
+-- Slice 1D (0004_product_images_settings). Admin and Owner create and edit
+-- products through the API (SKU and id are never updated). Images may only
+-- change sort_order and is_active. Settings rows are seeded by migrations;
+-- the app role may change a value but never add or delete a key.
+GRANT INSERT ON products TO orderflow_app;
+GRANT UPDATE (title, description, category, finish, dimensions_cm, dimensions_in, badge, price_pkr, availability, updated_at) ON products TO orderflow_app;
+GRANT SELECT, INSERT ON product_images TO orderflow_app;
+GRANT UPDATE (sort_order, is_active) ON product_images TO orderflow_app;
+GRANT SELECT ON system_settings TO orderflow_app;
+GRANT UPDATE (value, updated_by, updated_at) ON system_settings TO orderflow_app;

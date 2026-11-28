@@ -26,11 +26,21 @@ export interface OrderSubmission {
   items: Array<{ product_id: string; quantity: number }>;
 }
 
-export async function fetchProducts(): Promise<StorefrontProduct[]> {
+export interface Catalogue {
+  items: StorefrontProduct[];
+  delivery_charge_pkr: string;
+}
+
+export async function fetchCatalogue(): Promise<Catalogue> {
   const response = await fetch(`${apiBaseUrl}/api/v1/storefront/products`);
   if (!response.ok) throw await createApiError(response);
   const payload: unknown = await response.json();
-  return StorefrontProductListSchema.parse(payload).items;
+  return StorefrontProductListSchema.parse(payload);
+}
+
+/** Product photos are served by the API origin (Slice 1D). */
+export function imageUrl(path: string): string {
+  return `${apiBaseUrl}${path}`;
 }
 
 export async function submitOrder(

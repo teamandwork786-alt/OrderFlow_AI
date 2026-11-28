@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { StorefrontProduct } from "@orderflow/shared";
 import { formatPkr, parseMoney } from "../model/money.js";
+import { imageUrl } from "../model/storefront-api.js";
 import { CategoryTile } from "./storefront-art.js";
 
 interface QuickViewProps {
@@ -13,6 +14,8 @@ interface QuickViewProps {
 export function QuickView({ product, unit, onAdd, onClose }: QuickViewProps) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const available = product.availability === "AVAILABLE" && !product.is_held;
+  const [photo, setPhoto] = useState(0);
+  const current = product.images[photo];
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -37,7 +40,33 @@ export function QuickView({ product, unit, onAdd, onClose }: QuickViewProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="sf-modal-art">
-          <CategoryTile category={product.category} />
+          {current ? (
+            <img
+              className="tile-art tile-photo"
+              src={imageUrl(current.path)}
+              alt={product.title}
+            />
+          ) : (
+            <CategoryTile category={product.category} />
+          )}
+          {product.images.length > 1 && (
+            <div className="sf-thumbs" role="group" aria-label="Photos">
+              {product.images.map((image, index) => (
+                <button
+                  key={image.id}
+                  type="button"
+                  className={
+                    index === photo ? "sf-thumb is-active" : "sf-thumb"
+                  }
+                  aria-label={`Show photo ${index + 1} of ${product.images.length}`}
+                  aria-pressed={index === photo}
+                  onClick={() => setPhoto(index)}
+                >
+                  <img src={imageUrl(image.path)} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="sf-modal-body">
           <p className="sf-eyebrow">{product.category}</p>
