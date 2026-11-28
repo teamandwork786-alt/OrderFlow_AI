@@ -1,0 +1,26 @@
+label=S2C-branch head=955e2f5 branch=slice/2C-offline start=2026-11-29T02:33:00+05:00
+lint exit=0 start=2026-11-29T02:33:00+05:00 end=2026-11-29T02:33:05+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:33:05+05:00 end=2026-11-29T02:33:23+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:33:23+05:00 end=2026-11-29T02:33:29+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:33:29+05:00 end=2026-11-29T02:33:49+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=1 start=2026-11-29T02:33:49+05:00 end=2026-11-29T02:34:37+05:00 Test Files  4 failed | 14 passed (18) | Tests  9 failed | 200 passed (209) | dropped orderflow_t_20261129023349_2596704 
+     × apps/api/tests/checklist.integration.test.ts > Slice 2A checklist > 2A-A07 anonymous, customer and capability-only callers are refused; CSRF is required 75ms
+     × apps/api/tests/checklist.integration.test.ts > Slice 2A exception notes (scenario 63) > 2A-A10 length, blank text, roles, scope, CSRF and idempotency are enforced 141ms
+     × apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A01 queued checklist actions replay in order and a repeat of the same request id is ALREADY_APPLIED (scenario 20) 20ms
+     × apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A02 each item has its own transaction: a rejected item does not block the items after it 7ms
+     × apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A03 a queued item from before a checklist reset is REJECTED: CHECKLIST_RESET and nothing changes 6ms
+     × apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A04 step permissions still apply at sync, including Admin after staff mode is switched off (scenarios 20, 34) 5ms
+     × apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A05 staff, including a staff user with cap_dispatch, cannot dispatch from the queue even with the override on; a forged item is rejected (scenario 43) 1202ms
+     × apps/api/tests/permissions.test.ts > Slice 1A permission contract > 1A-12 enforces the PRD permission matrix including default Admin checklist denial 905ms
+     × apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A12 customers, anonymous callers and capability-only roles cannot read the queue 181ms
+     FAIL  apps/api/tests/checklist.integration.test.ts > Slice 2A checklist > 2A-A07 anonymous, customer and capability-only callers are refused; CSRF is required
+     FAIL  apps/api/tests/checklist.integration.test.ts > Slice 2A exception notes (scenario 63) > 2A-A10 length, blank text, roles, scope, CSRF and idempotency are enforced
+     FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A01 queued checklist actions replay in order and a repeat of the same request id is ALREADY_APPLIED (scenario 20)
+     FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A02 each item has its own transaction: a rejected item does not block the items after it
+     FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A03 a queued item from before a checklist reset is REJECTED: CHECKLIST_RESET and nothing changes
+     FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A04 step permissions still apply at sync, including Admin after staff mode is switched off (scenarios 20, 34)
+test:sql exit=0 start=2026-11-29T02:34:37+05:00 end=2026-11-29T02:35:03+05:00 Test Files  9 passed (9) | Tests  65 passed (65) | dropped orderflow_t_20261129023437_2598645 
+e2e-migrate-seed exit=0 orderflow_e2e: 9 applied, last 0009_offline; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[offline] exit=0 start=2026-11-29T02:35:09+05:00 end=2026-11-29T02:36:08+05:00 1 passed (56.9s)  traces=1
+end=2026-11-29T02:36:10+05:00 tree=0 changed paths

@@ -490,3 +490,25 @@ Notes:
 - A real phone or tablet in airplane mode. The browser tests cut the network with the browser's offline switch in desktop Chrome, which is not the same as a device losing its radio.
 - Service worker behaviour on a production build served over HTTPS (the browser tests ran against the dev server).
 - Gate decisions: none recorded.
+
+---
+
+## Local integration results (agent)
+
+Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+
+| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
+|---|---|---|---|---|---|
+| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
+| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
+| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
+| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
+| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
+| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
+| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
+| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
+| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
+| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
+| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
+| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
+| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |

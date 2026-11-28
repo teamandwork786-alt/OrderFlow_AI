@@ -1,0 +1,60 @@
+  └─ 0009_offline/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+GRANT
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A01 queued checklist actions replay in order and a repeat of the same request id is ALREADY_APPLIED (scenario 20) 975ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A02 each item has its own transaction: a rejected item does not block the items after it 187ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A03 a queued item from before a checklist reset is REJECTED: CHECKLIST_RESET and nothing changes 72ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A04 step permissions still apply at sync, including Admin after staff mode is switched off (scenarios 20, 34) 309ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A05 staff, including a staff user with cap_dispatch, cannot dispatch from the queue even with the override on; a forged item is rejected (scenario 43) 238ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A06 with the override off the Owner's queued dispatch is rejected too (scenario 21) 90ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A07 with the override on, Owner and Admin dispatches are applied at sync time and flagged offline (scenario 23) 382ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A08 a queued dispatch is validated by state, not by version: dispatched elsewhere, incomplete, cancelled or reset are rejected 427ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A09 every rejection is audited with type, order and code and no personal data (scenario 24) 126ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A10 an ALREADY_APPLIED replay writes no new audit and a changed payload under the same request id is rejected 120ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A11 the request is validated and guarded: 401, 403, CSRF, empty, oversized, unknown type, extra fields 127ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline dispatch override > 2C-A12 only the Owner can change the override, online, with a reason; each change is audited (scenario 22) 177ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline dispatch override > 2C-A13 the flag reaches Owner and Admin through /me and /settings; staff never see it as true 78ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline conflicts > 2C-A14 a rejected item puts the order in the OFFLINE_CONFLICT group for Owner and Admin only (scenario 24) 135ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline conflicts > 2C-A15 Owner and Admin list the rejected items and mark one reviewed once; the audit trail records who (scenario 24) 280ms
+ ✓ apps/api/tests/offline.integration.test.ts > Slice 2C offline conflicts > 2C-A16 reviewing clears the order from the group, and the order timeline shows the rejection to Owner and Admin only 199ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  02:37:33
+   Duration  6.81s (tests 92%, import 5%, transform 3%)
+
