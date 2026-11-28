@@ -1,0 +1,73 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test --workers=1 --output /home/pasha/orderflow-integration-work/e2e-artifacts/S2C-main/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 27 tests using 1 worker
+
+.env not found. Continuing without it.
+  ✓   1 apps/web/tests/e2e/catalogue.spec.ts:30:1 › 1D-E01 to E05 catalogue, photos and delivery charge (8.1s)
+  ✓   2 apps/web/tests/e2e/catalogue.spec.ts:124:1 › 1D-E06 keyboard: product form and photo controls are reachable (2.3s)
+  ✓   3 apps/web/tests/e2e/checklist.spec.ts:44:1 › 2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention (26.4s)
+  ✓   4 apps/web/tests/e2e/confirmation-email.spec.ts:45:1 › 1C-E01 to E04 confirmation email, outbox and status link (7.9s)
+  ✓   5 apps/web/tests/e2e/confirmation-email.spec.ts:134:1 › 1C-E05 the status link page and outbox are usable at phone width (1.7s)
+  ✓   6 apps/web/tests/e2e/dispatch.spec.ts:53:1 › 2B-E01 to E08 dispatch, confirmation dialog, delivery and what the customer sees (19.4s)
+  ✓   7 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Owner and lands in /orders (2.5s)
+  ✓   8 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Admin and lands in /orders (1.9s)
+  ✓   9 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Picker and lands in /orders (1.7s)
+  ✓  10 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Inspector and lands in /orders (1.7s)
+  ✓  11 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Full staff and lands in /orders (1.8s)
+  ✓  12 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer A and lands in /shop (2.3s)
+  ✓  13 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer B and lands in /shop (2.1s)
+  ✓  14 apps/web/tests/e2e/identity.spec.ts:53:1 › 1A-02 creates a new OIDC account and provisions the claims as customer (2.0s)
+  ✓  15 apps/web/tests/e2e/identity.spec.ts:114:1 › Google and Apple shortcuts create sessions for their fixed customer identities (3.0s)
+  ✓  16 apps/web/tests/e2e/identity.spec.ts:141:1 › 1A-15 uses HttpOnly SameSite cookies and no browser token storage (2.2s)
+  ✓  17 apps/web/tests/e2e/identity.spec.ts:167:1 › 1A-16 shows no-access for a customer opening the staff workspace (1.7s)
+  ✓  18 apps/web/tests/e2e/identity.spec.ts:187:1 › 1A-21 customer sign-in page offers only customer options and no internal references (962ms)
+  ✓  19 apps/web/tests/e2e/identity.spec.ts:238:1 › 1A-23 the internal portal is a direct, unindexed route that starts sign-in for /orders (904ms)
+  ✓  20 apps/web/tests/e2e/identity.spec.ts:262:1 › 1A-25 an unauthenticated visit to /orders is sent to the internal portal (722ms)
+  ✘  21 apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review (40.2s)
+.env not found. Continuing without it.
+  ✓  22 apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope (10.5s)
+  -  23 apps/web/tests/e2e/orders-queue.spec.ts:199:1 › 1E-E07 initial queue render with 100 active orders is under 3 seconds (opt-in)
+  ✓  24 apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews (14.7s)
+  ✓  25 apps/web/tests/e2e/storefront.spec.ts:28:1 › 1B-E01 anyone can browse the storefront, filter it and open quick view (1.3s)
+  ✓  26 apps/web/tests/e2e/storefront.spec.ts:59:1 › 1B-E02 to E06 customer journey: bag, sign-in return, checkout, own orders, isolation (5.6s)
+  ✓  27 apps/web/tests/e2e/storefront.spec.ts:185:1 › 1B-E07 a bag line for a product that is no longer sold is removed (791ms)
+
+
+  1) apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review › 2C-E03 the 5th step offline shows the exact alert above a disabled Dispatch button (scenarios 21, 42) 
+
+    TimeoutError: locator.click: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByTestId('queue-row').filter({ hasText: 'OF-000069' })
+
+
+      137 |     .fill(orderNumber);
+      138 |   await page.getByRole("button", { name: "Search", exact: true }).click();
+    > 139 |   await page.getByTestId("queue-row").filter({ hasText: orderNumber }).click();
+          |                                                                        ^
+      140 |   await expect(page.getByRole("heading", { name: orderNumber })).toBeVisible();
+      141 | }
+      142 |
+        at openFromQueue (/home/pasha/Desktop/ISE_PROJECT/apps/web/tests/e2e/offline.spec.ts:139:72)
+        at /home/pasha/Desktop/ISE_PROJECT/apps/web/tests/e2e/offline.spec.ts:291:5
+        at /home/pasha/Desktop/ISE_PROJECT/apps/web/tests/e2e/offline.spec.ts:268:3
+
+    Error Context: ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/offline-2C-E01-to-E10-offl-01232-ck-override-sync-and-review/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/offline-2C-E01-to-E10-offl-01232-ck-override-sync-and-review/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/offline-2C-E01-to-E10-offl-01232-ck-override-sync-and-review/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review 
+  1 skipped
+  25 passed (2.9m)

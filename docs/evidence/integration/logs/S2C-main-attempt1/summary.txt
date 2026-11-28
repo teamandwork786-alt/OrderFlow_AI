@@ -1,0 +1,15 @@
+label=S2C-main head=b74fabb branch=main start=2026-11-29T02:44:07+05:00
+lint exit=0 start=2026-11-29T02:44:07+05:00 end=2026-11-29T02:44:12+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:44:12+05:00 end=2026-11-29T02:44:30+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:44:30+05:00 end=2026-11-29T02:44:36+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:44:36+05:00 end=2026-11-29T02:44:56+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T02:44:56+05:00 end=2026-11-29T02:45:41+05:00 Test Files  18 passed (18) | Tests  209 passed (209) | dropped orderflow_t_20261129024456_2621139 
+test:sql exit=0 start=2026-11-29T02:45:41+05:00 end=2026-11-29T02:46:05+05:00 Test Files  9 passed (9) | Tests  65 passed (65) | dropped orderflow_t_20261129024541_2623079 
+e2e-migrate-seed exit=0 orderflow_e2e: 9 applied, last 0009_offline; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL] exit=1 start=2026-11-29T02:46:11+05:00 end=2026-11-29T02:47:44+05:00 2 failed 1 skipped 24 passed (1.5m)  traces=26
+      ✘  14 apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope (31.6s)
+      ✘  15 apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews (31.4s)
+      1) apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope 
+      2) apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews 
+end=2026-11-29T02:47:46+05:00 tree=0 changed paths

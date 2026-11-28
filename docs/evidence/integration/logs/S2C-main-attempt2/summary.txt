@@ -1,0 +1,13 @@
+label=S2C-main head=b74fabb branch=main start=2026-11-29T02:49:36+05:00
+lint exit=0 start=2026-11-29T02:49:36+05:00 end=2026-11-29T02:49:41+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:49:41+05:00 end=2026-11-29T02:49:59+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:49:59+05:00 end=2026-11-29T02:50:05+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:50:05+05:00 end=2026-11-29T02:50:24+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T02:50:24+05:00 end=2026-11-29T02:51:10+05:00 Test Files  18 passed (18) | Tests  209 passed (209) | dropped orderflow_t_20261129025024_2633322 
+test:sql exit=0 start=2026-11-29T02:51:10+05:00 end=2026-11-29T02:51:34+05:00 Test Files  9 passed (9) | Tests  65 passed (65) | dropped orderflow_t_20261129025110_2635272 
+e2e-migrate-seed exit=0 orderflow_e2e: 9 applied, last 0009_offline; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=1 start=2026-11-29T02:51:39+05:00 end=2026-11-29T02:54:37+05:00 1 failed 1 skipped 25 passed (2.9m)  traces=27
+      1) apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review › 2C-E03 the 5th step offline shows the exact alert above a disabled Di
+      ✘  21 apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review (40.2s)
+end=2026-11-29T02:54:40+05:00 tree=0 changed paths

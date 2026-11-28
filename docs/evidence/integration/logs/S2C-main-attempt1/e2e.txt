@@ -1,0 +1,73 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test --output /home/pasha/orderflow-integration-work/e2e-artifacts/S2C-main/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 27 tests using 6 workers
+
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+  ✓   2 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Owner and lands in /orders (5.2s)
+  ✓   7 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Admin and lands in /orders (4.4s)
+  ✓   8 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Picker and lands in /orders (4.5s)
+  ✓   9 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Inspector and lands in /orders (4.7s)
+  ✓   4 apps/web/tests/e2e/confirmation-email.spec.ts:45:1 › 1C-E01 to E04 confirmation email, outbox and status link (20.7s)
+  ✓   6 apps/web/tests/e2e/catalogue.spec.ts:30:1 › 1D-E01 to E05 catalogue, photos and delivery charge (20.6s)
+  ✓  10 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Full staff and lands in /orders (3.7s)
+  ✓  11 apps/web/tests/e2e/confirmation-email.spec.ts:134:1 › 1C-E05 the status link page and outbox are usable at phone width (5.1s)
+  ✓  12 apps/web/tests/e2e/catalogue.spec.ts:124:1 › 1D-E06 keyboard: product form and photo controls are reachable (5.5s)
+  ✓  13 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer A and lands in /shop (4.3s)
+  ✓  16 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer B and lands in /shop (4.2s)
+  ✓  17 apps/web/tests/e2e/identity.spec.ts:53:1 › 1A-02 creates a new OIDC account and provisions the claims as customer (10.8s)
+  ✓  18 apps/web/tests/e2e/identity.spec.ts:114:1 › Google and Apple shortcuts create sessions for their fixed customer identities (6.7s)
+  ✓  19 apps/web/tests/e2e/identity.spec.ts:141:1 › 1A-15 uses HttpOnly SameSite cookies and no browser token storage (3.4s)
+  ✓   3 apps/web/tests/e2e/dispatch.spec.ts:53:1 › 2B-E01 to E08 dispatch, confirmation dialog, delivery and what the customer sees (51.9s)
+  ✘  15 apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews (31.4s)
+  ✓  21 apps/web/tests/e2e/storefront.spec.ts:28:1 › 1B-E01 anyone can browse the storefront, filter it and open quick view (3.6s)
+  ✘  14 apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope (31.6s)
+.env not found. Continuing without it.
+  ✓  20 apps/web/tests/e2e/identity.spec.ts:167:1 › 1A-16 shows no-access for a customer opening the staff workspace (4.8s)
+  ✓  23 apps/web/tests/e2e/identity.spec.ts:187:1 › 1A-21 customer sign-in page offers only customer options and no internal references (1.3s)
+  -  25 apps/web/tests/e2e/orders-queue.spec.ts:199:1 › 1E-E07 initial queue render with 100 active orders is under 3 seconds (opt-in)
+  ✓  24 apps/web/tests/e2e/identity.spec.ts:238:1 › 1A-23 the internal portal is a direct, unindexed route that starts sign-in for /orders (973ms)
+  ✓  26 apps/web/tests/e2e/identity.spec.ts:262:1 › 1A-25 an unauthenticated visit to /orders is sent to the internal portal (975ms)
+  ✓   5 apps/web/tests/e2e/checklist.spec.ts:44:1 › 2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention (1.1m)
+  ✓  22 apps/web/tests/e2e/storefront.spec.ts:59:1 › 1B-E02 to E06 customer journey: bag, sign-in return, checkout, own orders, isolation (7.7s)
+  ✓  27 apps/web/tests/e2e/storefront.spec.ts:185:1 › 1B-E07 a bag line for a product that is no longer sold is removed (800ms)
+  ✓   1 apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review (1.4m)
+
+
+  1) apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/orders-queue-1E-E01-to-E06-ef21d-nual-order-search-and-scope/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/orders-queue-1E-E01-to-E06-ef21d-nual-order-search-and-scope/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/orders-queue-1E-E01-to-E06-ef21d-nual-order-search-and-scope/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: End of central directory record signature not found. Either not a zip file, or file is truncated.
+
+    Error Context: ../../orderflow-integration-work/e2e-artifacts/S2C-main/test-results/payments-1F-E01-to-E06-cus-b04c2--Owner-confirms-and-reviews/error-context.md
+
+  2 failed
+    apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope 
+    apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews 
+  1 skipped
+  24 passed (1.5m)
