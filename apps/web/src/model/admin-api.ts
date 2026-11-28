@@ -1,7 +1,6 @@
 import {
   AdminProductListSchema,
   AdminProductSchema,
-  CsrfTokenSchema,
   EmailOutboxListSchema,
   OperationsSettingsSchema,
   ProductImageListSchema,
@@ -13,7 +12,7 @@ import {
   type EmailOutboxItem,
   type TrackingStatus
 } from "@orderflow/shared";
-import { apiBaseUrl, createApiError } from "./api-client.js";
+import { apiBaseUrl, createApiError, sendWithCsrf } from "./api-client.js";
 
 export async function fetchEmailOutbox(page: number): Promise<{
   items: EmailOutboxItem[];
@@ -44,33 +43,6 @@ export async function fetchTrackingStatus(
   return TrackingStatusSchema.parse(await response.json());
 }
 
-async function csrfToken(): Promise<string> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/auth/csrf`, {
-    credentials: "include"
-  });
-  if (!response.ok) throw await createApiError(response);
-  return CsrfTokenSchema.parse(await response.json()).csrf_token;
-}
-
-async function send(
-  method: "POST" | "PATCH",
-  path: string,
-  body: BodyInit,
-  json: boolean
-): Promise<unknown> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method,
-    credentials: "include",
-    headers: {
-      "X-CSRF-Token": await csrfToken(),
-      ...(json ? { "Content-Type": "application/json" } : {})
-    },
-    body
-  });
-  if (!response.ok) throw await createApiError(response);
-  return response.json();
-}
-
 export async function fetchAdminProducts(page: number): Promise<{
   items: AdminProduct[];
   total: number;
@@ -94,7 +66,12 @@ export interface ProductForm {
 
 export async function createProduct(form: ProductForm): Promise<AdminProduct> {
   return AdminProductSchema.parse(
-    await send("POST", "/api/v1/admin/products", JSON.stringify(form), true)
+    await sendWithCsrf(
+      "POST",
+      "/api/v1/admin/products",
+      JSON.stringify(form),
+      true
+    )
   );
 }
 
@@ -103,7 +80,7 @@ export async function updateProduct(
   form: Partial<ProductForm>
 ): Promise<AdminProduct> {
   return AdminProductSchema.parse(
-    await send(
+    await sendWithCsrf(
       "PATCH",
       `/api/v1/admin/products/${id}`,
       JSON.stringify(form),
@@ -118,7 +95,7 @@ export async function uploadProductImages(
 ): Promise<ProductImage[]> {
   const data = new FormData();
   for (const file of files) data.append("images", file);
-  const payload = await send(
+  const payload = await sendWithCsrf(
     "POST",
     `/api/v1/admin/products/${id}/images`,
     data,
@@ -133,7 +110,7 @@ export async function updateProductImage(
   change: { is_active?: boolean; sort_order?: number }
 ): Promise<ProductImage> {
   return ProductImageSchema.parse(
-    await send(
+    await sendWithCsrf(
       "PATCH",
       `/api/v1/admin/products/${id}/images/${imageId}`,
       JSON.stringify(change),
@@ -156,7 +133,7 @@ export async function updateSettings(change: {
   reason: string;
 }): Promise<OperationsSettings> {
   return OperationsSettingsSchema.parse(
-    await send(
+    await sendWithCsrf(
       "PATCH",
       "/api/v1/settings/operations",
       JSON.stringify(change),

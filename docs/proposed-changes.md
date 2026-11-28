@@ -14,3 +14,15 @@ Found while preparing Slice 1B. Decision recorded: human approved decision D1 of
 | Option B | Create all listed columns now. Rejected: breaks the per-slice additive rule and ships unused schema. |
 | Effect | `0002_orders` has no `has_pending_address_request`, `checklist_epoch`, `phone_normalized`, `external_reference`, payment or cancellation columns, and `idempotency_keys` has no `endpoint` column (the key is the actor and the request id, and the route has a single owner in 1B). Slice 1B tests do not need them. |
 | Follow-up for the human | If the context note is kept as a reference, mark section A as "indicative; `plan.md` section 6 governs". |
+
+## 2026-11-28: Slice 1E gaps found while implementing the staff queue
+
+Found by the AI agent while building Slice 1E. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Tracking search before tracking exists | `plan.md` lists search by tracking number under Slice 1E, but `orders.tracking_number` is created by Slice 2B (dispatch). Taken for now: Slice 1E searches order number prefix, customer name and exact phone; the tracking clause is added in Slice 2B together with the column, and the rows return `tracking_number: null` until then. Decision needed: confirm, or move the column into `0005_order_search`. |
+| Confirmation email for manual orders | PRD FR-01 requires an email only for customer orders and says the confirmation is sent after commit. It does not say whether a manual order with an optional email gets one. Taken for now: a manual order stores one `email_outbox` row only when staff typed an email; none otherwise. Decision needed: confirm, or never email manual orders. |
+| Response of the manual create | PRD FR-01 does not define the staff response body. Taken for now: `{ id, order_number, lifecycle_status, total_pkr }`, because a staff profile cannot read a `PENDING_PAYMENT` order back through the scoped queue. Decision needed: confirm. |
+| Order-created rate limit for staff | The 10 per hour per user limit applies to manual orders too. A busy Intake user on the phone may reach it. Decision needed: keep, or raise it for `orders.create` holders. |
+| Cancelled orders and staff scope | architecture 10.16 lets staff open a cancelled order "they already worked". Taken for now: a cancelled order is visible to a staff user who completed at least one checklist step on it, and to nobody else outside Owner and Admin. Decision needed: confirm this reading. |

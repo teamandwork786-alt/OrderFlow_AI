@@ -107,13 +107,37 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["getStaffOrdersPlaceholder"];
+    /**
+     * Staff order queue and search (Slice 1E)
+     * @description Requires `orders.read`. Authorization is part of the query: Owner and Admin receive every order; staff profiles receive paid orders and later only, never `PENDING_PAYMENT`. `view` defaults to `pending` (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and `cancelled` need Owner or Admin (403 otherwise). `q` matches an order number prefix or part of the customer name, case-insensitively; it never searches address or email. `phone` matches the full normalized number exactly, needs `order.address.read`, is limited to 30 per minute per user and is never logged. Tracking-number search arrives with Slice 2B.
+     */
+    get: operations["listStaffOrders"];
     put?: never;
     /**
-     * Customer places an order (Slice 1B)
-     * @description Requires a signed-in customer (`customer.order.create`), the `X-CSRF-Token` header, and is limited per user (default 10 per hour). Prices and totals are always computed by the server; any price or total fields in the body are ignored. `expected_total` is only a consent check. Only successful creates are stored for idempotency.
+     * Customer places an order, or staff enter a manual order (Slices 1B, 1E)
+     * @description Customers (`customer.order.create`) place storefront orders; the body is `CreateOrderRequest` and the response is `CustomerOrder`. Staff with `orders.create` (Owner, Admin, Intake) enter manual phone or WhatsApp orders; the body is `ManualOrderRequest` (email optional, optional `external_reference`) and the response is `ManualOrderCreated`. Both need the `X-CSRF-Token` header and are limited per user (default 10 per hour). Prices and totals are always computed by the server; any price or total fields in the body are ignored. `expected_total` is only a consent check. Only successful creates are stored for idempotency.
      */
     post: operations["createOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Staff order detail (Slice 1E)
+     * @description Requires `orders.read`. An order outside the caller's scope, an unknown id and a malformed id all return the same 404. The delivery address and phone are included only with `order.address.read`. The customer email and public token are never included.
+     */
+    get: operations["getStaffOrder"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -446,6 +470,95 @@ export interface components {
       note?: string | null;
       items: components["schemas"]["CustomerOrderItem"][];
     };
+    /** @description Manual order entered by staff. Same rules as `CreateOrderRequest`, but `email` is optional and `external_reference` may record the phone or WhatsApp conversation. The order has `source = MANUAL` and no customer account. A confirmation email is stored only when an email is given. */
+    ManualOrderRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_total: string;
+      recipient_name: string;
+      phone: string;
+      /** Format: email */
+      email?: string;
+      delivery_address: string;
+      note?: string;
+      external_reference?: string;
+      items: {
+        /** Format: uuid */
+        product_id: string;
+        quantity: number;
+      }[];
+    };
+    ManualOrderCreated: {
+      /** Format: uuid */
+      id: string;
+      order_number: string;
+      /** @enum {unknown} */
+      lifecycle_status:
+        | "PENDING_PAYMENT"
+        | "PAID"
+        | "PREPARING"
+        | "DISPATCHED"
+        | "DELIVERED"
+        | "CANCELLED";
+      total_pkr: components["schemas"]["Money"];
+    };
+    /** @description One queue row. `payment_method`, `tracking_number` and `attention_reasons` are filled by later slices (1F, 2B, 4B) and are `null`, `null` and `[]` until then. */
+    StaffOrderRow: {
+      /** Format: uuid */
+      id: string;
+      order_number: string;
+      /** @enum {unknown} */
+      source: "STOREFRONT" | "MANUAL";
+      customer_name: string;
+      /** @enum {unknown} */
+      payment_status: "AWAITING_PAYMENT" | "VERIFIED" | "PAYMENT_ISSUE";
+      payment_method: string | null;
+      /** @enum {unknown} */
+      lifecycle_status:
+        | "PENDING_PAYMENT"
+        | "PAID"
+        | "PREPARING"
+        | "DISPATCHED"
+        | "DELIVERED"
+        | "CANCELLED";
+      completed_steps: number;
+      tracking_number: string | null;
+      attention_reasons: string[];
+      total_pkr: components["schemas"]["Money"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      payment_verified_at: string | null;
+    };
+    StaffOrderList: {
+      items: components["schemas"]["StaffOrderRow"][];
+      page: number;
+      page_size: number;
+      total: number;
+    };
+    /** @description Queue row fields plus the detail fields below. */
+    StaffOrder: components["schemas"]["StaffOrderRow"] & {
+      external_reference: string | null;
+      order_version: number;
+      /** @description Present only with `order.address.read`. */
+      recipient_phone: string | null;
+      /** @description Present only with `order.address.read`. */
+      delivery_address: string | null;
+      note: string | null;
+      subtotal_pkr: components["schemas"]["Money"];
+      delivery_charge_pkr: components["schemas"]["Money"];
+      /** Format: date-time */
+      dispatched_at: string | null;
+      /** Format: date-time */
+      delivered_at: string | null;
+      items: components["schemas"]["CustomerOrderItem"][];
+      checklist: {
+        step_number: number;
+        is_completed: boolean;
+        /** Format: date-time */
+        completed_at: string | null;
+      }[];
+    };
     TrackingStatus: {
       order_number: string;
       /** @enum {unknown} */
@@ -726,16 +839,39 @@ export interface operations {
       401: components["responses"]["ApiError"];
     };
   };
-  getStaffOrdersPlaceholder: {
+  listStaffOrders: {
     parameters: {
-      query?: never;
+      query?: {
+        view?:
+          | "pending"
+          | "dispatched"
+          | "completed"
+          | "awaiting_payment"
+          | "cancelled";
+        q?: string;
+        phone?: string;
+        page?: number;
+        page_size?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
+      /** @description A page of orders the caller may open */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrderList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
       403: components["responses"]["ApiError"];
+      429: components["responses"]["ApiError"];
     };
   };
   createOrder: {
@@ -749,7 +885,9 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CreateOrderRequest"];
+        "application/json":
+          | components["schemas"]["CreateOrderRequest"]
+          | components["schemas"]["ManualOrderRequest"];
       };
     };
     responses: {
@@ -759,7 +897,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CustomerOrder"];
+          "application/json":
+            | components["schemas"]["CustomerOrder"]
+            | components["schemas"]["ManualOrderCreated"];
         };
       };
       400: components["responses"]["ApiError"];
@@ -784,6 +924,31 @@ export interface operations {
         };
       };
       429: components["responses"]["ApiError"];
+    };
+  };
+  getStaffOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
     };
   };
   listStorefrontProducts: {

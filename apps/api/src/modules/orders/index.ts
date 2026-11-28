@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import type { CreateOrderBody, CustomerOrder } from "@orderflow/shared";
+import type {
+  CreateOrderBody,
+  CustomerOrder,
+  ManualOrderBody,
+  ManualOrderCreated
+} from "@orderflow/shared";
 import { prisma } from "../../db/prisma.js";
 import { createAuditEvent } from "../audit/index.js";
 import { getOwnOrderById } from "../customers/index.js";
@@ -26,15 +31,30 @@ interface Actor {
 
 const ORDER_CHECKLIST_STEPS = [1, 2, 3, 4, 5] as const;
 
+type OrderSource = "STOREFRONT" | "MANUAL";
+
+interface PlaceOrderInput<TResult> {
+  actor: Actor;
+  source: OrderSource;
+  body: CreateOrderBody | ManualOrderBody;
+  /** Required for storefront orders; optional for manual ones. */
+  email: string | undefined;
+  externalReference: string | undefined;
+  correlationId: string;
+  replay: (
+    transaction: Prisma.TransactionClient,
+    orderId: string
+  ) => Promise<TResult | null>;
+}
+
 /**
- * Customer places a storefront order. The server prices everything; the
- * client's expected_total is only a consent check (AGENTS section 6).
+ * The one order-creation path for both sources. The server prices everything;
+ * the client's expected_total is only a consent check (AGENTS section 6).
  */
-export async function createStorefrontOrder(
-  actor: Actor,
-  body: CreateOrderBody,
-  correlationId: string
-): Promise<CustomerOrder> {
+async function placeOrder<TResult>(
+  input: PlaceOrderInput<TResult>
+): Promise<TResult> {
+  const { actor, source, body, correlationId } = input;
   const payloadHash = hashPayload(body);
   const pending: { confirmation: StoredConfirmation | null } = {
     confirmation: null
@@ -56,8 +76,8 @@ export async function createStorefrontOrder(
       }
       const replay = await replayStored(
         transaction,
-        actor.id,
-        stored.responseBody
+        stored.responseBody,
+        input.replay
       );
       if (!replay) {
         // The key exists but its order cannot be read back for this user.
@@ -116,11 +136,13 @@ export async function createStorefrontOrder(
     const created = await transaction.order.create({
       data: {
         publicToken: randomBytes(16).toString("hex"),
-        source: "STOREFRONT",
-        customerUserId: actor.id,
+        source,
+        // A manual order has no customer account (PRD FR-01).
+        customerUserId: source === "STOREFRONT" ? actor.id : null,
         recipientName: body.recipient_name,
         recipientPhone: body.phone,
-        recipientEmail: body.email,
+        recipientEmail: input.email ?? null,
+        externalReference: input.externalReference ?? null,
         deliveryAddress: body.delivery_address,
         orderNote: body.note ?? null,
         subtotalPkr: subtotal,
@@ -142,14 +164,17 @@ export async function createStorefrontOrder(
       },
       select: { id: true, orderNumber: true, publicToken: true }
     });
-    // The one email_outbox insert, in the same transaction as the order.
-    pending.confirmation = await storeConfirmationEmail(transaction, {
-      orderId: created.id,
-      orderNumber: created.orderNumber,
-      publicToken: created.publicToken,
-      recipientName: body.recipient_name,
-      recipientEmail: body.email
-    });
+    // The one email_outbox insert, in the same transaction as the order. A
+    // manual order only gets one when staff typed an email address.
+    if (input.email) {
+      pending.confirmation = await storeConfirmationEmail(transaction, {
+        orderId: created.id,
+        orderNumber: created.orderNumber,
+        publicToken: created.publicToken,
+        recipientName: body.recipient_name,
+        recipientEmail: input.email
+      });
+    }
     await createAuditEvent(transaction, {
       eventType: "ORDER_CREATED",
       actorType: "USER",
@@ -157,7 +182,7 @@ export async function createStorefrontOrder(
       details: {
         order_id: created.id,
         order_number: created.orderNumber,
-        source: "STOREFRONT",
+        source,
         line_count: lines.length
       },
       correlationId
@@ -169,7 +194,7 @@ export async function createStorefrontOrder(
       responseStatus: 201,
       responseBody: { order_id: created.id, order_number: created.orderNumber }
     });
-    const dto = await getOwnOrderById(transaction, actor.id, created.id);
+    const dto = await input.replay(transaction, created.id);
     if (!dto) throw new Error("Created order could not be read back.");
     return dto;
   });
@@ -180,11 +205,69 @@ export async function createStorefrontOrder(
   return order;
 }
 
-async function replayStored(
+/** Customer places a storefront order. */
+export async function createStorefrontOrder(
+  actor: Actor,
+  body: CreateOrderBody,
+  correlationId: string
+): Promise<CustomerOrder> {
+  return placeOrder<CustomerOrder>({
+    actor,
+    source: "STOREFRONT",
+    body,
+    email: body.email,
+    externalReference: undefined,
+    correlationId,
+    replay: (transaction, orderId) =>
+      getOwnOrderById(transaction, actor.id, orderId)
+  });
+}
+
+/** Staff with `orders.create` enter a phone or WhatsApp order. */
+export async function createManualOrder(
+  actor: Actor,
+  body: ManualOrderBody,
+  correlationId: string
+): Promise<ManualOrderCreated> {
+  return placeOrder<ManualOrderCreated>({
+    actor,
+    source: "MANUAL",
+    body,
+    email: body.email,
+    externalReference: body.external_reference,
+    correlationId,
+    replay: async (transaction, orderId) => {
+      // Not a staff queue read: the creator confirms their own write, and the
+      // idempotency key is per actor, so only the creator can replay it.
+      const row = await transaction.order.findUnique({
+        where: { id: orderId },
+        select: {
+          id: true,
+          orderNumber: true,
+          lifecycleStatus: true,
+          totalPkr: true
+        }
+      });
+      if (!row) return null;
+      return {
+        id: row.id,
+        order_number: row.orderNumber,
+        lifecycle_status:
+          row.lifecycleStatus as ManualOrderCreated["lifecycle_status"],
+        total_pkr: row.totalPkr.toFixed(2)
+      };
+    }
+  });
+}
+
+async function replayStored<TResult>(
   transaction: Prisma.TransactionClient,
-  actorId: string,
-  responseBody: Prisma.JsonValue
-): Promise<CustomerOrder | null> {
+  responseBody: Prisma.JsonValue,
+  read: (
+    transaction: Prisma.TransactionClient,
+    orderId: string
+  ) => Promise<TResult | null>
+): Promise<TResult | null> {
   if (
     responseBody === null ||
     typeof responseBody !== "object" ||
@@ -193,5 +276,8 @@ async function replayStored(
   ) {
     return null;
   }
-  return getOwnOrderById(transaction, actorId, responseBody.order_id);
+  return read(transaction, responseBody.order_id);
 }
+
+export { staffOrderScope } from "./scope.js";
+export { getStaffOrder, listStaffOrders } from "./staff.js";

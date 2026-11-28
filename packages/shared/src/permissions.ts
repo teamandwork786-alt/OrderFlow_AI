@@ -129,6 +129,15 @@ export function canPerformStep(
   );
 }
 
+/**
+ * Owner and Admin see every order, including unpaid and cancelled ones.
+ * Staff profiles see paid orders only (FR-03). `payment.confirm` is the
+ * permission only those two roles hold.
+ */
+export function canViewAllOrders(permissions: readonly string[]): boolean {
+  return permissions.includes("payment.confirm");
+}
+
 export function landingPathForRoles(
   roles: readonly string[]
 ): "/shop" | "/orders" {

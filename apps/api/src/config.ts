@@ -22,6 +22,7 @@ const EnvironmentSchema = z
     EMAIL_ADAPTER: z.enum(["mock"]).default("mock"),
     PUBLIC_BASE_URL: z.url().optional(),
     AUTH_RATE_LIMIT_PER_15_MIN: z.coerce.number().int().min(1).default(20),
+    PHONE_SEARCH_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     TRACKING_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     ORDER_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(10),
     UPLOAD_DIR: z.string().min(1).default("uploads")

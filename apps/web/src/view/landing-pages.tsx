@@ -8,21 +8,6 @@ export function RootLanding({ user }: { user: CurrentUser }) {
   return <Navigate to={user.landing_path} replace />;
 }
 
-export function OrdersPlaceholder({ user }: { user: CurrentUser }) {
-  usePageTitle("Orders · OrderFlow Operations");
-  if (user.roles.includes("customer"))
-    return <Navigate to="/no-access" replace />;
-  return (
-    <PageFrame variant="operations" user={user}>
-      <WorkspaceCard
-        title="Orders"
-        user={user}
-        message="Workspace arrives in a later slice"
-      />
-    </PageFrame>
-  );
-}
-
 export function NoAccessPage() {
   usePageTitle("No access");
   const { data: user } = useCurrentUser();
@@ -48,29 +33,5 @@ export function NoAccessPage() {
         </div>
       </main>
     </PageFrame>
-  );
-}
-
-function WorkspaceCard({
-  title,
-  user,
-  message
-}: {
-  title: string;
-  user: CurrentUser;
-  message: string;
-}) {
-  return (
-    <main className="content">
-      <section className="card workspace-card">
-        <header className="workspace-header">
-          <h1>{title}</h1>
-          <p className="account-name">Signed in as {user.name}</p>
-        </header>
-        <p className="status-message" role="status">
-          {message}
-        </p>
-      </section>
-    </main>
   );
 }

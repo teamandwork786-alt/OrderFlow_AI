@@ -234,15 +234,52 @@ Run history, stated plainly: two earlier full browser runs failed because the fi
 - A person reviewing product descriptions, prices and the admin screens by eye at 375, 768 and 1280 px.
 - Gate decisions: none recorded.
 
+
 ---
 
-## Local integration results (agent)
+# Slice 1E evidence
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+Date: 2026-11-28
+Environment: native run in the agent sandbox (Node 22.23, PostgreSQL 16.15 started locally, 2 CPU cores, Vite dev server, Chrome for Testing 153). No Docker in this environment.
+Method: the SQL tests were run before the migration existed and failed (5 of 5); the API tests were run before the routes existed and 18 of the 22 then written failed; both sets passed after the implementation (a performance case was added afterwards).
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| Prettier check on source, tests, API spec and config | Clean |
+| `npm test` | 126 tests in 12 files passed |
+| `npm run test:sql` | 39 tests in 5 files passed |
+| `npm run test:e2e` (sandbox config using system Chrome) | 22 passed, 1 skipped (the opt-in performance case) |
+
+| Case | What it checks | Result |
+|---|---|---|
+| 1E-S01 to S05 | Generated digits-only phone column that cannot be written, indexes, reference only on manual orders (max 100), no later rewrite by the app role, read-only role denied | PASS |
+| 1E-A01 / Sc6 | Staff never receive an unpaid order by list, name or number search, or detail (404) | PASS |
+| 1E-A02, A03 | Awaiting payment and Cancelled views refused for staff (403) and available to Owner and Admin | PASS |
+| 1E-A04 to A07 | Default Pending view, each view's lifecycle states, row fields, oldest-payment order, paging and total, 400 on bad input, order-number prefix and name search, never address or email, wildcards literal | PASS |
+| 1E-A08 / Sc45 | Phone search matches only the full normalized number; partial, shifted and non-numeric values match nothing; unpaid orders still excluded | PASS |
+| 1E-A09 / Sc45 | The typed number does not appear in any logger call | PASS |
+| 1E-A10 / Sc45 | Phone search limited to 30 per minute per user (31st is 429); name search and other users unaffected | PASS |
+| 1E-U01 / Sc45 | Phone guard refuses a caller without `order.address.read` | PASS |
+| 1E-A11, A12 | Detail content (items, steps, address with permission, no email or token); malformed and unknown ids give the same 404; customer, anonymous and capability-only roles refused | PASS |
+| 1E-A13 / Sc67 | Owner, Admin and Intake create a MANUAL order: no customer link, optional reference, `PENDING_PAYMENT`, five checklist rows, audit without PII | PASS |
+| 1E-A14 to A17 | Server prices the order, `PRICE_CHANGED` carries the current total, replay returns the same order, different payload conflicts, staff profiles and anonymous refused, CSRF required, validation and unavailable products | PASS |
+| 1E-A18 to A20 | Email optional (none gives no outbox row, one gives one), manual order visible to Owner and Admin only until paid, customer branch unchanged | PASS |
+| 1E-A21 / Sc67 | Queue API with 100 seeded active orders: 40 requests, median 6 ms, p95 12 ms, max 14 ms (limit 1 s) | PASS |
+| 1E-E01 to E06 | Browser: manual order entry, queue views and statuses, staff scope, detail, phone search needs the whole number and is not put in the address bar, keyboard, 375 px with no horizontal overflow | PASS |
+| 1E-E07 / Sc67 | Opt-in run with `E2E_PERF=1`: first queue render with 100 synthetic active orders took 747 ms (limit 3 s). Dev server, system Chrome, one run | PASS (one run) |
+
+Changes to earlier tests, with reasons:
+- `1A-01` expected the text "Workspace arrives in a later slice" on the Orders page. Slice 1E replaces that placeholder with the queue, so the test now expects the Orders heading.
+
+Notes:
+- Cases that need `PAID` orders insert them as database fixtures until Slice 1F adds the payment path. The same cases are to be re-run in 1F.
+- The browser tests create orders whose customer names start with `E2E` in the local development database, and the performance case adds 100 more when enabled. These are synthetic. Recreate the database volume to clear them.
+- The performance figures come from this sandbox (2 cores, local PostgreSQL, no network hop) and are not a prediction for another machine.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild (human task; no Docker in this environment). `docker-compose.yml` is unchanged in this slice.
+- A person using the queue and the manual order form by eye at 375, 768 and 1280 px. The automated checks cover 375 px overflow and keyboard use only.
+- Gate decisions: none recorded.
