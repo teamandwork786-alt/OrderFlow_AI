@@ -1,0 +1,60 @@
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S01 ships 0002_orders and its deploy is idempotent 3104ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S02 generates unique OF- order numbers and keeps them set-once 12ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S03 enforces total = subtotal + delivery and non-negative money 31ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S04 requires customer and email for STOREFRONT, no customer for MANUAL 29ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S05 validates the public token and keeps token and customer set-once 42ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S06 allows exactly the eight lifecycle transitions 622ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S07 snapshots order items with line_total = unit_price x quantity 28ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S08 keeps checklist steps 1..5 unique per order with consistent completion 31ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S09 makes (actor, request_id) unique for idempotency keys 13ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S10 gives the app role insert and share-lock rights only 66ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S11 keeps lifecycle timestamps consistent 29ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-17 rejects UPDATE and DELETE on audit_events as app and owner 56ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-13 enforces the customer/staff exclusion trigger in both directions 23ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > rejects values outside the audit actor_type CHECK constraint 7ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-18 denies app DELETE/TRUNCATE and read-only access to base tables 41ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-19 enforces uniqueness of users.oidc_subject 2ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-20 creates the identity migration and makes its deploy idempotent 2832ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S01 limits content type to JPEG, PNG and WebP 39ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S02 limits byte size to 1 through 5242880 21ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S03 file names are unique and only server style names are allowed 41ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S04 the app role can insert and change only sort_order and is_active 74ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S05 the owner role cannot rewrite immutable image columns either 9ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S06 at most ten active images per product, including on reactivation 61ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S07 concurrent inserts cannot exceed ten active images 56ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S08 the read-only role cannot read images or settings 24ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S09 settings are seeded; the app role can change values only and cannot add or delete keys 18ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S10 the app role can insert products and edit only catalogue columns 25ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S01 allows one row per order and refuses a second 14ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S02 requires an existing order 9ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S03 limits status to STORED or FAILED and requires an error code for FAILED 26ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S04 lets the app role update only status and error_code 36ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S05 never lets the app role delete or truncate 19ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S06 gives the read-only analytics role no access 9ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S07 refuses a FAILED row going back to STORED 8ms
+
+ Test Files  4 passed (4)
+      Tests  34 passed (34)
+   Start at  02:09:43
+   Duration  9.60s (tests 98%, import 1%)
+

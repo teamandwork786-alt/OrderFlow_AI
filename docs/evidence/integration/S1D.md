@@ -1,6 +1,6 @@
 # S1D: Catalogue management, product photos and delivery charge
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:08:59+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:10:39+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `721e2e5` |
 | Fix commits | none |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `eef278b` |
+| Merge commit | `7cd936b` |
+| Tag | `integrated-S1D` (annotated) |
 | Migration | `0004_product_images_settings` |
 
 ## B. Gate 1 - Slice Readiness
@@ -59,6 +59,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:08:59+05:00 | Schema and DELIVERY_CHARGE_PKR replacement check | Prompt 03 decision 3: explain every removed setting | read 0004 INSERT, settings module, PRD/plan/architecture lines; queried system_settings and information_schema on orderflow_e2e | product_images and system_settings exist; delivery_charge_pkr = "0.00" |
 | 2026-11-29T02:08:59+05:00 | Implementation commit 721e2e5 with the guide's exact message | Prompt 04 step 9 | git add -A (48 staged, all in the S1D manifest); git commit -F <message from DELIVERY_GUIDE.md> | 721e2e5: feat(1D): catalogue management, product photos and delivery charge setting |
 | 2026-11-29T02:08:59+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S1D 427a4de | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T02:08:59+05:00 | Branch evidence commit eef278b | Prompt 01 step 8 | gen-record.mjs S1D branch; logs copied; carried sections re-appended | eef278b |
+| 2026-11-29T02:08:59+05:00 | Merged into main: 7cd936b | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/1D-catalogue-photos -m 'merge: Slice 1D catalogue management, product photos and delivery charge into main' | merge 7cd936b, parents 427a4de eef278b, no conflicts, tree identical to branch tip eef278b |
+| 2026-11-29T02:10:38+05:00 | Annotated tag integrated-S1D on merge 7cd936b | Prompt 04 step 10 | git tag -a integrated-S1D 7cd936b | tag -> 7cd936b |
+| 2026-11-29T02:10:38+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S1D 427a4de | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -202,8 +206,60 @@ end=2026-11-29T02:08:40+05:00 tree=48 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S1D-main head=7cd936b branch=main start=2026-11-29T02:09:04+05:00
+lint exit=0 start=2026-11-29T02:09:04+05:00 end=2026-11-29T02:09:06+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:09:06+05:00 end=2026-11-29T02:09:16+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:09:16+05:00 end=2026-11-29T02:09:18+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:09:18+05:00 end=2026-11-29T02:09:29+05:00 last="PASS built in 1.71s"
+test exit=0 start=2026-11-29T02:09:29+05:00 end=2026-11-29T02:09:40+05:00 Test Files  10 passed (10) | Tests  103 passed (103) | dropped orderflow_t_20261129020929_2518296 
+test:sql exit=0 start=2026-11-29T02:09:40+05:00 end=2026-11-29T02:09:52+05:00 Test Files  4 passed (4) | Tests  34 passed (34) | dropped orderflow_t_20261129020940_2519289 
+e2e-migrate-seed exit=0 orderflow_e2e: 4 applied, last 0004_product_images_settings; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[ALL] exit=0 start=2026-11-29T02:09:56+05:00 end=2026-11-29T02:10:20+05:00 21 passed (22.9s)  traces=21
+end=2026-11-29T02:10:22+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S1D (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S1D (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S1D (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S1D (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  10 passed (10) / Tests  103 passed (103) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  4 passed (4) / Tests  34 passed (34) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | 21 passed (22.9s)  traces=21 | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A01 | Integration | api/tests/catalogue.integration.test.ts: 1D-A01 Owner and Admin create and edit products; the SKU is server generated | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A02 | Integration | api/tests/catalogue.integration.test.ts: 1D-A02 validates product input and ignores client-supplied identity fields | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A03 | Security/Permission | api/tests/catalogue.integration.test.ts: 1D-A03 every other role is refused; anonymous is 401; writes need CSRF | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A04 | Negative | api/tests/catalogue.integration.test.ts: 1D-A04 a price edit never changes an existing order, and hidden products are not listed | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A05 | Integration | api/tests/catalogue.integration.test.ts: 1D-A05 accepts JPEG, PNG and WebP, names files by UUID and ignores the uploaded name | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A06 | BVA | api/tests/catalogue.integration.test.ts: 1D-A06 accepts exactly 5 MB and refuses one byte more with IMAGE_TOO_LARGE | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A07 | Negative | api/tests/catalogue.integration.test.ts: 1D-A07 refuses wrong content even with an image name or type | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A08 | Negative | api/tests/catalogue.integration.test.ts: 1D-A08 refuses a sixth file, extra form fields and a missing file; nothing is stored | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A09 | Negative | api/tests/catalogue.integration.test.ts: 1D-A09 allows ten active photos, refuses the eleventh, and a deactivated photo frees a slot | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A10 | Integration | api/tests/catalogue.integration.test.ts: 1D-A10 re-encoding strips embedded metadata such as location data | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A11 | Integration | api/tests/catalogue.integration.test.ts: 1D-A11 a database failure removes the file just written | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A12 | Integration | api/tests/catalogue.integration.test.ts: 1D-A12 serves photos read only with nosniff, and nothing else | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A13 | Integration | api/tests/catalogue.integration.test.ts: 1D-A13 the storefront lists active photos in order and the delivery charge | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A14 | Negative | api/tests/catalogue.integration.test.ts: 1D-A14 an image id from another product is a 404 | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A15 | Negative | api/tests/catalogue.integration.test.ts: 1D-A15 JSON routes still reject bodies over 100 KB while the image route allows 5 MB | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A16 | Integration | api/tests/catalogue.integration.test.ts: 1D-A16 settings: Owner and Admin read and change the delivery charge with a reason, audited | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A17 | Negative | api/tests/catalogue.integration.test.ts: 1D-A17 settings reject a missing reason and invalid values | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-A18 | Integration | api/tests/catalogue.integration.test.ts: 1D-A18 a changed delivery charge shows in the next order total and old totals give PRICE_CHANGED | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S01 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S01 limits content type to JPEG, PNG and WebP | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S02 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S02 limits byte size to 1 through 5242880 | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S03 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S03 file names are unique and only server style names are allowed | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S04 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S04 the app role can insert and change only sort_order and is_active | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S05 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S05 the owner role cannot rewrite immutable image columns either | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S06 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S06 at most ten active images per product, including on reactivation | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S07 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S07 concurrent inserts cannot exceed ten active images | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S08 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S08 the read-only role cannot read images or settings | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S09 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S09 settings are seeded; the app role can change values only and cannot add or delete keys | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-S10 | SQL contract | api/tests/sql/catalogue-constraints.test.ts: 1D-S10 the app role can insert products and edit only catalogue columns | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-E01 | Browser E2E | web/tests/e2e/catalogue.spec.ts:30:1: 1D-E01 to E05 catalogue, photos and delivery charge | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-01 (product catalogue management, product photos), delivery charge setting 1D-E06 | Browser E2E | web/tests/e2e/catalogue.spec.ts:124:1: 1D-E06 keyboard: product form and photo controls are reachable | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -217,11 +273,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/1D-catalogue-photos -m "merge: Slice 1D catalogue management, product photos and delivery charge into main"`
+- Merge commit: `7cd936b` (2026-11-29T02:08:59+05:00), parents `427a4de eef278b`
+- Conflicts: none
+- Tag: `integrated-S1D` (annotated) on the merge commit
+- Branch frozen: tip `eef278b`; recorded tip at merge `eef278b`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `c4f9fdad63a789bd481f747fa9fa4c7ecde54ddd`; retrieve with `git show integrated-S1D:plan.md`; snapshot `docs/plan-history/plan-after-S1D.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -248,7 +308,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 721e2e5, fixes none, merge (pending)
-- Logs: `docs/evidence/integration/logs/S1D-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1D-branch/`
+- Commits: skeleton n/a, implementation 721e2e5, fixes none, merge 7cd936b
+- Logs: `docs/evidence/integration/logs/S1D-branch/`, `docs/evidence/integration/logs/S1D-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1D-branch/`, `~/orderflow-integration-work/e2e-artifacts/S1D-main/`
 - Test ids: 1D-A01, 1D-A02, 1D-A03, 1D-A04, 1D-A05, 1D-A06, 1D-A07, 1D-A08, 1D-A09, 1D-A10, 1D-A11, 1D-A12, 1D-A13, 1D-A14, 1D-A15, 1D-A16, 1D-A17, 1D-A18, 1D-S01, 1D-S02, 1D-S03, 1D-S04, 1D-S05, 1D-S06, 1D-S07, 1D-S08, 1D-S09, 1D-S10, 1D-E01, 1D-E06
+
+## Slice report
+
+```text
+Slice: S1D Catalogue management, product photos and delivery charge
+Branch: slice/1D-catalogue-photos (tip eef278b, frozen: yes)
+Implementation commit: 721e2e5
+Fix commits: none
+Merge commit: 7cd936b   Tag: integrated-S1D
+Migration applied (orderflow_e2e and disposable test databases only): 0004_product_images_settings
+Files applied: 48 (new=12, replace-unchanged=34, replace-with-local-change=2)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 103 passed (103); SQL exit=0, 34 passed (34); browser e2e[catalogue] exit=0 2 passed (6.9s)  traces=2
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 103 passed (103); SQL exit=0, 34 passed (34); browser e2e[ALL] exit=0 21 passed (22.9s)  traces=21
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 4 (section N).
+Current main: 7cd936b (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
