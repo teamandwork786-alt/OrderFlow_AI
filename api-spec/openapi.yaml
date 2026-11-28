@@ -325,6 +325,78 @@ paths:
           $ref: "#/components/responses/ApiError"
         "404":
           $ref: "#/components/responses/ApiError"
+  /api/v1/storefront/orders/{orderNumber}:
+    get:
+      operationId: getOrderStatusByToken
+      summary: Status-only tracking link (Slice 1C)
+      description: >-
+        Public, no session. Returns status, timestamps and the tracking number
+        only: never an address, phone, name, item or price. A wrong, missing or
+        malformed token and an unknown order number all return the same 404.
+        Limited per IP (default 30 per minute). Responses are sent with
+        `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+      security: []
+      parameters:
+        - in: path
+          name: orderNumber
+          required: true
+          schema:
+            type: string
+            pattern: "^OF-[0-9]{6,}$"
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{32}$"
+      responses:
+        "200":
+          description: Order status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingStatus"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "429":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/email-outbox:
+    get:
+      operationId: listEmailOutbox
+      summary: Read the mock email outbox (Slice 1C)
+      description: >-
+        Requires `system.manage` (Owner and Admin). Newest first. The outbox
+        holds the recipient address and the tracking link, never a delivery
+        address, phone or price.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: A page of stored emails
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailOutboxList"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -513,6 +585,84 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustomerOrderItem"
+    TrackingStatus:
+      type: object
+      required:
+        - order_number
+        - lifecycle_status
+        - created_at
+        - payment_verified_at
+        - dispatched_at
+        - delivered_at
+        - tracking_number
+      properties:
+        order_number:
+          type: string
+          pattern: "^OF-[0-9]{6,}$"
+        lifecycle_status:
+          enum:
+            [PENDING_PAYMENT, PAID, PREPARING, DISPATCHED, DELIVERED, CANCELLED]
+        created_at:
+          type: string
+          format: date-time
+        payment_verified_at:
+          type: [string, "null"]
+          format: date-time
+        dispatched_at:
+          type: [string, "null"]
+          format: date-time
+        delivered_at:
+          type: [string, "null"]
+          format: date-time
+        tracking_number:
+          type: [string, "null"]
+          description: Always null until the dispatch slice records one
+    EmailOutboxItem:
+      type: object
+      required:
+        [
+          id,
+          order_number,
+          to_address,
+          subject,
+          body_text,
+          status,
+          error_code,
+          created_at
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        to_address:
+          type: string
+        subject:
+          type: string
+        body_text:
+          type: string
+        status:
+          enum: [STORED, FAILED]
+        error_code:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+    EmailOutboxList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailOutboxItem"
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
   responses:
     ApiError:
       description: Request failed

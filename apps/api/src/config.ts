@@ -19,6 +19,9 @@ const EnvironmentSchema = z
       .enum(["true", "false"])
       .default("true")
       .transform((value) => value === "true"),
+    EMAIL_ADAPTER: z.enum(["mock"]).default("mock"),
+    PUBLIC_BASE_URL: z.url().optional(),
+    TRACKING_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     ORDER_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(10),
     DELIVERY_CHARGE_PKR: z
       .string()

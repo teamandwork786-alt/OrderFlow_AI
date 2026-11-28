@@ -5,6 +5,11 @@ import { config } from "../../config.js";
 import { prisma } from "../../db/prisma.js";
 import { createAuditEvent } from "../audit/index.js";
 import { getOwnOrderById } from "../customers/index.js";
+import {
+  deliverConfirmationEmail,
+  storeConfirmationEmail,
+  type StoredConfirmation
+} from "../email/index.js";
 import { DomainError } from "../errors/domain-error.js";
 import {
   findStoredResult,
@@ -31,7 +36,10 @@ export async function createStorefrontOrder(
   correlationId: string
 ): Promise<CustomerOrder> {
   const payloadHash = hashPayload(body);
-  return prisma.$transaction(async (transaction) => {
+  const pending: { confirmation: StoredConfirmation | null } = {
+    confirmation: null
+  };
+  const order = await prisma.$transaction(async (transaction) => {
     await lockKey(transaction, actor.id, body.request_id);
     const stored = await findStoredResult(
       transaction,
@@ -132,7 +140,15 @@ export async function createStorefrontOrder(
           create: ORDER_CHECKLIST_STEPS.map((stepNumber) => ({ stepNumber }))
         }
       },
-      select: { id: true, orderNumber: true }
+      select: { id: true, orderNumber: true, publicToken: true }
+    });
+    // The one email_outbox insert, in the same transaction as the order.
+    pending.confirmation = await storeConfirmationEmail(transaction, {
+      orderId: created.id,
+      orderNumber: created.orderNumber,
+      publicToken: created.publicToken,
+      recipientName: body.recipient_name,
+      recipientEmail: body.email
     });
     await createAuditEvent(transaction, {
       eventType: "ORDER_CREATED",
@@ -157,6 +173,11 @@ export async function createStorefrontOrder(
     if (!dto) throw new Error("Created order could not be read back.");
     return dto;
   });
+  // After commit: best-effort delivery. It never fails or delays the order.
+  if (pending.confirmation) {
+    await deliverConfirmationEmail(pending.confirmation, correlationId);
+  }
+  return order;
 }
 
 async function replayStored(
