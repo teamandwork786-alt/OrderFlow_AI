@@ -10,6 +10,7 @@ import {
   paymentPillClass
 } from "./order-labels.js";
 import { ChecklistSection } from "./checklist-section.js";
+import { DispatchSection } from "./dispatch-section.js";
 import { NotesSection } from "./notes-section.js";
 import { PaymentSection } from "./payment-section.js";
 import { TimelineSection } from "./timeline-section.js";
@@ -132,6 +133,11 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
           />
 
           <ChecklistSection order={data} />
+          <DispatchSection
+            order={data}
+            canDispatch={hasPermission(permissions, "dispatch.create")}
+            canDeliver={hasPermission(permissions, "delivery.confirm")}
+          />
           <NotesSection
             order={data}
             canRecord={hasPermission(permissions, "order.exception.record")}

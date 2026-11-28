@@ -35,6 +35,7 @@ interface Row {
   delivered_at: Date | null;
   payment_method: string | null;
   payment_reference: string | null;
+  tracking_number: string | null;
   payment_issue: boolean;
   sla_overdue: boolean;
   checklist_epoch: number;
@@ -114,7 +115,7 @@ function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   o.total_pkr, o.created_at, o.payment_verified_at, o.external_reference,
   o.order_version, o.recipient_phone, o.delivery_address, o.order_note,
   o.subtotal_pkr, o.delivery_charge_pkr, o.dispatched_at, o.delivered_at,
-  o.payment_method, o.payment_reference, o.checklist_epoch,
+  o.payment_method, o.payment_reference, o.checklist_epoch, o.tracking_number,
   ${paymentIssueSql(actor)} AS payment_issue,
   ${slaOverdueSql(slaHours)} AS sla_overdue,
   (SELECT count(*)::int FROM checklist_steps c
@@ -179,8 +180,7 @@ function toRow(row: Row): StaffOrderRow {
       : null,
     lifecycle_status: row.lifecycle_status,
     completed_steps: row.completed_steps,
-    // Tracking numbers arrive with Slice 2B.
-    tracking_number: null,
+    tracking_number: row.tracking_number,
     attention_reasons: [
       ...(row.payment_issue ? (["PAYMENT_ISSUE"] as const) : []),
       ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : [])
@@ -232,7 +232,7 @@ export async function listStaffOrders(
   if (query.q) {
     const text = escapeLike(query.q);
     conditions.push(
-      Prisma.sql`(o.order_number ILIKE ${text + "%"} OR o.recipient_name ILIKE ${"%" + text + "%"})`
+      Prisma.sql`(o.order_number ILIKE ${text + "%"} OR o.recipient_name ILIKE ${"%" + text + "%"} OR o.tracking_number = ${query.q})`
     );
   }
   if (query.phone !== undefined) {
@@ -385,7 +385,9 @@ const TIMELINE_LABELS: Record<string, string> = {
   PAYMENT_EVENT_REVIEWED: "Payment event reviewed",
   CHECKLIST_STEP_COMPLETED: "Checklist step completed",
   CHECKLIST_STEP_UNDONE: "Checklist step undone",
-  ORDER_NOTE_ADDED: "Note added"
+  ORDER_NOTE_ADDED: "Note added",
+  ORDER_DISPATCHED: "Dispatched",
+  ORDER_DELIVERED: "Delivered"
 };
 const OWNER_ADMIN_EVENTS = new Set([
   "PAYMENT_REJECTED",
@@ -416,7 +418,7 @@ export async function getOrderTimeline(
     Array<{
       created_at: Date;
       event_type: string;
-      details: { step_number?: number } | null;
+      details: { step_number?: number; tracking_number?: string } | null;
       actor_name: string | null;
       note_body: string | null;
     }>
@@ -433,12 +435,15 @@ export async function getOrderTimeline(
     items: rows.map((row) => {
       const base = TIMELINE_LABELS[row.event_type] ?? row.event_type;
       const step = row.details?.step_number;
+      const tracking = row.details?.tracking_number;
       const label =
         row.event_type === "ORDER_NOTE_ADDED" && row.note_body
           ? `${base}: ${row.note_body}`
-          : step
-            ? `${base}: step ${step}`
-            : base;
+          : tracking
+            ? `${base}, tracking ${tracking}`
+            : step
+              ? `${base}: step ${step}`
+              : base;
       return {
         at: row.created_at.toISOString(),
         kind: row.event_type,

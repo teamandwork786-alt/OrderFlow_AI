@@ -397,6 +397,58 @@ Notes:
 - A person trying each staff profile by hand on a desktop and a phone. The automated checks cover 375, 768 and 1280 px overflow and keyboard completion only.
 - Gate decisions: none recorded.
 
+
+---
+
+# Slice 2B evidence
+
+Date: 2026-11-28
+Environment: native run in the agent sandbox (Node 22.23, PostgreSQL 16.15 started locally, 2 CPU cores, Vite dev server, Chrome for Testing 153). No Docker in this environment.
+Method: the 8 SQL tests and the 12 API tests were written first and run before the migration and service existed (all failed), then passed after. The browser spec was written after the screens.
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 173 passed in 16 files (161 before this slice plus 12 new) |
+| `npm run test:sql` | 61 passed in 8 files (53 before plus 8 new) |
+| Playwright (whole suite) | 25 passed, 1 skipped (the opt-in 1E-E07 performance case) |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 2B-S01 / Sc13 | Tracking numbers of 5 and 31 characters, spaces, underscores and dots are refused by the database; 6, 30, digits-only and hyphens are accepted | PASS |
+| 2B-S02, S03 / Sc9, Sc12 | A dispatch row needs a `PREPARING` order with five complete steps (also for the app role); a second row for an order is refused | PASS |
+| 2B-S04 | Dispatches cannot be updated, deleted or truncated even by the owner role; the app role can only read and insert; the read-only role is denied | PASS |
+| 2B-S05, S06 / Sc16 | Order number, public token, creation time, payment, dispatch and delivery times, delivered_by and tracking number cannot change once set; a delivered order cannot go back | PASS |
+| 2B-S07 / Sc8 | The checklist cannot change after dispatch (database) | PASS |
+| 2B-A01 / Sc9 | A fully checked order dispatches once; version, tracking number, dispatch row, audit event and trimming checked | PASS |
+| 2B-A02 | Wrong lifecycle, four steps, cancelled, already dispatched and unpaid orders all fail with their own code and change nothing | PASS |
+| 2B-A03 | Anonymous 401; staff, report and customer roles 403; no CSRF 403; unknown or malformed id 404; Admin and the dispatch capability succeed | PASS |
+| 2B-A04 / Sc10 | Stale `expected_version` returns 409 and writes nothing | PASS |
+| 2B-A05 / Sc11 | Same request id replays; different payload under it is `IDEMPOTENCY_CONFLICT`; a new request id after success is `ALREADY_DISPATCHED` | PASS |
+| 2B-A06 / Sc12 | Two simultaneous dispatches: one 200, one 409; one dispatch row, one audit event | PASS |
+| 2B-A07 / Sc13 | Boundaries 5, 6, 30, 31, punctuation, blank, long courier and missing request id | PASS |
+| 2B-A08 / Sc8 | Checklist complete and undo return 409 after dispatch | PASS |
+| 2B-A09, A10 / Sc14 | Delivery once; replay and repeat return the same result with one audit event and one note; preconditions, permissions, stale version, 201-character note | PASS |
+| 2B-A11, A12 | Timeline entries and order; exact, case-sensitive tracking search in the right view; customer My order and status link show the tracking number only after dispatch | PASS |
+| 2B-E01 to E08 | Browser: customer pays; Full staff finish the checklist and cannot dispatch; invalid numbers keep the button disabled; dialog wording, initial focus, Escape and Go back; dispatch; locked checklist; tracking search; customer sees the tracking number and statuses; delivery with a note; 375 / 768 / 1280 px | PASS |
+
+Changes to earlier tests, with reasons:
+- 1B-A19 (customer order view has no internal fields): the word "tracking" was removed from its list of forbidden words, and a check that `tracking_number` is null before dispatch was added. Reason: `plan.md` requires the tracking number in the customer's My order view from this slice, and the field name contains that word. All other forbidden words are unchanged.
+
+Run history, stated plainly: the first browser run failed at the customer step because my spec looked for the label "Dispatched" where My order says "On its way". The second run timed out because the spec clicked a "Back to the queue" link that is not shown in the split-pane layout; the spec now navigates to `/orders` instead. The third run passed. The first SQL run failed on fixtures that did not satisfy the existing checklist completion constraint; the fixtures were corrected.
+
+Notes:
+- The browser tests create synthetic orders (customer names starting `E2E`) in the local development database. Recreate the database volume to clear them.
+- The 375 / 768 / 1280 px check covers the finished (delivered) order panel. The confirmation dialog itself was checked at the default 1280 px width only.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0008_dispatch` migration inside the containers (human task; no Docker here). The migration was applied natively with `npm run db:migrate`.
+- A person dispatching and delivering an order by eye on a desktop and a phone.
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -415,3 +467,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
 | S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
 | S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
+| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |

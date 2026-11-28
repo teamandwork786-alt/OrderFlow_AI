@@ -1,0 +1,60 @@
+guard OK: all three URLs and current_database() = orderflow_e2e
+
+> db:migrate
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env scripts/db-migrate.mjs
+
+.env not found. Continuing without it.
+
+> prisma
+> prisma migrate deploy --schema prisma/schema.prisma
+
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "orderflow_e2e", schema "public" at "localhost:5432"
+
+8 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+GRANT
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+guard OK: all three URLs and current_database() = orderflow_e2e
+
+> db:seed
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env --import tsx apps/api/scripts/seed.ts
+
+.env not found. Continuing without it.
+Seed will upsert the Owner, six demo identities and eight catalogue products in the configured database.
+Demo identity seed completed.

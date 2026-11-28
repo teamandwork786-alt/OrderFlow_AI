@@ -158,6 +158,11 @@ function OrderBody({ order }: { order: CustomerOrder }) {
           Your order is saved. Payment is not confirmed yet.
         </p>
       )}
+      {order.tracking_number && (
+        <p data-testid="my-order-tracking">
+          Tracking number: <strong>{order.tracking_number}</strong>
+        </p>
+      )}
       {order.lifecycle_status === "PENDING_PAYMENT" && order.checkout_url && (
         <p>
           <Link className="sf-button" to={order.checkout_url}>

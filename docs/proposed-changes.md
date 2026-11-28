@@ -56,3 +56,19 @@ Found by the AI agent while building Slice 2A. Nothing below has been applied to
 | Who may undo a step | Taken for now: anyone holding the permission for that step may undo the latest completed step, not only the person who completed it. Decision needed: confirm, or restrict to the same user. |
 | Four-item navigation | The plan says Slice 2A has a four-item staff navigation, but Refund Applications (5A) and Reports (5B) pages do not exist yet. Taken for now: only entries for pages that exist are shown. Decision needed: confirm, or add the two entries early as disabled placeholders. |
 | Note text in the timeline | Notes are free text typed by staff and appear in the timeline for every profile that can open the order. Staff are told in the form that notes are permanent. Decision needed: confirm, or show only "Note added" in the timeline. |
+
+
+## 2026-11-28: Slice 2B gaps found while implementing dispatch and delivery
+
+Found by the AI agent while building Slice 2B. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| `orders.tracking_number` column | The PRD data model lists tracking only on `dispatches`, but the architecture searches `orders.tracking_number` and the customer views need it. Taken for now: a set-once `orders.tracking_number` written by the `lifecycle` module together with `dispatched_at`, plus the same value on the `dispatches` row. Decision needed: confirm, or search and read through a join on `dispatches` instead. |
+| Earlier test 1B-A19 | It forbade the word "tracking" in the customer order view. `plan.md` requires the tracking number in My order, so the word was removed from that test's list and a null check before dispatch was added. Decision needed: confirm this change to a Slice 1B test. |
+| Customer order view fields | The architecture says the customer view carries the five timestamps and the tracking number. 1B shipped neither; Slice 2B adds only `tracking_number`. Decision needed: add the timestamps (and which), or keep the view minimal. |
+| Where the delivery note goes | PRD FR-08 allows a note of 200 characters but not where it is kept, and says corrections are exception notes. Taken for now: the note is stored as an append-only exception note by the user who confirmed delivery. Decision needed: confirm. |
+| Error codes | The architecture names `VERSION_CONFLICT`; Slice 1F already used `ORDER_VERSION_CONFLICT`, and 2B keeps it. The 409 carries `current_version`, not the full current state (the client reloads the order). `INVALID_TRACKING` is a 400 from the service; an over-long courier name or note is the generic `VALIDATION_FAILED` 400. Decision needed: confirm the codes. |
+| Delivery repeat | A repeat on a delivered order returns the existing result even with a stale `expected_version`, because the PRD says repeats are harmless. Decision needed: confirm. |
+| Extra database guard | The database also refuses any checklist change once an order is dispatched, delivered or cancelled. The PRD asks for the lock in the service only. Decision needed: confirm, or drop the trigger. |
+| Dispatch capability without queue access | `cap_dispatch` carries only `dispatch.create`. A user holding only that capability cannot open the queue, so the capability is meant to be added to a staff profile. Decision needed: confirm how capability profiles are assigned in the Phase 1 demo. |

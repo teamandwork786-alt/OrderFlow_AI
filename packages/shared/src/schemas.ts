@@ -140,6 +140,8 @@ export const CustomerOrderSchema = z.object({
   note: z.string().nullable(),
   /** Where to pay while the order awaits payment; null otherwise or with no gateway. */
   checkout_url: z.string().nullable(),
+  /** The courier tracking number, set when the order is dispatched (Slice 2B). */
+  tracking_number: z.string().nullable(),
   items: z.array(CustomerOrderItemSchema)
 });
 
@@ -414,6 +416,30 @@ export function looksLikeCardNumber(value: string): boolean {
   return sum % 10 === 0;
 }
 
+/**
+ * Dispatch (FR-06). The tracking number is trimmed and checked by the service
+ * against `^[A-Za-z0-9-]{6,30}$` so a bad value answers `INVALID_TRACKING`.
+ */
+export const DispatchBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    expected_version: z.int().min(1),
+    tracking_number: z.string().max(100),
+    courier_name: z.string().trim().min(1).max(50).optional()
+  })
+  .strict();
+
+/** Delivery (FR-08). The optional note is kept as an exception note. */
+export const DeliverBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    expected_version: z.int().min(1),
+    note: z.string().trim().min(1).max(200).optional()
+  })
+  .strict();
+
+export const TRACKING_NUMBER_PATTERN = /^[A-Za-z0-9-]{6,30}$/;
+
 export const ConfirmPaymentBodySchema = z.object({
   request_id: z.uuid(),
   expected_version: z.int().min(1),
@@ -530,6 +556,8 @@ export type TimelineEntry = z.infer<typeof TimelineEntrySchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 export type PaymentEventView = z.infer<typeof PaymentEventSchema>;
 export type ConfirmPaymentBody = z.infer<typeof ConfirmPaymentBodySchema>;
+export type DispatchBody = z.infer<typeof DispatchBodySchema>;
+export type DeliverBody = z.infer<typeof DeliverBodySchema>;
 export type ManualOrderBody = z.infer<typeof ManualOrderBodySchema>;
 export type ManualOrderCreated = z.infer<typeof ManualOrderCreatedSchema>;
 

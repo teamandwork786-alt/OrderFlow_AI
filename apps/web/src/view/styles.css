@@ -1001,3 +1001,15 @@ h1 {
 .notes textarea {
   width: 100%;
 }
+
+/* Slice 2B: dispatch confirmation dialog */
+.confirm-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
