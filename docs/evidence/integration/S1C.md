@@ -1,6 +1,6 @@
 # S1C: Confirmation email outbox and status link
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:05:54+05:00, phase: main). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:06:24+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -237,6 +237,7 @@ Agent tooling issues (not slice defects):
 
 - Post-apply check first reported EXTRA paths because git status --porcelain collapses new directories; fixed the tool to use -uall; second run: 37 changed paths = 37 manifest lines.
 - Unit and SQL tests were re-run with the verbose reporter on 30e6889 (same tree as the verified working tree) to list test ids; the counts were the same (85 and 24).
+- Recorded later (2026-11-29T02:07+05:00): the first S1C index and test-evidence rows on main had a garbled browser filter name and mixed file and test counts (agent script defects); corrected in a separate commit on main.
 
 ## K. Human decision
 
@@ -297,10 +298,10 @@ Migration applied (orderflow_e2e and disposable test databases only): 0003_email
 Files applied: 37 (new=18, replace-unchanged=19, replace-with-local-change=0)
 Local fixes re-applied: none
 Conflicts: none
-Branch: lint exit=0 lint exit=0 last="> eslint ."; typecheck exit=0 typecheck exit=0 last="> tsc -p tsconfig.json"; format exit=0 format:check exit=0 last="All matched files use Prettier code style!"; build exit=0 build exit=0 last="PASS built in 1.71s"
-Branch: unit exit=0 Test Files  9 passed (9) / Tests  85 passed (85); SQL exit=0 Test Files  3 passed (3) / Tests  24 passed (24); browser e2e[confirmation-email] exit=0 2 passed (8.3s)  traces=2
-Main:   lint exit=0 lint exit=0 last="> eslint ."; typecheck exit=0 typecheck exit=0 last="> tsc -p tsconfig.json"; format exit=0 format:check exit=0 last="All matched files use Prettier code style!"; build exit=0 build exit=0 last="PASS built in 1.65s"
-Main:   unit exit=0 Test Files  9 passed (9) / Tests  85 passed (85); SQL exit=0 Test Files  3 passed (3) / Tests  24 passed (24); browser e2e[ALL] exit=0 19 passed (17.9s)  traces=19
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 85 passed (85); SQL exit=0, 24 passed (24); browser e2e[confirmation-email] exit=0 2 passed (8.3s)  traces=2
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 85 passed (85); SQL exit=0, 24 passed (24); browser e2e[ALL] exit=0 19 passed (17.9s)  traces=19
 Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
 Failures and fixes: none in the slice
 Not verified: Docker Compose, manual and phone checks, dev database migration.
