@@ -109,11 +109,13 @@ export const StorefrontProductSchema = z.object({
   badge: z.string().nullable(),
   price: MoneySchema,
   availability: z.enum(["AVAILABLE", "OUT_OF_STOCK"]),
-  is_held: z.boolean()
+  is_held: z.boolean(),
+  images: z.array(z.object({ id: z.uuid(), path: z.string() }))
 });
 
 export const StorefrontProductListSchema = z.object({
-  items: z.array(StorefrontProductSchema)
+  items: z.array(StorefrontProductSchema),
+  delivery_charge_pkr: MoneySchema
 });
 
 export const CustomerOrderItemSchema = z.object({
@@ -175,6 +177,121 @@ export const EmailOutboxListSchema = z.object({
   total: z.int()
 });
 
+export const ProductAvailabilitySchema = z.enum([
+  "AVAILABLE",
+  "HIDDEN",
+  "OUT_OF_STOCK"
+]);
+
+export const ProductImageSchema = z.object({
+  id: z.uuid(),
+  path: z.string(),
+  content_type: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  byte_size: z.int(),
+  sort_order: z.int(),
+  is_active: z.boolean()
+});
+
+export const ProductImageListSchema = z.object({
+  items: z.array(ProductImageSchema)
+});
+
+export const AdminProductSchema = z.object({
+  id: z.uuid(),
+  sku: z.string(),
+  title: z.string(),
+  description: z.string(),
+  category: z.string(),
+  finish: z.string(),
+  dimensions_cm: z.string(),
+  dimensions_in: z.string(),
+  badge: z.string().nullable(),
+  price_pkr: MoneySchema,
+  availability: ProductAvailabilitySchema,
+  images: z.array(ProductImageSchema),
+  created_at: z.string(),
+  updated_at: z.string()
+});
+
+export const AdminProductListSchema = z.object({
+  items: z.array(AdminProductSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+/** Non-negative decimal string with at most two places, as money is sent. */
+export const NewPriceSchema = z
+  .string()
+  .regex(/^[0-9]{1,10}(\.[0-9]{1,2})?$/, "Enter an amount such as 1500.00");
+
+const ProductFields = {
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().min(1).max(2000),
+  price_pkr: NewPriceSchema,
+  availability: ProductAvailabilitySchema,
+  category: z.string().trim().min(1).max(60),
+  finish: z.string().trim().min(1).max(60),
+  dimensions_cm: z.string().trim().max(50),
+  dimensions_in: z.string().trim().max(50),
+  badge: z.string().trim().min(1).max(40).nullable()
+};
+
+/** Unknown keys (sku, id, ...) are stripped; the server owns identity. */
+export const CreateProductBodySchema = z.object({
+  title: ProductFields.title,
+  description: ProductFields.description,
+  price_pkr: ProductFields.price_pkr,
+  availability: ProductFields.availability.default("AVAILABLE"),
+  category: ProductFields.category.default("General"),
+  finish: ProductFields.finish.default("Standard"),
+  dimensions_cm: ProductFields.dimensions_cm.default(""),
+  dimensions_in: ProductFields.dimensions_in.default(""),
+  badge: ProductFields.badge.default(null)
+});
+
+export const UpdateProductBodySchema = z
+  .object(ProductFields)
+  .partial()
+  .refine(
+    (value) => Object.values(value).some((entry) => entry !== undefined),
+    {
+      message: "Provide at least one field to change."
+    }
+  );
+
+export const UpdateProductImageBodySchema = z
+  .object({
+    is_active: z.boolean().optional(),
+    sort_order: z.int().min(0).max(1000).optional()
+  })
+  .refine(
+    (value) => value.is_active !== undefined || value.sort_order !== undefined,
+    { message: "Provide is_active or sort_order." }
+  );
+
+export const OperationsSettingsSchema = z.object({
+  delivery_charge_pkr: MoneySchema,
+  sla_unstarted_hours: z.int()
+});
+
+export const UpdateOperationsSettingsBodySchema = z
+  .object({
+    delivery_charge_pkr: NewPriceSchema.optional(),
+    sla_unstarted_hours: z.int().min(1).max(720).optional(),
+    reason: z.string().trim().min(1).max(200)
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.delivery_charge_pkr !== undefined ||
+      value.sla_unstarted_hours !== undefined,
+    { message: "Provide a setting to change." }
+  );
+
+export type AdminProduct = z.infer<typeof AdminProductSchema>;
+export type ProductImage = z.infer<typeof ProductImageSchema>;
+export type OperationsSettings = z.infer<typeof OperationsSettingsSchema>;
 export type TrackingStatus = z.infer<typeof TrackingStatusSchema>;
 export type EmailOutboxItem = z.infer<typeof EmailOutboxItemSchema>;
 export type CreateOrderBody = z.infer<typeof CreateOrderBodySchema>;

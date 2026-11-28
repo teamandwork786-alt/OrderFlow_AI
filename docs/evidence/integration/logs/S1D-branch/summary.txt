@@ -1,0 +1,11 @@
+label=S1D-branch head=427a4de branch=slice/1D-catalogue-photos start=2026-11-29T02:07:38+05:00
+lint exit=0 start=2026-11-29T02:07:38+05:00 end=2026-11-29T02:07:40+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:07:40+05:00 end=2026-11-29T02:07:50+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:07:50+05:00 end=2026-11-29T02:07:52+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:07:52+05:00 end=2026-11-29T02:08:03+05:00 last="✓ built in 2.08s"
+test exit=0 start=2026-11-29T02:08:03+05:00 end=2026-11-29T02:08:15+05:00 Test Files  10 passed (10) | Tests  103 passed (103) | dropped orderflow_t_20261129020803_2513125 
+test:sql exit=0 start=2026-11-29T02:08:15+05:00 end=2026-11-29T02:08:27+05:00 Test Files  4 passed (4) | Tests  34 passed (34) | dropped orderflow_t_20261129020815_2514095 
+e2e-migrate-seed exit=0 orderflow_e2e: 4 applied, last 0004_product_images_settings; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[catalogue] exit=0 start=2026-11-29T02:08:30+05:00 end=2026-11-29T02:08:38+05:00 2 passed (6.9s)  traces=2
+end=2026-11-29T02:08:40+05:00 tree=48 changed paths

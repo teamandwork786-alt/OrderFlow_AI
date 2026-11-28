@@ -508,3 +508,132 @@ h1 {
   gap: 0.75rem;
   margin: 0 0 1rem;
 }
+
+/* Admin forms, products and photos (Slice 1D) */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.admin-form {
+  margin: 1rem 0;
+}
+
+.admin-form h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.admin-fields label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.admin-fields input,
+.admin-fields select,
+.admin-fields textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.admin-list {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--page);
+}
+
+.photo-manager h4 {
+  margin: 1rem 0 0.5rem;
+}
+
+.photo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.photo-controls label {
+  cursor: pointer;
+}
+
+.photo-controls label:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-list li {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+
+.photo-list img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.photo-list .is-inactive img {
+  opacity: 0.45;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.photo-actions .button {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.8rem;
+}

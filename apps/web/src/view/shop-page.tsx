@@ -7,7 +7,7 @@ import { usePageTitle } from "../controller/page.js";
 import { useProducts } from "../controller/storefront.js";
 import { formatPkr, parseMoney } from "../model/money.js";
 import { QuickView } from "./quick-view.js";
-import { CategoryTile } from "./storefront-art.js";
+import { ProductPicture } from "./storefront-art.js";
 import { StorefrontShell } from "./storefront-shell.js";
 
 export function ShopPage() {
@@ -158,7 +158,7 @@ function ProductCard({ product, unit, onAdd, onQuickView }: ProductCardProps) {
   const available = product.availability === "AVAILABLE" && !product.is_held;
   return (
     <article className="sf-card">
-      <CategoryTile category={product.category} />
+      <ProductPicture product={product} />
       <div className="sf-card-body">
         <p className="sf-eyebrow">{product.category}</p>
         <h3>{product.title}</h3>

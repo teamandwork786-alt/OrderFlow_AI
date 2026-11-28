@@ -29,6 +29,38 @@ const eventDetails = {
       error_code: z.enum(["DELIVERY_FAILED"])
     })
     .strict(),
+  PRODUCT_CREATED: z
+    .object({ product_id: z.string().uuid(), sku: z.string().min(1).max(50) })
+    .strict(),
+  PRODUCT_UPDATED: z
+    .object({
+      product_id: z.string().uuid(),
+      fields: z.array(z.string().min(1).max(40)).min(1).max(20)
+    })
+    .strict(),
+  PRODUCT_IMAGE_ADDED: z
+    .object({
+      product_id: z.string().uuid(),
+      image_id: z.string().uuid(),
+      byte_size: z.number().int().min(1).max(5242880)
+    })
+    .strict(),
+  PRODUCT_IMAGE_UPDATED: z
+    .object({
+      product_id: z.string().uuid(),
+      image_id: z.string().uuid(),
+      is_active: z.boolean(),
+      sort_order: z.number().int()
+    })
+    .strict(),
+  SETTING_CHANGED: z
+    .object({
+      key: z.string().min(1).max(60),
+      old_value: z.union([z.string().max(100), z.number(), z.boolean()]),
+      new_value: z.union([z.string().max(100), z.number(), z.boolean()]),
+      reason: z.string().min(1).max(200)
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

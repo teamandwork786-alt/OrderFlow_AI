@@ -48,7 +48,16 @@ export function CartPage() {
                 {formatPkr(priced.subtotalMinor)}
               </strong>
             </p>
-            <p className="sf-muted">Delivery is confirmed at checkout.</p>
+            <p className="sf-subtotal">
+              <span>Delivery</span>
+              <strong>{formatPkr(priced.deliveryMinor)}</strong>
+            </p>
+            <p className="sf-subtotal">
+              <span>Total</span>
+              <strong data-testid="cart-grand-total">
+                {formatPkr(priced.totalMinor)}
+              </strong>
+            </p>
             <div className="sf-drawer-actions">
               <Link className="sf-button sf-button-outline" to="/shop">
                 Continue shopping

@@ -67,6 +67,8 @@ docker compose down         # stop
 
 **Slice 1C (confirmation email and status link), pending human review.** Placing an order stores one confirmation email in `email_outbox`; Owner and Admin read it under Admin & Health at `/admin/email-outbox` (`GET /api/v1/admin/email-outbox`). The email holds the order number and a tracking link only. The link opens `/track?order=&token=` (`GET /api/v1/storefront/orders/:orderNumber?token=`), which shows status only. `npm run db:migrate` applies `0003_email_outbox`. New settings in `.env.example`: `EMAIL_ADAPTER`, `PUBLIC_BASE_URL`, `TRACKING_RATE_LIMIT_PER_MINUTE`. Details: `docs/slices/SLICE_1C_CONTEXT.md`.
 
+**Slice 1D (catalogue, product photos, delivery charge), pending human review.** Owner and Admin manage products and photos under Admin & Health (`/admin/products`) and the delivery charge under `/admin/settings`. Photos can be taken with the phone camera or chosen from the gallery (JPEG, PNG or WebP, up to 5 MB, five per upload, ten active per product); they are re-encoded and stored under `UPLOAD_DIR` and served read only at `/api/v1/uploads/:name`. `npm run db:migrate` applies `0004_product_images_settings`. New settings in `.env.example`: `UPLOAD_DIR` and `AUTH_RATE_LIMIT_PER_15_MIN`; `DELIVERY_CHARGE_PKR` is gone (use Admin > Settings). Details: `docs/slices/SLICE_1D_CONTEXT.md`.
+
 Commands (`AGENTS.md` section 12): `npm run db:migrate`, `db:seed`, `db:reset`, `npm test`, `npm run test:sql`, `npm run test:e2e`, `npm run lint`, `npm run typecheck`, `npm run format:check`. Some of these are added by the slices that need them.
 
 ## Roles and access control (RBAC)

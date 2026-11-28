@@ -1,0 +1,15 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test catalogue --output /home/pasha/orderflow-integration-work/e2e-artifacts/S1D-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 2 tests using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/catalogue.spec.ts:30:1 › 1D-E01 to E05 catalogue, photos and delivery charge (4.5s)
+  ✓  2 apps/web/tests/e2e/catalogue.spec.ts:124:1 › 1D-E06 keyboard: product form and photo controls are reachable (1.6s)
+
+  2 passed (6.9s)

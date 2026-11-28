@@ -54,6 +54,7 @@ test("1C-E01 to E04 confirmation email, outbox and status link", async ({
     const owner = await context.newPage();
     await signInStaff(owner, "owner@example.com");
     await owner.getByRole("link", { name: "Admin & Health" }).click();
+    await owner.getByRole("link", { name: "Email outbox" }).click();
     await expect(owner).toHaveURL(/\/admin\/email-outbox$/);
     await expect(
       owner.getByRole("heading", { name: "Email outbox" })

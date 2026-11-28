@@ -4,6 +4,8 @@ import type { EmailOutboxItem } from "@orderflow/shared";
 import { useEmailOutbox } from "../controller/admin.js";
 import { usePageTitle } from "../controller/page.js";
 import type { CurrentUser } from "../model/api-client.js";
+import { ProductsSection } from "./admin-products.js";
+import { SettingsSection } from "./admin-settings.js";
 import { PageFrame } from "./page-frame.js";
 
 const SECTIONS = [
@@ -34,9 +36,11 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
           ))}
         </nav>
         <Routes>
-          <Route index element={<Navigate to="email-outbox" replace />} />
+          <Route index element={<Navigate to="products" replace />} />
+          <Route path="products" element={<ProductsSection />} />
+          <Route path="settings" element={<SettingsSection />} />
           <Route path="email-outbox" element={<EmailOutboxSection />} />
-          <Route path="*" element={<Navigate to="email-outbox" replace />} />
+          <Route path="*" element={<Navigate to="products" replace />} />
         </Routes>
       </main>
     </PageFrame>

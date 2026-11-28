@@ -8,17 +8,27 @@ import {
   parseMoney
 } from "../model/money.js";
 import {
+  fetchCatalogue,
   fetchMyOrder,
-  fetchMyOrders,
-  fetchProducts
+  fetchMyOrders
 } from "../model/storefront-api.js";
 import { useCart } from "./cart-store.js";
 
+const catalogueQuery = {
+  queryKey: ["products"],
+  queryFn: fetchCatalogue,
+  staleTime: 60_000
+} as const;
+
 export function useProducts() {
+  return useQuery({ ...catalogueQuery, select: (data) => data.items });
+}
+
+/** The flat delivery charge (system setting) in minor units. */
+export function useDeliveryCharge() {
   return useQuery({
-    queryKey: ["products"],
-    queryFn: fetchProducts,
-    staleTime: 60_000
+    ...catalogueQuery,
+    select: (data) => parseMoney(data.delivery_charge_pkr)
   });
 }
 
@@ -32,6 +42,7 @@ export interface PricedLine {
 export function usePricedCart() {
   const cart = useCart();
   const products = useProducts();
+  const delivery = useDeliveryCharge();
   const [removedCount, setRemovedCount] = useState(0);
 
   // A product that is no longer listed would make checkout fail with
@@ -74,6 +85,8 @@ export function usePricedCart() {
       (line) =>
         line.product.availability !== "AVAILABLE" || line.product.is_held
     );
+    const deliveryMinor = delivery.data ?? 0n;
+    const totalMinor = addMinor(subtotalMinor, deliveryMinor);
     return {
       cart,
       products,
@@ -82,9 +95,11 @@ export function usePricedCart() {
       removedCount,
       unavailable,
       subtotalMinor,
-      expectedTotal: formatMinor(subtotalMinor)
+      deliveryMinor,
+      totalMinor,
+      expectedTotal: formatMinor(totalMinor)
     };
-  }, [cart, products, removedCount]);
+  }, [cart, products, delivery.data, removedCount]);
 }
 
 export function useMyOrders(page: number) {

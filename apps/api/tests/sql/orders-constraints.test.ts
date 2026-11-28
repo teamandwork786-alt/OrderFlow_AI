@@ -353,12 +353,14 @@ describe("Slice 1B SQL contracts (0002_orders)", () => {
       app.query(`TRUNCATE order_items`),
       /permission denied/i
     );
+    // Slice 1D lets the app role create and edit products (admin catalogue),
+    // but never delete them or change their identity columns.
     await expectRejected(
-      app.query(`UPDATE products SET price_pkr = 1`),
+      app.query(`DELETE FROM products`),
       /permission denied/i
     );
     await expectRejected(
-      app.query(`INSERT INTO products (sku) VALUES ('x')`),
+      app.query(`UPDATE products SET sku = 'x'`),
       /permission denied/i
     );
     // Required so the order flow can read products FOR SHARE.
