@@ -90,3 +90,14 @@ Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance o
 Human follow-up:
 - Take a photo on a phone from Admin & Health; review product text.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
+---
+
+## Local integration (agent)
+
+Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+
+| Slice | Delivered code applied | Integration fixes (commits) | Notes |
+|---|---|---|---|
+| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
+| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |

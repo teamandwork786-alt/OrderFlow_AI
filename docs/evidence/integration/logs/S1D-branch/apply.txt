@@ -1,0 +1,22 @@
+2026-11-29T02:07:23+05:00 slice-tools.sh preview S1D (before apply, HEAD 427a4de)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S1C/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S1C/docs/evidence/workflow-log.md)
+preview S1D: 48 files; new=12; replace-unchanged=34; replace-with-local-change=2
+replaced files: api-spec/openapi.yaml apps/api/package.json apps/api/prisma/schema.prisma apps/api/src/app.ts apps/api/src/config.ts apps/api/src/http/routes/admin.ts apps/api/src/http/routes/storefront.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/orders/index.ts apps/api/src/modules/products/index.ts apps/api/tests/sql/orders-constraints.test.ts apps/api/tests/support/test-env.ts apps/web/src/controller/admin.ts apps/web/src/controller/storefront.ts apps/web/src/model/admin-api.ts apps/web/src/model/storefront-api.ts apps/web/src/view/admin-pages.tsx apps/web/src/view/bag-lines.tsx apps/web/src/view/cart-page.tsx apps/web/src/view/checkout-page.tsx apps/web/src/view/quick-view.tsx apps/web/src/view/shop-page.tsx apps/web/src/view/storefront-art.tsx apps/web/src/view/storefront.css apps/web/src/view/styles.css apps/web/tests/e2e/confirmation-email.spec.ts docker-compose.yml docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md .env.example package-lock.json packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0004_product_images_settings statements:
+3:CREATE TABLE product_images (
+23:CREATE INDEX product_images_product_active_idx
+29:CREATE FUNCTION product_images_guard() RETURNS trigger
+63:CREATE TRIGGER product_images_guard
+67:CREATE TABLE system_settings (
+75:INSERT INTO system_settings (key, value) VALUES
+2026-11-29T02:07:24+05:00 apply-slice.sh S1D .
+applied S1D to .
+2026-11-29T02:07:24+05:00 slice-tools.sh postapply S1D
+postapply S1D: delivered files identical in working tree: yes
+changed paths: 48; manifest lines: 48; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: clean
+ 36 files changed, 2449 insertions(+), 63 deletions(-)
+package files changed: apps/api/package.json package-lock.json 
+2026-11-29T02:07:24+05:00 npm ci exit=0: added 388 packages, and audited 394 packages in 8s

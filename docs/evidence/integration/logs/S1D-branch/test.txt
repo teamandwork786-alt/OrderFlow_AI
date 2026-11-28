@@ -1,0 +1,60 @@
+ ✓ apps/api/tests/email-outbox.integration.test.ts > Slice 1C confirmation email and status link > 1C-A10 the status link is rate limited per IP 85ms
+ ✓ apps/api/tests/email-outbox.integration.test.ts > Slice 1C confirmation email and status link > 1C-A11 audit rejects unknown keys on the email failure event 2ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > allows mock identity providers only for the customer portal 282ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-01 signs in seeded demo roles, exposes their roles, and signs out 136ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-02 provisions an unknown OIDC subject with only the customer role 10ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-03 returns checklist steps allowed by each role and current staff-mode 36ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-05 reports application and database health without connection details 10ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-07 configures required compose services and guards destructive seed 76ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-09 rejects missing, expired, and tampered session cookies 6ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-11 rejects a callback with a wrong state without creating a user 11ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-10 requires the signed-in user's CSRF token for sign-out 24ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-15 does not log identity data for an authenticated request 10ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-14 provisions one customer under concurrent first sign-ins 22ms
+ ✓ apps/api/tests/identity.integration.test.ts > Slice 1A identity and session contract > 1A-16 denies customer access to staff API routes 13ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > portal parsing > only treats the exact value 'staff' as the staff portal 3ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > initializes every seeded account with the configured demo password 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts only customers, including newly created ones, in the customer portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts staff and seeded customers, but not new customers, in the staff portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > rejects staff subjects for the customer portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > finds seeded accounts by email without case sensitivity 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed google customer identity for automatic OIDC login 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed apple customer identity for automatic OIDC login 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > requires a password with at least six characters 4ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > rejects duplicate names and emails without case sensitivity 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > stores a newly chosen password and matches only that account password 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > customer page is branded and never contains staff accounts or wording 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only email and password fields in customer sign-in mode 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only the account-creation form in customer sign-up mode 2ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows email sign-in and sign-up forms when mode is omitted 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > staff page uses email and password without customer sign-up 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > escapes untrusted error content 0ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > uses the public issuer for browser authorization URLs 20ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards customer sign-in mode to the issuer 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards customer sign-up mode to the issuer 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards google as the OIDC login_hint 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards apple as the OIDC login_hint 0ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with expired 15ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with wrong audience 3ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with wrong issuer 3ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with bad signature 3ms
+ ✓ apps/api/tests/permissions.test.ts > Slice 1A permission contract > 1A-04 matches the migrated role permissions and excludes retired keys 116ms
+ ✓ apps/api/tests/permissions.test.ts > Slice 1A permission contract > 1A-12 enforces the PRD permission matrix including default Admin checklist denial 627ms
+ ✓ apps/api/tests/permissions.test.ts > Slice 1A permission contract > 1A-13 refuses assigning customer and staff roles to the same account 9ms
+ ✓ apps/api/tests/audit.test.ts > Slice 1A audit contract > 1A-06 writes the audit event in the caller's transaction 169ms
+ ✓ apps/api/tests/audit.test.ts > Slice 1A audit contract > 1A-08 rejects audit details outside the per-event allowlist 5ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > parses decimal strings into minor units 2ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > rejects text that is not a plain non-negative amount 1ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > adds and multiplies exactly where floats would drift 0ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats back to the two-place decimal string the API uses 0ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats a display amount with grouping 0ms
+ ✓ apps/api/tests/session.test.ts > Slice 1A session expiry > 1A-09 expires a valid session after twelve hours 5ms
+
+ Test Files  10 passed (10)
+      Tests  103 passed (103)
+   Start at  02:08:06
+   Duration  9.00s (tests 82%, import 14%, transform 3%, setup 1%, worker 1%)
+
+    Isolate  10 workers spawned · ~102ms startup each (spawn + environment, per file)
+             at least ~915ms faster with isolate: false — reuses workers across files instead of one per file
+
