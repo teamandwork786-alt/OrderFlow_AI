@@ -202,3 +202,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
 |---|---|---|---|---|---|
 | S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
+| S1C | main | exit 0 / 0 / 0 / 0 | 9 passed Tests 85 passed (85)  | 3 passed Tests 24 passed (24)  | whole suite: 19 passed  |

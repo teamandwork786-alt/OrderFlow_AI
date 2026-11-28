@@ -20,3 +20,4 @@
 
 | Snapshot | Merge commit | plan.md blob |
 |---|---|---|
+| `plan-after-S1C.md` | `539a918` (`integrated-S1C`) | `0c25dd35311a1bef3e3ffaf521b44144bf767233` (v03.3) |

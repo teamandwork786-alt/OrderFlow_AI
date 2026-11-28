@@ -1,0 +1,60 @@
+
+migrations/
+  └─ 0001_identity/
+    └─ migration.sql
+  └─ 0002_orders/
+    └─ migration.sql
+  └─ 0003_email_outbox/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+GRANT
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S01 ships 0002_orders and its deploy is idempotent 2860ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S02 generates unique OF- order numbers and keeps them set-once 12ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S03 enforces total = subtotal + delivery and non-negative money 29ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S04 requires customer and email for STOREFRONT, no customer for MANUAL 28ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S05 validates the public token and keeps token and customer set-once 39ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S06 allows exactly the eight lifecycle transitions 682ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S07 snapshots order items with line_total = unit_price x quantity 61ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S08 keeps checklist steps 1..5 unique per order with consistent completion 74ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S09 makes (actor, request_id) unique for idempotency keys 26ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S10 gives the app role insert and share-lock rights only 117ms
+ ✓ apps/api/tests/sql/orders-constraints.test.ts > Slice 1B SQL contracts (0002_orders) > 1B-S11 keeps lifecycle timestamps consistent 44ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-17 rejects UPDATE and DELETE on audit_events as app and owner 51ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-13 enforces the customer/staff exclusion trigger in both directions 22ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > rejects values outside the audit actor_type CHECK constraint 7ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-18 denies app DELETE/TRUNCATE and read-only access to base tables 40ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-19 enforces uniqueness of users.oidc_subject 2ms
+ ✓ apps/api/tests/sql/identity-grants.test.ts > Slice 1A SQL contracts > 1A-20 creates the identity migration and makes its deploy idempotent 2783ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S01 allows one row per order and refuses a second 14ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S02 requires an existing order 9ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S03 limits status to STORED or FAILED and requires an error code for FAILED 25ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S04 lets the app role update only status and error_code 28ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S05 never lets the app role delete or truncate 13ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S06 gives the read-only analytics role no access 7ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S07 refuses a FAILED row going back to STORED 6ms
+
+ Test Files  3 passed (3)
+      Tests  24 passed (24)
+   Start at  02:04:45
+   Duration  8.89s (tests 99%, import 1%)
+
