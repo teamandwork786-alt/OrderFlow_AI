@@ -1,6 +1,6 @@
 # S1F: Payment verification, signed mock webhook and manual confirmation
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:18:42+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:20:32+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `9f7698b` |
 | Fix commits | none |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `a59da12` |
+| Merge commit | `964f64f` |
+| Tag | `integrated-S1F` (annotated) |
 | Migration | `0006_payments` |
 
 ## B. Gate 1 - Slice Readiness
@@ -58,6 +58,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:18:20+05:00 | Branch verification (verify-all.sh S1F-branch payments) | Gate 2 | lint, typecheck, format, build; disposable unit and SQL; guarded migrate and seed; npm run test:e2e -- payments | all exit 0; unit 148/148; SQL 47/47; orderflow_e2e at 0006; browser 1/1 |
 | 2026-11-29T02:18:41+05:00 | Implementation commit 9f7698b with the guide's exact message | Prompt 04 step 9 | git add -A (46 staged, all in the S1F manifest); git commit -F <message from DELIVERY_GUIDE.md> | 9f7698b: feat(1F): payment verification, signed mock webhook and manual confirmation |
 | 2026-11-29T02:18:41+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S1F 47597dd | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T02:18:42+05:00 | Branch evidence commit a59da12 | Prompt 01 step 8 | gen-record.mjs S1F branch; logs copied; carried sections re-appended | a59da12 |
+| 2026-11-29T02:18:42+05:00 | Merged into main: 964f64f | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/1F-payments -m 'merge: Slice 1F payment verification, signed mock webhook and manual confirmation into main' | merge 964f64f, parents 47597dd a59da12, no conflicts, tree identical to branch tip a59da12 |
+| 2026-11-29T02:20:32+05:00 | Annotated tag integrated-S1F on merge 964f64f | Prompt 04 step 10 | git tag -a integrated-S1F 964f64f | tag -> 964f64f |
+| 2026-11-29T02:20:32+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S1F 47597dd | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -202,8 +206,61 @@ end=2026-11-29T02:18:29+05:00 tree=44 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S1F-main head=964f64f branch=main start=2026-11-29T02:18:42+05:00
+lint exit=0 start=2026-11-29T02:18:42+05:00 end=2026-11-29T02:18:44+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:18:44+05:00 end=2026-11-29T02:18:56+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:18:56+05:00 end=2026-11-29T02:18:59+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:18:59+05:00 end=2026-11-29T02:19:12+05:00 last="PASS built in 2.11s"
+test exit=0 start=2026-11-29T02:19:12+05:00 end=2026-11-29T02:19:30+05:00 Test Files  14 passed (14) | Tests  148 passed (148) | dropped orderflow_t_20261129021912_2550821 
+test:sql exit=0 start=2026-11-29T02:19:30+05:00 end=2026-11-29T02:19:43+05:00 Test Files  6 passed (6) | Tests  47 passed (47) | dropped orderflow_t_20261129021930_2552020 
+e2e-migrate-seed exit=0 orderflow_e2e: 6 applied, last 0006_payments; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL] exit=0 start=2026-11-29T02:19:48+05:00 end=2026-11-29T02:20:23+05:00 1 skipped 23 passed (34.5s)  traces=24
+end=2026-11-29T02:20:25+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S1F (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S1F (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S1F (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S1F (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  14 passed (14) / Tests  148 passed (148) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  6 passed (6) / Tests  47 passed (47) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | 1 skipped 23 passed (34.5s)  traces=24 | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A01 | Integration | api/tests/payments.integration.test.ts: 1F-A01 a valid signed event for the exact total marks the order paid once (scenario 3) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A02 | Negative | api/tests/payments.integration.test.ts: 1F-A02 a wrong, missing or malformed signature changes and stores nothing (scenario 4) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A03 | Negative | api/tests/payments.integration.test.ts: 1F-A03 a body changed after signing is refused | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A04 | Negative | api/tests/payments.integration.test.ts: 1F-A04 a wrong amount or currency is recorded as rejected and pays nothing (scenario 5) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A05 | Integration | api/tests/payments.integration.test.ts: 1F-A05 the same event id applies once and replays its stored result (scenario 5) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A06 | Integration | api/tests/payments.integration.test.ts: 1F-A06 two simultaneous deliveries of one event apply it once | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A07 | Negative | api/tests/payments.integration.test.ts: 1F-A07 an unknown order number is recorded without an order link | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A08 | Negative | api/tests/payments.integration.test.ts: 1F-A08 a correctly signed but malformed payload is refused with 400 and stored nowhere | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A09 | Integration | api/tests/payments.integration.test.ts: 1F-A09 repeated bad signatures from one address are throttled | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A10 | Integration | api/tests/payments.integration.test.ts: 1F-A10 an event for a paid or cancelled order is a payment issue until reviewed, and review is audited | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A11 | Negative | api/tests/payments.integration.test.ts: 1F-A11 a rejected event on an unpaid order marks it PAYMENT_ISSUE for Owner and Admin only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A12 | Integration | api/tests/payments.integration.test.ts: 1F-A12 Owner confirms a payment with method and reference; the order becomes PAID | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A13 | Integration | api/tests/payments.integration.test.ts: 1F-A13 the same request id replays; a different payload under it conflicts; one audit row | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A14 | Integration | api/tests/payments.integration.test.ts: 1F-A14 a stale version or an order that is not awaiting payment conflicts | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A15 | Integration | api/tests/payments.integration.test.ts: 1F-A15 only payment.confirm holders can confirm, with a CSRF token | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A16 | Integration | api/tests/payments.integration.test.ts: 1F-A16 the reference is validated: no card numbers, no empty or oversized values, a known method | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A17 | Integration | api/tests/payments.integration.test.ts: 1F-A17 a webhook and a manual confirmation racing for one order: exactly one wins | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A18 | Integration | api/tests/payments.integration.test.ts: 1F-A18 without PAYMENT_ADAPTER=mock the webhook and gateway routes do not exist | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A19 | Security/Permission | api/tests/payments.integration.test.ts: 1F-A19 a customer pays their own order through the demo gateway; others cannot | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-A20 | Integration | api/tests/payments.integration.test.ts: 1F-A20 a real checkout order stays hidden from staff until the webhook pays it, then joins the queue | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-U01 | Integration | api/tests/payment-simulator.test.ts: 1F-U01 the simulator signs exactly like the mock adapter | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-U02 | Integration | api/tests/payment-simulator.test.ts: 1F-U02 each fixture builds the requests it promises | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S01 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S01 one event per provider and provider event id | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S02 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S02 status, reason and order link stay consistent | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S03 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S03 amount and currency are well formed | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S04 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S04 review fields are set together, once, and nothing else can change | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S05 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S05 the app role may insert and review events but never delete or truncate them | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S06 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S06 payment columns on orders are all set or all empty, and only with a verified payment | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S07 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S07 the app role can move an order to PAID and set payment fields, and nothing else on orders | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-S08 | SQL contract | api/tests/sql/payments-constraints.test.ts: 1F-S08 the migration ships and its deploy is idempotent | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-02 (payment verification: signed webhook, manual confirmation) 1F-E01 | Browser E2E | web/tests/e2e/payments.spec.ts:40:1: 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -217,11 +274,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/1F-payments -m "merge: Slice 1F payment verification, signed mock webhook and manual confirmation into main"`
+- Merge commit: `964f64f` (2026-11-29T02:18:42+05:00), parents `47597dd a59da12`
+- Conflicts: none
+- Tag: `integrated-S1F` (annotated) on the merge commit
+- Branch frozen: tip `a59da12`; recorded tip at merge `a59da12`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `faf41703e555711d855a9c29b0759f23c7c6d574`; retrieve with `git show integrated-S1F:plan.md`; snapshot `docs/plan-history/plan-after-S1F.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -255,7 +316,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 9f7698b, fixes none, merge (pending)
-- Logs: `docs/evidence/integration/logs/S1F-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1F-branch/`
+- Commits: skeleton n/a, implementation 9f7698b, fixes none, merge 964f64f
+- Logs: `docs/evidence/integration/logs/S1F-branch/`, `docs/evidence/integration/logs/S1F-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1F-branch/`, `~/orderflow-integration-work/e2e-artifacts/S1F-main/`
 - Test ids: 1F-A01, 1F-A02, 1F-A03, 1F-A04, 1F-A05, 1F-A06, 1F-A07, 1F-A08, 1F-A09, 1F-A10, 1F-A11, 1F-A12, 1F-A13, 1F-A14, 1F-A15, 1F-A16, 1F-A17, 1F-A18, 1F-A19, 1F-A20, 1F-U01, 1F-U02, 1F-S01, 1F-S02, 1F-S03, 1F-S04, 1F-S05, 1F-S06, 1F-S07, 1F-S08, 1F-E01
+
+## Slice report
+
+```text
+Slice: S1F Payment verification, signed mock webhook and manual confirmation
+Branch: slice/1F-payments (tip a59da12, frozen: yes)
+Implementation commit: 9f7698b
+Fix commits: none
+Merge commit: 964f64f   Tag: integrated-S1F
+Migration applied (orderflow_e2e and disposable test databases only): 0006_payments
+Files applied: 46 (new=19, replace-unchanged=25, replace-with-local-change=2)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 148 passed (148); SQL exit=0, 47 passed (47); browser e2e[payments] exit=0 1 passed (10.2s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 148 passed (148); SQL exit=0, 47 passed (47); browser e2e[ALL] exit=0 1 skipped 23 passed (34.5s)  traces=24
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 3 (section N).
+Current main: 964f64f (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```

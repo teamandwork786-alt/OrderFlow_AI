@@ -1,0 +1,43 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test --output /home/pasha/orderflow-integration-work/e2e-artifacts/S1F-main/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 24 tests using 6 workers
+
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+  ✓   4 apps/web/tests/e2e/storefront.spec.ts:28:1 › 1B-E01 anyone can browse the storefront, filter it and open quick view (3.5s)
+  ✓   6 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Owner and lands in /orders (4.4s)
+  ✓   8 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Admin and lands in /orders (3.7s)
+  ✓   9 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Picker and lands in /orders (3.6s)
+  ✓  10 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Inspector and lands in /orders (4.4s)
+  ✓   2 apps/web/tests/e2e/catalogue.spec.ts:30:1 › 1D-E01 to E05 catalogue, photos and delivery charge (17.8s)
+  ✓   1 apps/web/tests/e2e/confirmation-email.spec.ts:45:1 › 1C-E01 to E04 confirmation email, outbox and status link (18.8s)
+  ✓   7 apps/web/tests/e2e/storefront.spec.ts:59:1 › 1B-E02 to E06 customer journey: bag, sign-in return, checkout, own orders, isolation (14.9s)
+  ✓  11 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Full staff and lands in /orders (3.1s)
+  ✓  14 apps/web/tests/e2e/storefront.spec.ts:185:1 › 1B-E07 a bag line for a product that is no longer sold is removed (1.7s)
+  ✓  12 apps/web/tests/e2e/catalogue.spec.ts:124:1 › 1D-E06 keyboard: product form and photo controls are reachable (4.0s)
+  ✓  13 apps/web/tests/e2e/confirmation-email.spec.ts:134:1 › 1C-E05 the status link page and outbox are usable at phone width (3.6s)
+  ✓   3 apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope (22.7s)
+  -  16 apps/web/tests/e2e/orders-queue.spec.ts:199:1 › 1E-E07 initial queue render with 100 active orders is under 3 seconds (opt-in)
+  ✓  15 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer A and lands in /shop (2.4s)
+  ✓  17 apps/web/tests/e2e/identity.spec.ts:26:3 › 1A-01 signs in as Customer B and lands in /shop (1.4s)
+  ✓   5 apps/web/tests/e2e/payments.spec.ts:40:1 › 1F-E01 to E06 customer pays, staff see it, Owner confirms and reviews (26.0s)
+  ✓  18 apps/web/tests/e2e/identity.spec.ts:53:1 › 1A-02 creates a new OIDC account and provisions the claims as customer (2.0s)
+  ✓  19 apps/web/tests/e2e/identity.spec.ts:114:1 › Google and Apple shortcuts create sessions for their fixed customer identities (1.7s)
+  ✓  20 apps/web/tests/e2e/identity.spec.ts:141:1 › 1A-15 uses HttpOnly SameSite cookies and no browser token storage (1.1s)
+  ✓  21 apps/web/tests/e2e/identity.spec.ts:167:1 › 1A-16 shows no-access for a customer opening the staff workspace (1.2s)
+  ✓  22 apps/web/tests/e2e/identity.spec.ts:187:1 › 1A-21 customer sign-in page offers only customer options and no internal references (677ms)
+  ✓  23 apps/web/tests/e2e/identity.spec.ts:238:1 › 1A-23 the internal portal is a direct, unindexed route that starts sign-in for /orders (600ms)
+  ✓  24 apps/web/tests/e2e/identity.spec.ts:262:1 › 1A-25 an unauthenticated visit to /orders is sent to the internal portal (640ms)
+
+  1 skipped
+  23 passed (34.5s)
