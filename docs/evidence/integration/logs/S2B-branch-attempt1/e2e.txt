@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test dispatch --output /home/pasha/orderflow-integration-work/e2e-artifacts/S2B-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/dispatch.spec.ts:53:1 › 2B-E01 to E08 dispatch, confirmation dialog, delivery and what the customer sees (12.2s)
+
+  1 passed (13.7s)

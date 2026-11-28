@@ -1,0 +1,24 @@
+
+> typecheck
+> npm run db:generate && npm run build --workspace @orderflow/shared && tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/mock-oidc/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.json
+
+
+> db:generate
+> npm run db:generate --workspace @orderflow/api
+
+
+> db:generate
+> prisma generate
+
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v6.12.0) to ./node_modules/@prisma/client in 148ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+> @orderflow/shared@1.0.0 build
+> tsc -p tsconfig.json
+

@@ -1,0 +1,11 @@
+label=S2B-branch head=8bf6b73 branch=slice/2B-dispatch-delivery start=2026-11-29T02:27:24+05:00
+lint exit=0 start=2026-11-29T02:27:24+05:00 end=2026-11-29T02:27:27+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:27:27+05:00 end=2026-11-29T02:27:39+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:27:39+05:00 end=2026-11-29T02:27:43+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:27:43+05:00 end=2026-11-29T02:27:55+05:00 last="✓ built in 2.13s"
+test exit=0 start=2026-11-29T02:27:55+05:00 end=2026-11-29T02:28:20+05:00 Test Files  16 passed (16) | Tests  173 passed (173) | dropped orderflow_t_20261129022755_2579270 
+test:sql exit=0 start=2026-11-29T02:28:20+05:00 end=2026-11-29T02:28:35+05:00 Test Files  8 passed (8) | Tests  61 passed (61) | dropped orderflow_t_20261129022820_2580697 
+e2e-migrate-seed exit=0 orderflow_e2e: 8 applied, last 0008_dispatch; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[dispatch] exit=0 start=2026-11-29T02:28:40+05:00 end=2026-11-29T02:28:55+05:00 1 passed (13.7s)  traces=1
+end=2026-11-29T02:28:57+05:00 tree=0 changed paths
