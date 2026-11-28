@@ -3,6 +3,8 @@ import {
   AddNoteBodySchema,
   ChecklistActionBodySchema,
   CreateOrderBodySchema,
+  DeliverBodySchema,
+  DispatchBodySchema,
   ManualOrderBodySchema,
   StaffOrderQuerySchema,
   hasPermission
@@ -14,6 +16,8 @@ import { requirePermission } from "../middleware/require-permission.js";
 import { requireSession } from "../middleware/require-session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
 import { changeChecklistStep } from "../../modules/checklist/index.js";
+import { deliverOrder } from "../../modules/delivery/index.js";
+import { dispatchOrder } from "../../modules/dispatch/index.js";
 import { addOrderNote } from "../../modules/notes/index.js";
 import {
   createManualOrder,
@@ -108,6 +112,46 @@ export function createOrdersRouter(): Router {
           String(request.params.id),
           step,
           action,
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  // Dispatch (FR-06) and delivery (FR-08). Everything is decided by the
+  // service under the order row lock.
+  router.post(
+    "/orders/:id/dispatch",
+    requireSession,
+    requirePermission("dispatch.create"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const body = DispatchBodySchema.parse(request.body);
+      response.json(
+        await dispatchOrder(
+          actor,
+          String(request.params.id),
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  router.post(
+    "/orders/:id/deliver",
+    requireSession,
+    requirePermission("delivery.confirm"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const body = DeliverBodySchema.parse(request.body);
+      response.json(
+        await deliverOrder(
+          actor,
+          String(request.params.id),
           body,
           response.locals.correlationId
         )

@@ -188,8 +188,8 @@ paths:
         number prefix or part of the customer name, case-insensitively; it
         never searches address or email. `phone` matches the full normalized
         number exactly, needs `order.address.read`, is limited to 30 per
-        minute per user and is never logged. Tracking-number search arrives
-        with Slice 2B.
+        minute per user and is never logged. `q` also matches a tracking number
+        exactly (case-sensitive, Slice 2B).
       security:
         - sessionCookie: []
       parameters:
@@ -412,6 +412,95 @@ paths:
       responses:
         "200":
           description: The order after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/dispatch:
+    post:
+      operationId: dispatchOrder
+      summary: Dispatch a fully checked order (Slice 2B)
+      description: >-
+        Requires `dispatch.create` and `X-CSRF-Token`. In one transaction the
+        server locks the order and checks `expected_version`, that the order
+        is `PREPARING`, that all five checklist steps are done and that the
+        trimmed tracking number matches `^[A-Za-z0-9-]{6,30}$`. It then
+        records the dispatch, sets `dispatched_at` from the server clock and
+        moves the order to `DISPATCHED`. There is no undo. Errors: 400
+        `INVALID_TRACKING`; 404 outside scope or unknown id; 409
+        `ORDER_VERSION_CONFLICT` (carries `current_version`),
+        `ALREADY_DISPATCHED`, `INVALID_LIFECYCLE`, `CHECKLIST_INCOMPLETE`,
+        `IDEMPOTENCY_CONFLICT`. Idempotent per `request_id`. Every refusal
+        writes nothing.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DispatchRequest"
+      responses:
+        "200":
+          description: The order after dispatch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/deliver:
+    post:
+      operationId: deliverOrder
+      summary: Confirm delivery (Slice 2B)
+      description: >-
+        Requires `delivery.confirm` and `X-CSRF-Token`. For a `DISPATCHED`
+        order only. Delivery is permanent: a repeat, with any request id,
+        returns the existing result and writes nothing. The optional note
+        (up to 200 characters) is kept as an exception note. Errors: 404
+        outside scope; 409 `ORDER_VERSION_CONFLICT`, `INVALID_LIFECYCLE`,
+        `IDEMPOTENCY_CONFLICT`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliverRequest"
+      responses:
+        "200":
+          description: The order after delivery
           content:
             application/json:
               schema:
@@ -1296,6 +1385,7 @@ components:
           recipient_phone,
           delivery_address,
           checkout_url,
+          tracking_number,
           items
         ]
       properties:
@@ -1326,6 +1416,9 @@ components:
           description: >-
             Where to pay while the order is `PENDING_PAYMENT` and a payment
             adapter is configured (Slice 1F); otherwise `null`.
+        tracking_number:
+          type: [string, "null"]
+          description: The courier tracking number once dispatched (Slice 2B); otherwise `null`.
         items:
           type: array
           items:
@@ -1409,7 +1502,8 @@ components:
         One queue row. `payment_method` is `null` until the payment is
         verified, then one of the manual methods or `GATEWAY`. `payment_status`
         is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F).
-        `tracking_number` is filled by Slice 2B and is `null` until then.
+        `tracking_number` is the courier tracking number once dispatched
+        (Slice 2B) and `null` until then.
         `attention_reasons` lists the Needs attention groups the caller may
         see for this order (Slice 2A: `PAYMENT_ISSUE` for Owner and Admin,
         `SLA_OVERDUE` for everyone).
@@ -1857,6 +1951,26 @@ components:
       properties:
         request_id: { type: string, format: uuid }
         checklist_epoch: { type: integer, minimum: 0 }
+    DispatchRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, expected_version, tracking_number]
+      properties:
+        request_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+        tracking_number:
+          type: string
+          maxLength: 100
+          description: Trimmed by the server; must match `^[A-Za-z0-9-]{6,30}$`.
+        courier_name: { type: string, minLength: 1, maxLength: 50 }
+    DeliverRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, expected_version]
+      properties:
+        request_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+        note: { type: string, minLength: 1, maxLength: 200 }
     AddNoteRequest:
       type: object
       additionalProperties: false

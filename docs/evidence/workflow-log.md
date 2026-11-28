@@ -167,16 +167,27 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 2A section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
 ---
 
-## Local integration (agent)
+# Slice 2B workflow log
 
-Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+Date: 2026-11-28
+Branch: `slice/2B-dispatch-delivery` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
 
-| Slice | Delivered code applied | Integration fixes (commits) | Notes |
-|---|---|---|---|
-| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
-| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
-| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
-| S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
-| S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
+Implemented, tests first for the SQL and API cases: `0008_dispatch`, the dispatch and delivery services (one transaction, row lock, version, lifecycle, five steps, tracking format), tracking number search and display, the dispatch form and confirmation dialog, the delivery form, the customer and status views, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- Every refusal writes nothing, and the database repeats the key rules (precondition trigger, one dispatch per order, set-once columns, locked checklist), so a bug in the service cannot break them.
+- I changed one earlier test (1B-A19) because the plan puts the tracking number into the customer view; the change and its reason are in the evidence file.
+- The browser spec failed twice on my own selectors before it passed (wrong customer label, a link hidden in the split-pane layout).
+- Eight items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Dispatch and deliver an order by hand on a desktop and a phone; read the dialog wording against the PRD.
+- Decide the proposed changes dated 2026-11-28 (Slice 2B section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.

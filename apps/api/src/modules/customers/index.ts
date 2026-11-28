@@ -10,6 +10,7 @@ const orderSelect = {
   id: true,
   orderNumber: true,
   lifecycleStatus: true,
+  trackingNumber: true,
   createdAt: true,
   subtotalPkr: true,
   deliveryChargePkr: true,
@@ -44,6 +45,7 @@ function toDto(row: OrderRow): CustomerOrder {
     recipient_phone: row.recipientPhone,
     delivery_address: row.deliveryAddress,
     note: row.orderNote,
+    tracking_number: row.trackingNumber,
     checkout_url:
       row.lifecycleStatus === "PENDING_PAYMENT"
         ? paymentCheckoutUrl(row.orderNumber)

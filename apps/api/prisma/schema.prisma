@@ -114,6 +114,7 @@ model Order {
   dispatchedAt       DateTime?       @map("dispatched_at") @db.Timestamptz(6)
   deliveredAt        DateTime?       @map("delivered_at") @db.Timestamptz(6)
   deliveredBy        String?         @map("delivered_by") @db.Uuid
+  trackingNumber     String?         @map("tracking_number") @db.VarChar(30)
   paymentMethod      String?         @map("payment_method") @db.VarChar(20)
   paymentReference   String?         @map("payment_reference") @db.VarChar(100)
   paymentConfirmedBy String?         @map("payment_confirmed_by") @db.Uuid
@@ -123,6 +124,7 @@ model Order {
   checklistSteps     ChecklistStep[]
   emailOutbox        EmailOutbox?
   OrderNote          OrderNote[]
+  dispatch           Dispatch?
 
   @@index([customerUserId, createdAt(sort: Desc)], map: "orders_customer_user_id_created_at_idx")
   @@index([lifecycleStatus, paymentVerifiedAt], map: "orders_queue_idx")
@@ -241,4 +243,16 @@ model OrderNote {
 
   @@index([orderId, createdAt], map: "order_notes_order_created_idx")
   @@map("order_notes")
+}
+
+model Dispatch {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId        String   @unique(map: "dispatches_one_per_order") @map("order_id") @db.Uuid
+  trackingNumber String   @map("tracking_number") @db.VarChar(30)
+  courierName    String?  @map("courier_name") @db.VarChar(50)
+  dispatchedBy   String   @map("dispatched_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order          Order    @relation(fields: [orderId], references: [id])
+
+  @@map("dispatches")
 }

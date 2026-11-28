@@ -84,3 +84,47 @@ export function revertToPaid(
 ): Promise<void> {
   return transition(transaction, orderId, "PREPARING", "PAID");
 }
+
+/** Dispatch: PREPARING to DISPATCHED. The server clock sets `dispatched_at`, once. */
+export async function markDispatched(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  trackingNumber: string
+): Promise<void> {
+  const changed = await transaction.$executeRaw`
+    UPDATE orders
+       SET lifecycle_status = 'DISPATCHED',
+           order_version = order_version + 1,
+           dispatched_at = now(),
+           tracking_number = ${trackingNumber}
+     WHERE id = ${orderId}::uuid AND lifecycle_status = 'PREPARING'`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "INVALID_LIFECYCLE",
+      "The order is not in a state that allows this.",
+      409
+    );
+  }
+}
+
+/** Delivery: DISPATCHED to DELIVERED. Permanent; `delivered_at` and `delivered_by` are set once. */
+export async function markDelivered(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  deliveredBy: string
+): Promise<void> {
+  const changed = await transaction.$executeRaw`
+    UPDATE orders
+       SET lifecycle_status = 'DELIVERED',
+           order_version = order_version + 1,
+           delivered_at = now(),
+           delivered_by = ${deliveredBy}::uuid
+     WHERE id = ${orderId}::uuid AND lifecycle_status = 'DISPATCHED'`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "INVALID_LIFECYCLE",
+      "The order is not in a state that allows this.",
+      409
+    );
+  }
+}

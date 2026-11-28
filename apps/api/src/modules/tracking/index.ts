@@ -27,7 +27,8 @@ export async function findStatusByToken(
           createdAt: true,
           paymentVerifiedAt: true,
           dispatchedAt: true,
-          deliveredAt: true
+          deliveredAt: true,
+          trackingNumber: true
         }
       })
     : null;
@@ -44,7 +45,6 @@ export async function findStatusByToken(
     payment_verified_at: row.paymentVerifiedAt?.toISOString() ?? null,
     dispatched_at: row.dispatchedAt?.toISOString() ?? null,
     delivered_at: row.deliveredAt?.toISOString() ?? null,
-    // Tracking numbers are recorded by the dispatch slice (2B).
-    tracking_number: null
+    tracking_number: row.trackingNumber
   };
 }

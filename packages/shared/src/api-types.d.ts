@@ -109,7 +109,7 @@ export interface paths {
     };
     /**
      * Staff order queue and search (Slice 1E)
-     * @description Requires `orders.read`. Authorization is part of the query: Owner and Admin receive every order; staff profiles receive paid orders and later only, never `PENDING_PAYMENT`. `view` defaults to `pending` (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and `cancelled` need Owner or Admin (403 otherwise). `q` matches an order number prefix or part of the customer name, case-insensitively; it never searches address or email. `phone` matches the full normalized number exactly, needs `order.address.read`, is limited to 30 per minute per user and is never logged. Tracking-number search arrives with Slice 2B.
+     * @description Requires `orders.read`. Authorization is part of the query: Owner and Admin receive every order; staff profiles receive paid orders and later only, never `PENDING_PAYMENT`. `view` defaults to `pending` (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and `cancelled` need Owner or Admin (403 otherwise). `q` matches an order number prefix or part of the customer name, case-insensitively; it never searches address or email. `phone` matches the full normalized number exactly, needs `order.address.read`, is limited to 30 per minute per user and is never logged. `q` also matches a tracking number exactly (case-sensitive, Slice 2B).
      */
     get: operations["listStaffOrders"];
     put?: never;
@@ -178,6 +178,46 @@ export interface paths {
      * @description Requires `orders.read`, the permission for that step (Picker/Packer 1-2, Inspector 3-5, Full Staff 1-5, Owner 1-5, Admin 1-5 only when the Owner has turned on Admin staff mode) and `X-CSRF-Token`. Steps are completed in order; only the most recently completed step can be undone. Completing step 1 moves PAID to PREPARING; undoing step 1 moves it back. Everything is decided under the order row lock. Errors: 403 `STEP_NOT_PERMITTED`; 404 outside scope or step outside 1-5; 409 `INVALID_LIFECYCLE`, `CHECKLIST_RESET` (stale `checklist_epoch`), `STEP_OUT_OF_ORDER`, `STEP_ALREADY_DONE`, `STEP_NOT_LATEST`, `IDEMPOTENCY_CONFLICT`. Idempotent per `request_id`.
      */
     post: operations["changeChecklistStep"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/dispatch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dispatch a fully checked order (Slice 2B)
+     * @description Requires `dispatch.create` and `X-CSRF-Token`. In one transaction the server locks the order and checks `expected_version`, that the order is `PREPARING`, that all five checklist steps are done and that the trimmed tracking number matches `^[A-Za-z0-9-]{6,30}$`. It then records the dispatch, sets `dispatched_at` from the server clock and moves the order to `DISPATCHED`. There is no undo. Errors: 400 `INVALID_TRACKING`; 404 outside scope or unknown id; 409 `ORDER_VERSION_CONFLICT` (carries `current_version`), `ALREADY_DISPATCHED`, `INVALID_LIFECYCLE`, `CHECKLIST_INCOMPLETE`, `IDEMPOTENCY_CONFLICT`. Idempotent per `request_id`. Every refusal writes nothing.
+     */
+    post: operations["dispatchOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/deliver": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm delivery (Slice 2B)
+     * @description Requires `delivery.confirm` and `X-CSRF-Token`. For a `DISPATCHED` order only. Delivery is permanent: a repeat, with any request id, returns the existing result and writes nothing. The optional note (up to 200 characters) is kept as an exception note. Errors: 404 outside scope; 409 `ORDER_VERSION_CONFLICT`, `INVALID_LIFECYCLE`, `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["deliverOrder"];
     delete?: never;
     options?: never;
     head?: never;
@@ -650,6 +690,8 @@ export interface components {
       note?: string | null;
       /** @description Where to pay while the order is `PENDING_PAYMENT` and a payment adapter is configured (Slice 1F); otherwise `null`. */
       checkout_url: string | null;
+      /** @description The courier tracking number once dispatched (Slice 2B); otherwise `null`. */
+      tracking_number: string | null;
       items: components["schemas"]["CustomerOrderItem"][];
     };
     /** @description Manual order entered by staff. Same rules as `CreateOrderRequest`, but `email` is optional and `external_reference` may record the phone or WhatsApp conversation. The order has `source = MANUAL` and no customer account. A confirmation email is stored only when an email is given. */
@@ -684,7 +726,7 @@ export interface components {
         | "CANCELLED";
       total_pkr: components["schemas"]["Money"];
     };
-    /** @description One queue row. `payment_method` is `null` until the payment is verified, then one of the manual methods or `GATEWAY`. `payment_status` is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F). `tracking_number` is filled by Slice 2B and is `null` until then. `attention_reasons` lists the Needs attention groups the caller may see for this order (Slice 2A: `PAYMENT_ISSUE` for Owner and Admin, `SLA_OVERDUE` for everyone). */
+    /** @description One queue row. `payment_method` is `null` until the payment is verified, then one of the manual methods or `GATEWAY`. `payment_status` is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F). `tracking_number` is the courier tracking number once dispatched (Slice 2B) and `null` until then. `attention_reasons` lists the Needs attention groups the caller may see for this order (Slice 2A: `PAYMENT_ISSUE` for Owner and Admin, `SLA_OVERDUE` for everyone). */
     StaffOrderRow: {
       /** Format: uuid */
       id: string;
@@ -934,6 +976,20 @@ export interface components {
       /** Format: uuid */
       request_id: string;
       checklist_epoch: number;
+    };
+    DispatchRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_version: number;
+      /** @description Trimmed by the server; must match `^[A-Za-z0-9-]{6,30}$`. */
+      tracking_number: string;
+      courier_name?: string;
+    };
+    DeliverRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_version: number;
+      note?: string;
     };
     AddNoteRequest: {
       /** Format: uuid */
@@ -1281,6 +1337,68 @@ export interface operations {
     };
     responses: {
       /** @description The order after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  dispatchOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DispatchRequest"];
+      };
+    };
+    responses: {
+      /** @description The order after dispatch */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  deliverOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeliverRequest"];
+      };
+    };
+    responses: {
+      /** @description The order after delivery */
       200: {
         headers: {
           [name: string]: unknown;

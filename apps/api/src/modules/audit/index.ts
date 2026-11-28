@@ -117,6 +117,20 @@ const eventDetails = {
   ORDER_NOTE_ADDED: z
     .object({ order_id: z.string().uuid(), note_id: z.string().uuid() })
     .strict(),
+  // The tracking number is a courier reference, not personal data.
+  ORDER_DISPATCHED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      tracking_number: z.string().regex(/^[A-Za-z0-9-]{6,30}$/)
+    })
+    .strict(),
+  ORDER_DELIVERED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/)
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

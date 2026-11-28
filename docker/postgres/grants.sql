@@ -63,3 +63,9 @@ GRANT UPDATE (lifecycle_status, order_version, payment_verified_at, payment_meth
 -- grant until Slice 4A, which is the only writer of it.
 GRANT SELECT, INSERT ON order_notes TO orderflow_app;
 GRANT UPDATE (is_completed, completed_at, completed_by) ON checklist_steps TO orderflow_app;
+
+-- Slice 2B (0008_dispatch). The app role records dispatches (insert only) and
+-- the dispatch and delivery columns of orders. Dispatches are never updated
+-- or deleted; the read-only role has no access to the table.
+GRANT SELECT, INSERT ON dispatches TO orderflow_app;
+GRANT UPDATE (dispatched_at, delivered_at, delivered_by, tracking_number) ON orders TO orderflow_app;

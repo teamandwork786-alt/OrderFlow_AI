@@ -447,11 +447,13 @@ describe("Slice 1B customer places an order", () => {
       "customer_user_id",
       "checklist",
       "audit",
-      "payment",
-      "tracking"
+      "payment"
     ]) {
       expect(text).not.toContain(forbidden);
     }
+    // Slice 2B: the tracking number is part of the customer view, empty until
+    // the order is dispatched. (It was on the forbidden list until then.)
+    expect(response.body.tracking_number).toBeNull();
   });
 
   it("1B-A20 requires a session on the customer order routes", async () => {
