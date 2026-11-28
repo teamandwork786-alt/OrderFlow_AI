@@ -1,6 +1,6 @@
 # S2C: Offline mode with cache, queue, sync and Owner dispatch override
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:44:01+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T03:07:49+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `e6e7580` |
 | Fix commits | `955e2f5`, `395d61d` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `4b69138` |
+| Merge commit | `65f9b63` |
+| Tag | `integrated-S2C` (annotated) |
 | Migration | `0009_offline` |
 
 ## B. Gate 1 - Slice Readiness
@@ -63,6 +63,11 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:40:30+05:00 | Issue B review of the custom offline store | Prompt 04 section 8 Issue B | read offline-cache.ts, offline-queue.ts, kv-store.ts, controller/offline.ts and auth.ts, vite.config.ts; compared with PRD FR-07 and architecture 10.8; unit tests 2C-W01 to W05 | FR-07 device rules met; package deviation and folder deviation recorded in proposed-changes.md for decision |
 | 2026-11-29T02:43:20+05:00 | Branch verification repeated after the fix | Prompt 01 step 7 | verify-all.sh S2C-branch offline | all exit 0; unit 209/209; SQL 65/65; orderflow_e2e at 0009; browser offline 1/1 |
 | 2026-11-29T02:44:01+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S2C 299f865 | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T02:44:01+05:00 | Branch evidence commit 4b69138 | Prompt 01 step 8 | gen-record.mjs S2C branch; logs copied; carried sections re-appended | 4b69138 |
+| 2026-11-29T02:44:01+05:00 | Merged into main: b74fabb | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/2C-offline -m 'merge: Slice 2C offline mode with cache, queue, sync and Owner dispatch override into main' | merge b74fabb, parents 299f865 4b69138, no conflicts, tree identical to branch tip 4b69138 |
+| 2026-11-29T03:06:30+05:00 | Main whole-suite attempts 1 and 2 failed; diagnosis; attempt 3 passed | Gate 4 | verify-all.sh S2C-main ALL (default workers), then E2E_EXTRA=--workers=1 twice, plus the offline spec alone twice | attempt 1: 2 timeouts (load); attempt 2: 1 intermittent offline failure; solo x2 pass; attempt 3: 26 passed, 1 skipped |
+| 2026-11-29T03:07:48+05:00 | Annotated tag integrated-S2C on merge 65f9b63 | Prompt 04 step 10 | git tag -a integrated-S2C 65f9b63 | tag -> 65f9b63 |
+| 2026-11-29T03:07:48+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S2C 299f865 | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -190,8 +195,55 @@ end=2026-11-29T02:43:42+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S2C-main head=b74fabb branch=main start=2026-11-29T03:01:58+05:00
+lint exit=0 start=2026-11-29T03:01:58+05:00 end=2026-11-29T03:02:03+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T03:02:03+05:00 end=2026-11-29T03:02:21+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T03:02:21+05:00 end=2026-11-29T03:02:27+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T03:02:27+05:00 end=2026-11-29T03:02:46+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T03:02:46+05:00 end=2026-11-29T03:03:30+05:00 Test Files  18 passed (18) | Tests  209 passed (209) | dropped orderflow_t_20261129030246_2660720 
+test:sql exit=0 start=2026-11-29T03:03:30+05:00 end=2026-11-29T03:03:53+05:00 Test Files  9 passed (9) | Tests  65 passed (65) | dropped orderflow_t_20261129030330_2662660 
+e2e-migrate-seed exit=0 orderflow_e2e: 9 applied, last 0009_offline; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T03:03:59+05:00 end=2026-11-29T03:07:06+05:00 1 skipped 26 passed (3.1m)  traces=27
+end=2026-11-29T03:07:08+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S2C (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S2C (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S2C (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S2C (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  18 passed (18) / Tests  209 passed (209) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  9 passed (9) / Tests  65 passed (65) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | e2e[ALL](--workers=1) exit=0 start=2026-11-29T03:03:59+05:00 end=2026-11-29T03:07:06+05:00 1 skipped 26 passed (3.1m)  traces=27 | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A01 | Integration | api/tests/offline.integration.test.ts: 2C-A01 queued checklist actions replay in order and a repeat of the same request id is ALREADY_APPLIED (scenario 20) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A02 | Negative | api/tests/offline.integration.test.ts: 2C-A02 each item has its own transaction: a rejected item does not block the items after it | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A03 | Negative | api/tests/offline.integration.test.ts: 2C-A03 a queued item from before a checklist reset is REJECTED: CHECKLIST_RESET and nothing changes | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A04 | Security/Permission | api/tests/offline.integration.test.ts: 2C-A04 step permissions still apply at sync, including Admin after staff mode is switched off (scenarios 20, 34) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A05 | Security/Permission | api/tests/offline.integration.test.ts: 2C-A05 staff, including a staff user with cap_dispatch, cannot dispatch from the queue even with the override on; a forged item is rejected (scenario 43) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A06 | Negative | api/tests/offline.integration.test.ts: 2C-A06 with the override off the Owner's queued dispatch is rejected too (scenario 21) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A07 | Integration | api/tests/offline.integration.test.ts: 2C-A07 with the override on, Owner and Admin dispatches are applied at sync time and flagged offline (scenario 23) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A08 | Negative | api/tests/offline.integration.test.ts: 2C-A08 a queued dispatch is validated by state, not by version: dispatched elsewhere, incomplete, cancelled or reset are rejected | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A09 | Negative | api/tests/offline.integration.test.ts: 2C-A09 every rejection is audited with type, order and code and no personal data (scenario 24) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A10 | Negative | api/tests/offline.integration.test.ts: 2C-A10 an ALREADY_APPLIED replay writes no new audit and a changed payload under the same request id is rejected | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A11 | Security/Permission | api/tests/offline.integration.test.ts: 2C-A11 the request is validated and guarded: 401, 403, CSRF, empty, oversized, unknown type, extra fields | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A12 | Integration | api/tests/offline.integration.test.ts: 2C-A12 only the Owner can change the override, online, with a reason; each change is audited (scenario 22) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A13 | Negative | api/tests/offline.integration.test.ts: 2C-A13 the flag reaches Owner and Admin through /me and /settings; staff never see it as true | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A14 | Negative | api/tests/offline.integration.test.ts: 2C-A14 a rejected item puts the order in the OFFLINE_CONFLICT group for Owner and Admin only (scenario 24) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A15 | Negative | api/tests/offline.integration.test.ts: 2C-A15 Owner and Admin list the rejected items and mark one reviewed once; the audit trail records who (scenario 24) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-A16 | Negative | api/tests/offline.integration.test.ts: 2C-A16 reviewing clears the order from the group, and the order timeline shows the rejection to Owner and Admin only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-S01 | SQL contract | api/tests/sql/offline.test.ts: 2C-S01 dispatches: online by default; a device time is allowed only on an offline dispatch | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-S02 | SQL contract | api/tests/sql/offline.test.ts: 2C-S02 the offline dispatch override is seeded off; the app role can change its value but not add or remove settings | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-S03 | SQL contract | api/tests/sql/offline.test.ts: 2C-S03 conflict reviews: one per audit event, insert-only, immutable even for the owner role, hidden from the read-only role | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-S04 | SQL contract | api/tests/sql/offline.test.ts: 2C-S04 the migration is recorded | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-07 (offline cache, queue, sync, proactive dispatch lock, Owner-only override) 2C-E01 | Browser E2E | web/tests/e2e/offline.spec.ts:194:1: 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| All slices (main, attempt 1) | Regression | whole browser suite, Playwright default workers (6) | every test passes | 2 failed (1E-E01..E06, 1F-E01..E06: 30 s test timeout), 1 skipped, 24 passed | Fail |
+| All slices (main, attempt 2) | Regression | whole browser suite, --workers=1 | every test passes | 1 failed (2C-E03: queue row not found offline, search reset), 1 skipped, 25 passed | Fail |
+| FR-07 offline spec alone (main) | Browser E2E | npm run test:e2e -- offline, --workers=1, run twice | passes | 1 passed (59.9 s); 1 passed (1.0 min) | Pass |
+| All slices (main, attempt 3) | Regression | whole browser suite, --workers=1 (counts in the row above) | every test passes | 1 skipped, 26 passed | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -205,6 +257,16 @@ Main run summary (after the merge):
 - How verified: Offline file alone on a fresh database 16 passed (16); two full unit runs 209 passed (209) each; whole branch verification again (section G).
 - Commit: 395d61d
 
+### J.2 Whole browser suite on main after the merge: 2 timeouts with 6 workers, then 1 intermittent offline failure
+
+- Symptom: Attempt 1 (default 6 workers): 1E-E01..E06 and 1F-E01..E06 'Test timeout of 30000ms exceeded' (31.6 s and 31.4 s; 7.6 s and 10.2 s before S2C). Attempt 2 (--workers=1): 2C-E03 'locator.click: Timeout 20000ms exceeded' waiting for the queue row while offline.
+- Evidence: logs/S2C-main-attempt1/, logs/S2C-main-attempt2/; isolated API log: 673 requests per whole run at S2B, 3322 at S2C; Playwright trace of 2C-E03: fill and Search succeeded, page snapshot shows an empty search box and the unfiltered list of 35 cached orders.
+- Root cause: Attempt 1: load. S2C refreshCache() fetches every visible order detail on each staff sign-in; six spec files sign in at once against the dev servers and the persistent orderflow_e2e (37 staff-visible orders and growing), so slow steps pushed two tests over the 30 s test timeout; no 429 or 5xx in the API log. Attempt 2: intermittent; the search state (URL ?q=) was replaced by a later navigation to /orders while offline; not reproduced in two solo runs or the next whole run; exact cause not isolated.
+- Why this fix: No code change. The whole suite is run with --workers=1 from here on (an execution option of the project script; no test or assertion changed); both findings recorded in docs/proposed-changes.md for a human decision.
+- Alternatives rejected: (1) Raise the Playwright test timeout: rejected, it hides slowness. (2) Recreate orderflow_e2e to reduce orders: not allowed without the user (prompt 04). (3) Change the prefetch or the queue code without a confirmed defect: rejected, behaviour change without evidence.
+- How verified: Offline spec alone twice: passed. Whole suite with --workers=1: 26 passed, 1 skipped (attempt 3).
+- Commit: none (no code change)
+
 ## K. Human decision
 
 Accept / Revise / Reject: PENDING. By: ____ Date: ____ Reason: ____
@@ -213,11 +275,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/2C-offline -m "merge: Slice 2C offline mode with cache, queue, sync and Owner dispatch override into main"`
+- Merge commit: `65f9b63` (2026-11-29T03:07:48+05:00), parents `b74fabb`
+- Conflicts: none
+- Tag: `integrated-S2C` (annotated) on the merge commit
+- Branch frozen: tip `4b69138`; recorded tip at merge `4b69138`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `7c7886953b575654ceb39c00a125d11bb7f2e734`; retrieve with `git show integrated-S2C:plan.md`; snapshot `docs/plan-history/plan-after-S2C.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -253,7 +319,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation e6e7580, fixes 955e2f5 395d61d, merge (pending)
-- Logs: `docs/evidence/integration/logs/S2C-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2C-branch/`
+- Commits: skeleton n/a, implementation e6e7580, fixes 955e2f5 395d61d, merge 65f9b63
+- Logs: `docs/evidence/integration/logs/S2C-branch/`, `docs/evidence/integration/logs/S2C-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2C-branch/`, `~/orderflow-integration-work/e2e-artifacts/S2C-main/`
 - Test ids: 2C-A01, 2C-A02, 2C-A03, 2C-A04, 2C-A05, 2C-A06, 2C-A07, 2C-A08, 2C-A09, 2C-A10, 2C-A11, 2C-A12, 2C-A13, 2C-A14, 2C-A15, 2C-A16, 2C-S01, 2C-S02, 2C-S03, 2C-S04, 2C-E01
+
+## Slice report
+
+```text
+Slice: S2C Offline mode with cache, queue, sync and Owner dispatch override
+Branch: slice/2C-offline (tip 4b69138, frozen: yes)
+Implementation commit: e6e7580
+Fix commits: 955e2f5 395d61d
+Merge commit: 65f9b63   Tag: integrated-S2C
+Migration applied (orderflow_e2e and disposable test databases only): 0009_offline
+Files applied: 59 (new=19, replace-unchanged=37, replace-with-local-change=3)
+Local fixes re-applied: 8bf6b73 (dispatch title '#') re-applied as 955e2f5 on the S2C copy of dispatch-section.tsx
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 209 passed (209); SQL exit=0, 65 passed (65); browser e2e[offline] exit=0 1 passed (56.4s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 209 passed (209); SQL exit=0, 65 passed (65); browser e2e[ALL](--workers=1) exit=0 1 skipped 26 passed (3.1m)  traces=27
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: 9 unit tests failed on a fresh test database (two test-isolation defects in the delivered offline test file); Whole browser suite on main after the merge: 2 timeouts with 6 workers, then 1 intermittent offline failure
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 5 (section N).
+Current main: 65f9b63 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
