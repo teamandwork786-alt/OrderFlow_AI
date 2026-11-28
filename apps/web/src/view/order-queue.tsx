@@ -1,9 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { QueueViewSchema, type QueueView } from "@orderflow/shared";
+import {
+  AttentionReasonSchema,
+  QueueViewSchema,
+  type QueueView
+} from "@orderflow/shared";
 import { useStaffOrders } from "../controller/orders.js";
 import type { CurrentUser } from "../model/api-client.js";
 import { QUEUE_PAGE_SIZE } from "../model/orders-api.js";
+import { NeedsAttention, ATTENTION_LABEL } from "./needs-attention.js";
+import { ProgressBar } from "./checklist-section.js";
 import {
   LIFECYCLE_LABEL,
   PAYMENT_LABEL,
@@ -40,6 +46,8 @@ export function OrderQueue({
   const requested = parsedView.success ? parsedView.data : "pending";
   const view =
     OWNER_ADMIN_ONLY.includes(requested) && !canViewAll ? "pending" : requested;
+  const parsedReason = AttentionReasonSchema.safeParse(params.get("reason"));
+  const reason = parsedReason.success ? parsedReason.data : null;
   const q = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
   // A typed phone number stays in component state: it is never put in the
@@ -50,7 +58,7 @@ export function OrderQueue({
   const canSearchPhone = user.permissions.includes("order.address.read");
   const canCreate = user.permissions.includes("orders.create");
 
-  const orders = useStaffOrders({ view, q, phone, page });
+  const orders = useStaffOrders({ view, reason, q, phone, page });
   const data = orders.data;
   const lastPage = data
     ? Math.max(1, Math.ceil(data.total / data.page_size))
@@ -101,14 +109,19 @@ export function OrderQueue({
           <button
             key={entry}
             type="button"
-            className={entry === view ? "chip chip-active" : "chip"}
-            aria-pressed={entry === view}
-            onClick={() => update({ view: entry, page: null })}
+            className={entry === view && !reason ? "chip chip-active" : "chip"}
+            aria-pressed={entry === view && !reason}
+            onClick={() => update({ view: entry, reason: null, page: null })}
           >
             {VIEW_LABEL[entry]}
           </button>
         ))}
       </div>
+
+      <NeedsAttention
+        selected={reason}
+        onSelect={(next) => update({ reason: next, page: null })}
+      />
 
       <form className="queue-search" onSubmit={searchText} role="search">
         <label htmlFor="queue-q">Search by order number or customer name</label>
@@ -198,6 +211,7 @@ export function OrderQueue({
                       )}
                     </span>
                     <span className="queue-row-name">{row.customer_name}</span>
+                    <ProgressBar done={row.completed_steps} />
                     <span className="queue-row-status">
                       <span className={paymentPillClass(row.payment_status)}>
                         {PAYMENT_LABEL[row.payment_status]}
@@ -213,6 +227,14 @@ export function OrderQueue({
                       <span className="queue-progress">
                         {row.completed_steps} of 5
                       </span>
+                      {row.attention_reasons
+                        // The payment status pill already says "Payment issue".
+                        .filter((item) => item !== "PAYMENT_ISSUE")
+                        .map((item) => (
+                          <span key={item} className="pill pill-bad">
+                            {ATTENTION_LABEL[item]}
+                          </span>
+                        ))}
                       {row.tracking_number && (
                         <span className="queue-tracking">
                           Tracking {row.tracking_number}

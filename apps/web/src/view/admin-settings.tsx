@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useSettings, useUpdateSettings } from "../controller/admin.js";
+import {
+  useSettings,
+  useUpdateAdminStaffMode,
+  useUpdateSettings
+} from "../controller/admin.js";
+import { useCurrentUser } from "../controller/auth.js";
 
 /** Operations settings. Later slices add their switches to this page. */
 export function SettingsSection() {
@@ -103,6 +108,70 @@ export function SettingsSection() {
           </div>
         </form>
       )}
+      {data && (
+        <AdminStaffModeSwitch enabled={data.admin_can_perform_staff_tasks} />
+      )}
     </section>
+  );
+}
+
+/**
+ * Owner-only switch (settings.owner). When on, Admin accounts may complete
+ * checklist steps. Every change needs a reason and is audited.
+ */
+function AdminStaffModeSwitch({ enabled }: { enabled: boolean }) {
+  const isOwner = useCurrentUser().data?.permissions.includes("settings.owner");
+  const change = useUpdateAdminStaffMode();
+  const [reason, setReason] = useState("");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    change.mutate(
+      { enabled: !enabled, reason: reason.trim() },
+      { onSuccess: () => setReason("") }
+    );
+  };
+  return (
+    <form
+      className="admin-form admin-staff-mode"
+      onSubmit={submit}
+      aria-label="Admin staff mode"
+    >
+      <h3>Admin staff mode</h3>
+      <p className="hint" role="status">
+        Admin accounts can complete checklist steps: {enabled ? "On" : "Off"}.
+      </p>
+      {isOwner ? (
+        <>
+          <label htmlFor="staff-mode-reason">
+            Reason for changing Admin staff mode
+            <input
+              id="staff-mode-reason"
+              value={reason}
+              maxLength={200}
+              required
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </label>
+          <div className="admin-actions">
+            <button
+              className="button button-outline"
+              type="submit"
+              disabled={change.isPending || reason.trim() === ""}
+            >
+              {enabled
+                ? "Turn off Admin staff mode"
+                : "Turn on Admin staff mode"}
+            </button>
+            {change.isError && (
+              <span className="form-error" role="alert">
+                {change.error.message}
+              </span>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="hint">Only the Owner can change this.</p>
+      )}
+    </form>
   );
 }

@@ -142,6 +142,31 @@ Human follow-up:
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
 
+
+---
+
+# Slice 2A workflow log
+
+Date: 2026-11-28
+Branch: `slice/2A-staff-workspace` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0007_checklist_notes`, step-level checklist service with the epoch check, notes, timeline, Needs attention counts and filter with `SLA_OVERDUE`, Admin staff mode, OpenAPI and shared schemas, the checklist, notes and timeline panels, queue progress bars and attention chips, the Owner switch in Settings, and the browser spec.
+
+Notable points:
+- The checklist decides everything under the order row lock, including scope: an order the caller may not see is a 404 even for a valid step.
+- Step permissions follow PRD scenario 33 (Picker 1 and 2, Inspector 3 to 5). My first reading of the split was wrong in the browser spec and in one UI label; the API tests had it right and the code was corrected.
+- The first full browser run found three older cases broken by label and text collisions in my new screens; I changed the screens, not the older tests.
+- Six items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Try each staff profile by hand (Picker, Inspector, Full staff, Admin with the staff-mode switch on and off, Owner) on a desktop and a phone.
+- Decide the proposed changes dated 2026-11-28 (Slice 2A section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -154,3 +179,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
 | S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
 | S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
+| S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |

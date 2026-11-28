@@ -3,6 +3,7 @@ import {
   StaffOrderListSchema,
   StaffOrderSchema,
   type ManualOrderCreated,
+  type AttentionReason,
   type QueueView,
   type StaffOrder,
   type StaffOrderRow
@@ -11,6 +12,7 @@ import { apiBaseUrl, createApiError, sendWithCsrf } from "./api-client.js";
 
 export interface QueueParams {
   view: QueueView;
+  reason: AttentionReason | null;
   q: string;
   phone: string;
   page: number;
@@ -33,6 +35,7 @@ export async function fetchStaffOrders(
     page: String(params.page),
     page_size: String(QUEUE_PAGE_SIZE)
   });
+  if (params.reason) query.set("reason", params.reason);
   if (params.q) query.set("q", params.q);
   // A typed phone number goes in the query string only because the API asks
   // for it there; the server never logs it.

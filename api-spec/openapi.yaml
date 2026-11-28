@@ -199,6 +199,21 @@ paths:
             enum: [pending, dispatched, completed, awaiting_payment, cancelled]
             default: pending
         - in: query
+          name: reason
+          description: >-
+            Needs attention group filter (Slice 2A). When set, `view` is
+            ignored and the result spans every view the caller may see.
+            `PAYMENT_ISSUE` is Owner and Admin only (empty for staff).
+          schema:
+            enum:
+              [
+                PAYMENT_ISSUE,
+                OFFLINE_CONFLICT,
+                SLA_OVERDUE,
+                ADDRESS_CHANGE_REQUEST,
+                STOCK_ISSUE
+              ]
+        - in: query
           name: q
           schema:
             type: string
@@ -299,6 +314,156 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "429":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/attention:
+    get:
+      operationId: getAttentionSummary
+      summary: Needs attention counts (Slice 2A)
+      description: >-
+        Requires `orders.read`. Returns only the groups the caller may see
+        (`PAYMENT_ISSUE` is Owner and Admin only) with the number of orders
+        in each, inside the caller's order scope. Slice 2A defines
+        `PAYMENT_ISSUE` and `SLA_OVERDUE`; later slices add their groups.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Group counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttentionSummary"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/timeline:
+    get:
+      operationId: getOrderTimeline
+      summary: Order timeline (Slice 2A)
+      description: >-
+        Requires `orders.read`. Oldest first, built from audit events and
+        notes. Contains no customer contact details. Payment problem events
+        are shown to Owner and Admin only. An order outside the caller's
+        scope returns 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Timeline entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Timeline"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/checklist/{step}/{action}:
+    post:
+      operationId: changeChecklistStep
+      summary: Complete or undo a checklist step (Slice 2A)
+      description: >-
+        Requires `orders.read`, the permission for that step (Picker/Packer
+        1-2, Inspector 3-5, Full Staff 1-5, Owner 1-5, Admin 1-5 only when the
+        Owner has turned on Admin staff mode) and `X-CSRF-Token`. Steps are
+        completed in order; only the most recently completed step can be
+        undone. Completing step 1 moves PAID to PREPARING; undoing step 1
+        moves it back. Everything is decided under the order row lock.
+        Errors: 403 `STEP_NOT_PERMITTED`; 404 outside scope or step outside
+        1-5; 409 `INVALID_LIFECYCLE`, `CHECKLIST_RESET` (stale
+        `checklist_epoch`), `STEP_OUT_OF_ORDER`, `STEP_ALREADY_DONE`,
+        `STEP_NOT_LATEST`, `IDEMPOTENCY_CONFLICT`. Idempotent per
+        `request_id`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: step
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - in: path
+          name: action
+          required: true
+          schema:
+            enum: [complete, undo]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChecklistActionRequest"
+      responses:
+        "200":
+          description: The order after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/notes:
+    post:
+      operationId: addOrderNote
+      summary: Add an exception note (Slice 2A)
+      description: >-
+        Requires `order.exception.record` and `X-CSRF-Token`. Notes are
+        append-only (no edit, no delete), 1 to 500 characters. The audit event
+        records the note id, never the text. Idempotent per `request_id`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddNoteRequest"
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionNote"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
           $ref: "#/components/responses/ApiError"
   /api/v1/orders/{id}:
     get:
@@ -927,6 +1092,37 @@ paths:
           $ref: "#/components/responses/ApiError"
         "403":
           $ref: "#/components/responses/ApiError"
+  /api/v1/settings/admin-staff-mode:
+    patch:
+      operationId: updateAdminStaffMode
+      summary: Turn Admin staff mode on or off (Slice 2A)
+      description: >-
+        Owner only (`settings.owner`) and `X-CSRF-Token`. A reason of 1 to 200
+        characters is required. When on, Admin accounts may complete checklist
+        steps. A change writes a `SETTING_CHANGED` audit event with the old
+        value, new value and reason; setting the current value again writes
+        nothing.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminStaffModeRequest"
+      responses:
+        "200":
+          description: Values after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationsSettings"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -1213,8 +1409,10 @@ components:
         One queue row. `payment_method` is `null` until the payment is
         verified, then one of the manual methods or `GATEWAY`. `payment_status`
         is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F).
-        `tracking_number` and `attention_reasons` are filled by later slices
-        (2B, 4B) and are `null` and `[]` until then.
+        `tracking_number` is filled by Slice 2B and is `null` until then.
+        `attention_reasons` lists the Needs attention groups the caller may
+        see for this order (Slice 2A: `PAYMENT_ISSUE` for Owner and Admin,
+        `SLA_OVERDUE` for everyone).
       required:
         [
           id,
@@ -1257,7 +1455,7 @@ components:
         attention_reasons:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/AttentionReason"
         total_pkr:
           $ref: "#/components/schemas/Money"
         created_at:
@@ -1357,6 +1555,8 @@ components:
         - type: object
           required:
             [
+              checklist_epoch,
+              exception_notes,
               payment_reference,
               payment_events,
               external_reference,
@@ -1372,6 +1572,16 @@ components:
               checklist
             ]
           properties:
+            checklist_epoch:
+              type: integer
+              minimum: 0
+              description: >-
+                Sent back with every checklist action. A mismatch returns 409
+                `CHECKLIST_RESET`.
+            exception_notes:
+              type: array
+              items:
+                $ref: "#/components/schemas/ExceptionNote"
             payment_reference:
               type: [string, "null"]
               description: Owner and Admin only; null for staff profiles.
@@ -1410,8 +1620,11 @@ components:
               type: array
               items:
                 type: object
-                required: [step_number, is_completed, completed_at]
+                required:
+                  [step_number, is_completed, completed_at, completed_by_name]
                 properties:
+                  completed_by_name:
+                    type: [string, "null"]
                   step_number:
                     type: integer
                     minimum: 1
@@ -1589,11 +1802,82 @@ components:
         badge: { type: [string, "null"], maxLength: 40 }
     OperationsSettings:
       type: object
-      required: [delivery_charge_pkr, sla_unstarted_hours]
+      required:
+        [
+          delivery_charge_pkr,
+          sla_unstarted_hours,
+          admin_can_perform_staff_tasks
+        ]
       properties:
         delivery_charge_pkr:
           $ref: "#/components/schemas/Money"
         sla_unstarted_hours: { type: integer }
+        admin_can_perform_staff_tasks: { type: boolean }
+    AdminStaffModeRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled, reason]
+      properties:
+        enabled: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    AttentionReason:
+      enum:
+        [
+          PAYMENT_ISSUE,
+          OFFLINE_CONFLICT,
+          SLA_OVERDUE,
+          ADDRESS_CHANGE_REQUEST,
+          STOCK_ISSUE
+        ]
+    AttentionSummary:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required: [reason, count]
+            properties:
+              reason:
+                $ref: "#/components/schemas/AttentionReason"
+              count: { type: integer, minimum: 0 }
+    ExceptionNote:
+      type: object
+      required: [id, author_name, body, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        author_name: { type: string }
+        body: { type: string, minLength: 1, maxLength: 500 }
+        created_at: { type: string, format: date-time }
+    ChecklistActionRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, checklist_epoch]
+      properties:
+        request_id: { type: string, format: uuid }
+        checklist_epoch: { type: integer, minimum: 0 }
+    AddNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, body]
+      properties:
+        request_id: { type: string, format: uuid }
+        body: { type: string, minLength: 1, maxLength: 500 }
+    Timeline:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [at, kind, label, actor_name]
+            properties:
+              at: { type: string, format: date-time }
+              kind: { type: string }
+              label: { type: string }
+              actor_name: { type: [string, "null"] }
   responses:
     ApiError:
       description: Request failed

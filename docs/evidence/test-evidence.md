@@ -352,6 +352,51 @@ Notes:
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
 
+
+---
+
+# Slice 2A evidence
+
+Date: 2026-11-28
+Environment: native run in the agent sandbox (Node 22.23, PostgreSQL 16.15 started locally, 2 CPU cores, Vite dev server, Chrome for Testing 153). No Docker in this environment.
+Method: the 6 SQL tests and the 13 API tests were written first and run before the implementation (all failed for the missing migration or routes), then passed after it. The browser spec was written after the screens it checks.
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 161 passed in 15 files (148 before this slice plus 13 new) |
+| `npm run test:sql` | 53 passed in 7 files (47 before plus 6 new) |
+| Playwright (`checklist.spec.ts`, then the whole suite) | Whole suite 24 passed, 1 skipped (the opt-in 1E-E07 performance case) |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 2A-S01 to S06 / Sc18 | `order_notes` cannot be updated, deleted or truncated even by the owner role; body rules; epoch only increases; app role limited to three checklist columns; staff-mode setting seeded false; migration and index present | PASS |
+| 2A-A01 / Sc7 | Steps in order; only the latest undone; step 1 moves `PAID` and `PREPARING`; the three error codes | PASS |
+| 2A-A02 / Sc33 | Each profile can do only its steps; undo needs permission for that step | PASS |
+| 2A-A03 / Sc64 | Admin staff mode is off by default; only Owner can change it; reason required; CSRF; audit holds old, new and reason; `/me` reflects it | PASS |
+| 2A-A04 to A08 | Lifecycle guards, scope as 404, stale epoch, idempotent replay and conflict, simultaneous completion gives one winner, authentication and validation, detail fields | PASS |
+| 2A-A09, A10 / Sc63 | All staff profiles add notes; audit never holds the text; 500 character limit; scope; idempotency | PASS |
+| 2A-A11 | Timeline content and order; no contact details; payment problems Owner and Admin only | PASS |
+| 2A-A12, A13 / Sc46 | `SLA_OVERDUE` and the `reason` filter; attention counts differ by role | PASS |
+| 2A-E01 to E07 / Sc44 | Browser: checklist behaviour per profile, notes, timeline, keyboard completion, Admin staff mode, attention chips, 375 / 768 / 1280 px without sideways scrolling | PASS |
+
+Changes to earlier tests, with reasons:
+- None. The first full browser run after the new screens failed three older cases (1D-E01, 1F-E01 to E06, 1B-E01). Causes: a second field labelled "Reason for the change" on the Settings page, the new Needs attention chip repeating the text "Payment issue", and a synthetic product left active by the failed 1D run. The new screens were changed (label "Reason for changing Admin staff mode", chip "Payments to review", no duplicate payment badge on queue rows), the leftover synthetic product was hidden, and the whole suite then passed. No earlier test was edited.
+
+Run history, stated plainly: the first runs of 2A-E01 to E07 failed for my own mistakes (a per-test timeout too short for nine sign-ins; the step split written as 1 to 3 and 4 to 5 instead of the PRD's 1 to 2 and 3 to 5; two locators matching more than one element). The UI label that said which profile a step needs was corrected as well. The final run passed.
+
+Notes:
+- The browser tests create orders (customer names starting `E2E`) and toggle Admin staff mode on and then off in the local development database. Recreate the database volume to clear them.
+- A web unit test for the Needs attention component was not written; it is covered through the browser spec only.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0007_checklist_notes` migration inside the containers (human task; no Docker here). The migration was applied natively with `npm run db:migrate`.
+- A person trying each staff profile by hand on a desktop and a phone. The automated checks cover 375, 768 and 1280 px overflow and keyboard completion only.
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -368,3 +413,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
 | S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
 | S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
+| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |

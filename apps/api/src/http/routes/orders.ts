@@ -1,5 +1,7 @@
 import { Router, type Response } from "express";
 import {
+  AddNoteBodySchema,
+  ChecklistActionBodySchema,
   CreateOrderBodySchema,
   ManualOrderBodySchema,
   StaffOrderQuerySchema,
@@ -11,9 +13,13 @@ import { requireCsrf } from "../middleware/require-csrf.js";
 import { requirePermission } from "../middleware/require-permission.js";
 import { requireSession } from "../middleware/require-session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
+import { changeChecklistStep } from "../../modules/checklist/index.js";
+import { addOrderNote } from "../../modules/notes/index.js";
 import {
   createManualOrder,
   createStorefrontOrder,
+  getAttentionSummary,
+  getOrderTimeline,
   getStaffOrder,
   listStaffOrders
 } from "../../modules/orders/index.js";
@@ -42,6 +48,17 @@ export function createOrdersRouter(): Router {
     }
   );
 
+  // Registered before /orders/:id so "attention" is not read as an id.
+  router.get(
+    "/orders/attention",
+    requireSession,
+    requirePermission("orders.read"),
+    async (_request, response) => {
+      const { actor } = authenticated(response);
+      response.json(await getAttentionSummary(actor));
+    }
+  );
+
   router.get(
     "/orders/:id",
     requireSession,
@@ -53,6 +70,69 @@ export function createOrdersRouter(): Router {
         throw new DomainError("NOT_FOUND", "Order was not found.", 404);
       }
       response.json(order);
+    }
+  );
+
+  router.get(
+    "/orders/:id/timeline",
+    requireSession,
+    requirePermission("orders.read"),
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const timeline = await getOrderTimeline(actor, String(request.params.id));
+      if (!timeline) {
+        throw new DomainError("NOT_FOUND", "Order was not found.", 404);
+      }
+      response.json(timeline);
+    }
+  );
+
+  // Complete or undo one checklist step (Slice 2A). The step permission, the
+  // order state and the epoch are decided by the service under the row lock.
+  router.post(
+    "/orders/:id/checklist/:step/:action",
+    requireSession,
+    requirePermission("orders.read"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const step = Number(request.params.step);
+      const action = request.params.action;
+      if (action !== "complete" && action !== "undo") {
+        throw new DomainError("NOT_FOUND", "Route was not found.", 404);
+      }
+      const body = ChecklistActionBodySchema.parse(request.body);
+      response.json(
+        await changeChecklistStep(
+          actor,
+          String(request.params.id),
+          step,
+          action,
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  router.post(
+    "/orders/:id/notes",
+    requireSession,
+    requirePermission("order.exception.record"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const body = AddNoteBodySchema.parse(request.body);
+      response
+        .status(201)
+        .json(
+          await addOrderNote(
+            actor,
+            String(request.params.id),
+            body,
+            response.locals.correlationId
+          )
+        );
     }
   );
 

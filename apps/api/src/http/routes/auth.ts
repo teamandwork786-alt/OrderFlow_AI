@@ -20,6 +20,7 @@ import {
   sessionStore
 } from "../../modules/auth/session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
+import { getAdminStaffMode } from "../../modules/settings/index.js";
 import {
   getUserIdentity,
   provisionUserFromOidcClaims
@@ -203,7 +204,7 @@ export function createAuthRouter({ config }: AuthDependencies): Router {
       throw new DomainError("UNAUTHENTICATED", "Sign-in is required.", 401);
     }
 
-    const adminCanPerformStaffTasks = false;
+    const adminCanPerformStaffTasks = await getAdminStaffMode();
     const permissions = identity.permissions.filter(
       (permission) =>
         adminCanPerformStaffTasks ||

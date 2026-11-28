@@ -49,3 +49,38 @@ export async function markPaid(
     );
   }
 }
+
+async function transition(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  from: "PAID" | "PREPARING",
+  to: "PAID" | "PREPARING"
+): Promise<void> {
+  const changed = await transaction.$executeRaw`
+    UPDATE orders
+       SET lifecycle_status = ${to}, order_version = order_version + 1
+     WHERE id = ${orderId}::uuid AND lifecycle_status = ${from}`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "INVALID_LIFECYCLE",
+      "The order is not in a state that allows this.",
+      409
+    );
+  }
+}
+
+/** Completing checklist step 1: PAID to PREPARING. */
+export function startPreparing(
+  transaction: Prisma.TransactionClient,
+  orderId: string
+): Promise<void> {
+  return transition(transaction, orderId, "PAID", "PREPARING");
+}
+
+/** Undoing checklist step 1: PREPARING back to PAID. */
+export function revertToPaid(
+  transaction: Prisma.TransactionClient,
+  orderId: string
+): Promise<void> {
+  return transition(transaction, orderId, "PREPARING", "PAID");
+}

@@ -5,6 +5,7 @@ import { sessionCookieName, sessionStore } from "../../modules/auth/session.js";
 import type { UserIdentity } from "../../modules/users/service.js";
 import type { SessionRecord } from "../../modules/auth/session.js";
 import { config } from "../../config.js";
+import { getAdminStaffMode } from "../../modules/settings/index.js";
 
 export interface AuthenticatedContext {
   actor: UserIdentity;
@@ -34,9 +35,14 @@ export async function requireSession(
     next(new DomainError("UNAUTHENTICATED", "Sign-in is required.", 401));
     return;
   }
+  // Admin holds the checklist keys only while the Owner has switched them on.
+  const adminMayWork = actor.roles.includes("admin")
+    ? await getAdminStaffMode()
+    : false;
   const permissions = actor.permissions.filter(
     (permission) =>
       !actor.roles.includes("admin") ||
+      adminMayWork ||
       (permission !== "checklist.steps_1_2" &&
         permission !== "checklist.steps_3_5")
   );

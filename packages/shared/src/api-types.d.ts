@@ -124,6 +124,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/attention": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Needs attention counts (Slice 2A)
+     * @description Requires `orders.read`. Returns only the groups the caller may see (`PAYMENT_ISSUE` is Owner and Admin only) with the number of orders in each, inside the caller's order scope. Slice 2A defines `PAYMENT_ISSUE` and `SLA_OVERDUE`; later slices add their groups.
+     */
+    get: operations["getAttentionSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/timeline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Order timeline (Slice 2A)
+     * @description Requires `orders.read`. Oldest first, built from audit events and notes. Contains no customer contact details. Payment problem events are shown to Owner and Admin only. An order outside the caller's scope returns 404.
+     */
+    get: operations["getOrderTimeline"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/checklist/{step}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Complete or undo a checklist step (Slice 2A)
+     * @description Requires `orders.read`, the permission for that step (Picker/Packer 1-2, Inspector 3-5, Full Staff 1-5, Owner 1-5, Admin 1-5 only when the Owner has turned on Admin staff mode) and `X-CSRF-Token`. Steps are completed in order; only the most recently completed step can be undone. Completing step 1 moves PAID to PREPARING; undoing step 1 moves it back. Everything is decided under the order row lock. Errors: 403 `STEP_NOT_PERMITTED`; 404 outside scope or step outside 1-5; 409 `INVALID_LIFECYCLE`, `CHECKLIST_RESET` (stale `checklist_epoch`), `STEP_OUT_OF_ORDER`, `STEP_ALREADY_DONE`, `STEP_NOT_LATEST`, `IDEMPOTENCY_CONFLICT`. Idempotent per `request_id`.
+     */
+    post: operations["changeChecklistStep"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add an exception note (Slice 2A)
+     * @description Requires `order.exception.record` and `X-CSRF-Token`. Notes are append-only (no edit, no delete), 1 to 500 characters. The audit event records the note id, never the text. Idempotent per `request_id`.
+     */
+    post: operations["addOrderNote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{id}": {
     parameters: {
       query?: never;
@@ -465,6 +545,26 @@ export interface paths {
     patch: operations["updateOperationsSettings"];
     trace?: never;
   };
+  "/api/v1/settings/admin-staff-mode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn Admin staff mode on or off (Slice 2A)
+     * @description Owner only (`settings.owner`) and `X-CSRF-Token`. A reason of 1 to 200 characters is required. When on, Admin accounts may complete checklist steps. A change writes a `SETTING_CHANGED` audit event with the old value, new value and reason; setting the current value again writes nothing.
+     */
+    patch: operations["updateAdminStaffMode"];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -584,7 +684,7 @@ export interface components {
         | "CANCELLED";
       total_pkr: components["schemas"]["Money"];
     };
-    /** @description One queue row. `payment_method` is `null` until the payment is verified, then one of the manual methods or `GATEWAY`. `payment_status` is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F). `tracking_number` and `attention_reasons` are filled by later slices (2B, 4B) and are `null` and `[]` until then. */
+    /** @description One queue row. `payment_method` is `null` until the payment is verified, then one of the manual methods or `GATEWAY`. `payment_status` is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F). `tracking_number` is filled by Slice 2B and is `null` until then. `attention_reasons` lists the Needs attention groups the caller may see for this order (Slice 2A: `PAYMENT_ISSUE` for Owner and Admin, `SLA_OVERDUE` for everyone). */
     StaffOrderRow: {
       /** Format: uuid */
       id: string;
@@ -605,7 +705,7 @@ export interface components {
         | "CANCELLED";
       completed_steps: number;
       tracking_number: string | null;
-      attention_reasons: string[];
+      attention_reasons: components["schemas"]["AttentionReason"][];
       total_pkr: components["schemas"]["Money"];
       /** Format: date-time */
       created_at: string;
@@ -668,6 +768,9 @@ export interface components {
     };
     /** @description Queue row fields plus the detail fields below. */
     StaffOrder: components["schemas"]["StaffOrderRow"] & {
+      /** @description Sent back with every checklist action. A mismatch returns 409 `CHECKLIST_RESET`. */
+      checklist_epoch: number;
+      exception_notes: components["schemas"]["ExceptionNote"][];
       /** @description Owner and Admin only; null for staff profiles. */
       payment_reference: string | null;
       /** @description Owner and Admin only; empty for staff profiles. */
@@ -687,6 +790,7 @@ export interface components {
       delivered_at: string | null;
       items: components["schemas"]["CustomerOrderItem"][];
       checklist: {
+        completed_by_name: string | null;
         step_number: number;
         is_completed: boolean;
         /** Format: date-time */
@@ -799,6 +903,51 @@ export interface components {
     OperationsSettings: {
       delivery_charge_pkr: components["schemas"]["Money"];
       sla_unstarted_hours: number;
+      admin_can_perform_staff_tasks: boolean;
+    };
+    AdminStaffModeRequest: {
+      enabled: boolean;
+      reason: string;
+    };
+    /** @enum {unknown} */
+    AttentionReason:
+      | "PAYMENT_ISSUE"
+      | "OFFLINE_CONFLICT"
+      | "SLA_OVERDUE"
+      | "ADDRESS_CHANGE_REQUEST"
+      | "STOCK_ISSUE";
+    AttentionSummary: {
+      groups: {
+        reason: components["schemas"]["AttentionReason"];
+        count: number;
+      }[];
+    };
+    ExceptionNote: {
+      /** Format: uuid */
+      id: string;
+      author_name: string;
+      body: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    ChecklistActionRequest: {
+      /** Format: uuid */
+      request_id: string;
+      checklist_epoch: number;
+    };
+    AddNoteRequest: {
+      /** Format: uuid */
+      request_id: string;
+      body: string;
+    };
+    Timeline: {
+      items: {
+        /** Format: date-time */
+        at: string;
+        kind: string;
+        label: string;
+        actor_name: string | null;
+      }[];
     };
   };
   responses: {
@@ -982,6 +1131,13 @@ export interface operations {
           | "completed"
           | "awaiting_payment"
           | "cancelled";
+        /** @description Needs attention group filter (Slice 2A). When set, `view` is ignored and the result spans every view the caller may see. `PAYMENT_ISSUE` is Owner and Admin only (empty for staff). */
+        reason?:
+          | "PAYMENT_ISSUE"
+          | "OFFLINE_CONFLICT"
+          | "SLA_OVERDUE"
+          | "ADDRESS_CHANGE_REQUEST"
+          | "STOCK_ISSUE";
         q?: string;
         phone?: string;
         page?: number;
@@ -1058,6 +1214,117 @@ export interface operations {
         };
       };
       429: components["responses"]["ApiError"];
+    };
+  };
+  getAttentionSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Group counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttentionSummary"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  getOrderTimeline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Timeline entries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Timeline"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+    };
+  };
+  changeChecklistStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        step: number;
+        action: "complete" | "undo";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChecklistActionRequest"];
+      };
+    };
+    responses: {
+      /** @description The order after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  addOrderNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddNoteRequest"];
+      };
+    };
+    responses: {
+      /** @description The note */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExceptionNote"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
     };
   };
   getStaffOrder: {
@@ -1551,6 +1818,33 @@ export interface operations {
           sla_unstarted_hours?: number;
           reason: string;
         };
+      };
+    };
+    responses: {
+      /** @description Values after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OperationsSettings"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  updateAdminStaffMode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminStaffModeRequest"];
       };
     };
     responses: {

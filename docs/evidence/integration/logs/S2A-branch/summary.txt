@@ -1,0 +1,11 @@
+label=S2A-branch head=df7e1b4 branch=slice/2A-staff-workspace start=2026-11-29T02:20:47+05:00
+lint exit=0 start=2026-11-29T02:20:47+05:00 end=2026-11-29T02:20:50+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:20:50+05:00 end=2026-11-29T02:21:02+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:21:02+05:00 end=2026-11-29T02:21:06+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:21:06+05:00 end=2026-11-29T02:21:20+05:00 last="✓ built in 2.26s"
+test exit=0 start=2026-11-29T02:21:20+05:00 end=2026-11-29T02:21:42+05:00 Test Files  15 passed (15) | Tests  161 passed (161) | dropped orderflow_t_20261129022120_2558529 
+test:sql exit=0 start=2026-11-29T02:21:42+05:00 end=2026-11-29T02:21:56+05:00 Test Files  7 passed (7) | Tests  53 passed (53) | dropped orderflow_t_20261129022142_2559833 
+e2e-migrate-seed exit=0 orderflow_e2e: 7 applied, last 0007_checklist_notes; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[checklist] exit=0 start=2026-11-29T02:22:00+05:00 end=2026-11-29T02:22:21+05:00 1 passed (19.4s)  traces=1
+end=2026-11-29T02:22:23+05:00 tree=39 changed paths

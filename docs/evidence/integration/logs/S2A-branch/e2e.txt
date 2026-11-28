@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test checklist --output /home/pasha/orderflow-integration-work/e2e-artifacts/S2A-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/checklist.spec.ts:44:1 › 2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention (18.1s)
+
+  1 passed (19.4s)
