@@ -1,0 +1,23 @@
+2026-11-29T02:20:32+05:00 slice-tools.sh preview S2A (before apply, HEAD df7e1b4)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S1F/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S1F/docs/evidence/workflow-log.md)
+preview S2A: 39 files; new=13; replace-unchanged=24; replace-with-local-change=2
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/http/middleware/require-session.ts apps/api/src/http/routes/auth.ts apps/api/src/http/routes/orders.ts apps/api/src/http/routes/settings.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/lifecycle/index.ts apps/api/src/modules/orders/index.ts apps/api/src/modules/orders/staff.ts apps/api/src/modules/settings/index.ts apps/web/src/controller/admin.ts apps/web/src/model/admin-api.ts apps/web/src/model/orders-api.ts apps/web/src/view/admin-settings.tsx apps/web/src/view/order-detail-panel.tsx apps/web/src/view/order-queue.tsx apps/web/src/view/styles.css docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0007_checklist_notes statements:
+5:ALTER TABLE orders
+9:CREATE OR REPLACE FUNCTION orders_guard_update() RETURNS trigger
+49:CREATE TABLE order_notes (
+57:CREATE INDEX order_notes_order_created_idx ON order_notes (order_id, created_at);
+60:CREATE TRIGGER order_notes_append_only
+63:CREATE TRIGGER order_notes_no_truncate
+68:CREATE INDEX audit_events_order_id_idx
+72:INSERT INTO system_settings (key, value)
+2026-11-29T02:20:33+05:00 apply-slice.sh S2A .
+applied S2A to .
+2026-11-29T02:20:33+05:00 slice-tools.sh postapply S2A
+postapply S2A: delivered files identical in working tree: yes
+changed paths: 39; manifest lines: 39; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: clean
+ 26 files changed, 1390 insertions(+), 90 deletions(-)
+package files changed: none
