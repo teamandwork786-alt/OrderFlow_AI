@@ -1,0 +1,11 @@
+label=S1E-main head=38d064c branch=main start=2026-11-29T02:14:57+05:00
+lint exit=0 start=2026-11-29T02:14:57+05:00 end=2026-11-29T02:15:00+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:15:00+05:00 end=2026-11-29T02:15:11+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:15:11+05:00 end=2026-11-29T02:15:14+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:15:14+05:00 end=2026-11-29T02:15:27+05:00 last="✓ built in 2.25s"
+test exit=0 start=2026-11-29T02:15:27+05:00 end=2026-11-29T02:15:44+05:00 Test Files  12 passed (12) | Tests  126 passed (126) | dropped orderflow_t_20261129021527_2537823 
+test:sql exit=0 start=2026-11-29T02:15:44+05:00 end=2026-11-29T02:15:57+05:00 Test Files  5 passed (5) | Tests  39 passed (39) | dropped orderflow_t_20261129021544_2538924 
+e2e-migrate-seed exit=0 orderflow_e2e: 5 applied, last 0005_order_search; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[ALL] exit=0 start=2026-11-29T02:16:00+05:00 end=2026-11-29T02:16:30+05:00 1 skipped 22 passed (28.6s)  traces=23
+end=2026-11-29T02:16:32+05:00 tree=0 changed paths

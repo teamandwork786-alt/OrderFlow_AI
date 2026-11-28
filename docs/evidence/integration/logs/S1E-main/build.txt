@@ -1,0 +1,60 @@
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+
+> @orderflow/shared@1.0.0 build
+> tsc -p tsconfig.json
+
+
+> build
+> tsc -p tsconfig.json
+
+
+> build
+> tsc -p tsconfig.json
+
+
+> build
+> npm run build --workspace @orderflow/shared && vite build
+
+
+> @orderflow/shared@1.0.0 build
+> tsc -p tsconfig.json
+
+vite v6.4.6 building for production...
+transforming...
+../../node_modules/@tanstack/react-query/build/modern/useQueries.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useQueries.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useQuery.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useQuery.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useIsFetching.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useIsFetching.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useMutationState.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useMutationState.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useMutation.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useMutation.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js" was ignored.
+../../node_modules/@tanstack/react-query/build/modern/useBaseQuery.js (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/@tanstack/react-query/build/modern/useBaseQuery.js" was ignored.
+../../node_modules/react-router/dist/development/index.mjs (11:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/react-router/dist/development/index.mjs" was ignored.
+../../node_modules/react-router/dist/development/dom-export.mjs (1:0): Module level directives cause errors when bundled, "use client" in "../../node_modules/react-router/dist/development/dom-export.mjs" was ignored.
+../../node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "../../node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+../../node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "../../node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 220 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.78 kB │ gzip:   0.42 kB
+dist/assets/index-CCnGZnR0.css   20.56 kB │ gzip:   4.76 kB
+dist/assets/index-XdZOKf07.js   388.18 kB │ gzip: 116.67 kB
+✓ built in 2.25s

@@ -1,6 +1,6 @@
 # S1E: Staff queue, search and manual orders
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:14:57+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:16:40+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `7526755` |
 | Fix commits | `deb5374` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `4986a61` |
+| Merge commit | `38d064c` |
+| Tag | `integrated-S1E` (annotated) |
 | Migration | `0005_order_search` |
 
 ## B. Gate 1 - Slice Readiness
@@ -60,6 +60,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:13:38+05:00 | Fix commit deb5374: 1E-A11 creates its own product | Test fixture depended on rows from other files; fails on a fresh database | Edit apps/api/tests/staff-orders.integration.test.ts (productFixture, WHERE id = $2); prettier and eslint on the file; re-ran the file alone on a fresh database | file alone: 21 passed (21); commit deb5374 |
 | 2026-11-29T02:14:45+05:00 | Branch verification repeated after the fix | Prompt 01 step 7: re-run the failing check and every check the fix could affect | verify-all.sh S1E-branch orders-queue | all exit 0; unit 126/126; SQL 39/39; browser 1 passed, 1 skipped (1E-E07 opt-in) |
 | 2026-11-29T02:14:57+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S1E 2d9103a | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T02:14:57+05:00 | Branch evidence commit 4986a61 | Prompt 01 step 8 | gen-record.mjs S1E branch; logs copied; carried sections re-appended | 4986a61 |
+| 2026-11-29T02:14:57+05:00 | Merged into main: 38d064c | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/1E-staff-queue -m 'merge: Slice 1E staff queue, search and manual orders into main' | merge 38d064c, parents 2d9103a 4986a61, no conflicts, tree identical to branch tip 4986a61 |
+| 2026-11-29T02:16:39+05:00 | Annotated tag integrated-S1E on merge 38d064c | Prompt 04 step 10 | git tag -a integrated-S1E 38d064c | tag -> 38d064c |
+| 2026-11-29T02:16:39+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S1E 2d9103a | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -188,8 +192,58 @@ end=2026-11-29T02:14:46+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S1E-main head=38d064c branch=main start=2026-11-29T02:14:57+05:00
+lint exit=0 start=2026-11-29T02:14:57+05:00 end=2026-11-29T02:15:00+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:15:00+05:00 end=2026-11-29T02:15:11+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:15:11+05:00 end=2026-11-29T02:15:14+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:15:14+05:00 end=2026-11-29T02:15:27+05:00 last="PASS built in 2.25s"
+test exit=0 start=2026-11-29T02:15:27+05:00 end=2026-11-29T02:15:44+05:00 Test Files  12 passed (12) | Tests  126 passed (126) | dropped orderflow_t_20261129021527_2537823 
+test:sql exit=0 start=2026-11-29T02:15:44+05:00 end=2026-11-29T02:15:57+05:00 Test Files  5 passed (5) | Tests  39 passed (39) | dropped orderflow_t_20261129021544_2538924 
+e2e-migrate-seed exit=0 orderflow_e2e: 5 applied, last 0005_order_search; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[ALL] exit=0 start=2026-11-29T02:16:00+05:00 end=2026-11-29T02:16:30+05:00 1 skipped 22 passed (28.6s)  traces=23
+end=2026-11-29T02:16:32+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S1E (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S1E (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S1E (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S1E (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  12 passed (12) / Tests  126 passed (126) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  5 passed (5) / Tests  39 passed (39) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | 1 skipped 22 passed (28.6s)  traces=23 | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A01 | Negative | api/tests/staff-orders.integration.test.ts: 1E-A01 staff never receive an unpaid order, by list or by search (scenario 6) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A02 | Security/Permission | api/tests/staff-orders.integration.test.ts: 1E-A02 staff cannot ask for the Awaiting payment or Cancelled views | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A03 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A03 Owner and Admin see unpaid and cancelled orders in their own views | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A04 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A04 the default view is Pending and each view holds the right lifecycle states | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A05 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A05 each row carries the fields the queue shows | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A06 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A06 Pending is oldest payment first and paging reports the total (scenario 45 paging) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A07 | Negative | api/tests/staff-orders.integration.test.ts: 1E-A07 search matches order number prefixes and names, case-insensitively, never address or email | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A08 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A08 phone search matches only the full normalized number (scenario 45) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A09 | Negative | api/tests/staff-orders.integration.test.ts: 1E-A09 the typed phone number is never logged | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A10 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A10 phone search is limited to 30 per minute per user | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A11 | Security/Permission | api/tests/staff-orders.integration.test.ts: 1E-A11 order detail honours the scope and shows items, steps and the address with permission | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A12 | Security/Permission | api/tests/staff-orders.integration.test.ts: 1E-A12 customers, anonymous callers and capability-only roles cannot read the queue | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A13 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A13 Owner, Admin and Intake create a manual PENDING_PAYMENT order with source MANUAL (scenario 67) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A14 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A14 the server prices the order and a stale total gives PRICE_CHANGED | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A15 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A15 a repeated request_id returns the same order; a different payload conflicts | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A16 | Security/Permission | api/tests/staff-orders.integration.test.ts: 1E-A16 staff profiles and anonymous callers cannot create manual orders; CSRF is required | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A17 | Negative | api/tests/staff-orders.integration.test.ts: 1E-A17 manual orders validate input like customer orders and refuse unavailable products | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A18 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A18 an email is optional: none gives no outbox row, one gives exactly one | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A19 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A19 a manual order is visible to Owner/Admin as Awaiting payment and hidden from staff until paid | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A20 | Security/Permission | api/tests/staff-orders.integration.test.ts: 1E-A20 the existing customer branch is unchanged | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-A21 | Integration | api/tests/staff-orders.integration.test.ts: 1E-A21 queue API p95 stays under 1 second with 100 active orders | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-S01 | SQL contract | api/tests/sql/order-search.test.ts: 1E-S01 phone_normalized is generated from the phone, digits only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-S02 | SQL contract | api/tests/sql/order-search.test.ts: 1E-S02 indexes serve phone lookup, the pending queue and order-number prefixes | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-S03 | SQL contract | api/tests/sql/order-search.test.ts: 1E-S03 external_reference is only for manual orders and at most 100 characters | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-S04 | SQL contract | api/tests/sql/order-search.test.ts: 1E-S04 the app role cannot rewrite the search columns afterwards | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-S05 | SQL contract | api/tests/sql/order-search.test.ts: 1E-S05 the read-only role still has no access to orders | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-E01 | Browser E2E | web/tests/e2e/orders-queue.spec.ts:49:1: 1E-E01 to E06 staff queue, manual order, search and scope | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-03 (staff queue and search), FR-01 manual orders, staffOrderScope 1E-E07 | Browser E2E | web/tests/e2e/orders-queue.spec.ts:199:1: 1E-E07 initial queue render with 100 active orders is under 3 seconds (opt-in) | the behaviour named in the test holds (all assertions pass) | skipped in this run (main) | NOT RUN (skipped) |
 
 ## J. Failures, iterations and corrections
 
@@ -211,11 +265,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/1E-staff-queue -m "merge: Slice 1E staff queue, search and manual orders into main"`
+- Merge commit: `38d064c` (2026-11-29T02:14:57+05:00), parents `2d9103a 4986a61`
+- Conflicts: none
+- Tag: `integrated-S1E` (annotated) on the merge commit
+- Branch frozen: tip `4986a61`; recorded tip at merge `4986a61`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `95b277801db9ba74d4a7e96d106febec91dfa2d9`; retrieve with `git show integrated-S1E:plan.md`; snapshot `docs/plan-history/plan-after-S1E.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -246,7 +304,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 7526755, fixes deb5374, merge (pending)
-- Logs: `docs/evidence/integration/logs/S1E-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1E-branch/`
+- Commits: skeleton n/a, implementation 7526755, fixes deb5374, merge 38d064c
+- Logs: `docs/evidence/integration/logs/S1E-branch/`, `docs/evidence/integration/logs/S1E-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S1E-branch/`, `~/orderflow-integration-work/e2e-artifacts/S1E-main/`
 - Test ids: 1E-A01, 1E-A02, 1E-A03, 1E-A04, 1E-A05, 1E-A06, 1E-A07, 1E-A08, 1E-A09, 1E-A10, 1E-A11, 1E-A12, 1E-A13, 1E-A14, 1E-A15, 1E-A16, 1E-A17, 1E-A18, 1E-A19, 1E-A20, 1E-A21, 1E-S01, 1E-S02, 1E-S03, 1E-S04, 1E-S05, 1E-E01, 1E-E07
+
+## Slice report
+
+```text
+Slice: S1E Staff queue, search and manual orders
+Branch: slice/1E-staff-queue (tip 4986a61, frozen: yes)
+Implementation commit: 7526755
+Fix commits: deb5374
+Merge commit: 38d064c   Tag: integrated-S1E
+Migration applied (orderflow_e2e and disposable test databases only): 0005_order_search
+Files applied: 36 (new=16, replace-unchanged=18, replace-with-local-change=2)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 126 passed (126); SQL exit=0, 39 passed (39); browser e2e[orders-queue] exit=0 1 skipped 1 passed (7.6s)  traces=2
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 126 passed (126); SQL exit=0, 39 passed (39); browser e2e[ALL] exit=0 1 skipped 22 passed (28.6s)  traces=23
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: 1E-A11 failed on a fresh test database (test fixture depended on other files' data)
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 3 (section N).
+Current main: 38d064c (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
