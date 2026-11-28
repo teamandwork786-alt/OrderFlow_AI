@@ -138,6 +138,8 @@ export const CustomerOrderSchema = z.object({
   recipient_phone: z.string(),
   delivery_address: z.string(),
   note: z.string().nullable(),
+  /** Where to pay while the order awaits payment; null otherwise or with no gateway. */
+  checkout_url: z.string().nullable(),
   items: z.array(CustomerOrderItemSchema)
 });
 
@@ -338,7 +340,68 @@ export const StaffOrderListSchema = z.object({
   total: z.int()
 });
 
+export const PaymentMethodSchema = z.enum([
+  "BANK_TRANSFER",
+  "RAAST",
+  "MOBILE_WALLET",
+  "CASH"
+]);
+
+export const PaymentEventReasonSchema = z.enum([
+  "AMOUNT_MISMATCH",
+  "CURRENCY_MISMATCH",
+  "ORDER_NOT_PAYABLE",
+  "UNKNOWN_ORDER"
+]);
+
+/** Owner and Admin only (the staff detail leaves the list empty otherwise). */
+export const PaymentEventSchema = z.object({
+  id: z.uuid(),
+  provider: z.string(),
+  provider_event_id: z.string(),
+  amount_pkr: MoneySchema.nullable(),
+  currency: z.string(),
+  status: z.enum(["APPLIED", "REJECTED"]),
+  reason: PaymentEventReasonSchema.nullable(),
+  received_at: z.iso.datetime(),
+  reviewed_at: z.iso.datetime().nullable()
+});
+
+/** True for a 13 to 19 digit number that passes the Luhn check (a card). */
+export function looksLikeCardNumber(value: string): boolean {
+  const digits = value.replace(/[\s-]/g, "");
+  if (!/^[0-9]{13,19}$/.test(digits)) return false;
+  let sum = 0;
+  let double = false;
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index]);
+    if (double) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+export const ConfirmPaymentBodySchema = z.object({
+  request_id: z.uuid(),
+  expected_version: z.int().min(1),
+  payment_method: PaymentMethodSchema,
+  payment_reference: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .refine((value) => !looksLikeCardNumber(value), {
+      message: "Enter a transfer or receipt reference, not a card number."
+    })
+});
+
 export const StaffOrderSchema = StaffOrderRowSchema.extend({
+  payment_reference: z.string().nullable(),
+  payment_events: z.array(PaymentEventSchema),
   external_reference: z.string().nullable(),
   order_version: z.int(),
   recipient_phone: z.string().nullable(),
@@ -394,6 +457,9 @@ export type QueueView = z.infer<typeof QueueViewSchema>;
 export type StaffOrderQuery = z.infer<typeof StaffOrderQuerySchema>;
 export type StaffOrderRow = z.infer<typeof StaffOrderRowSchema>;
 export type StaffOrder = z.infer<typeof StaffOrderSchema>;
+export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+export type PaymentEventView = z.infer<typeof PaymentEventSchema>;
+export type ConfirmPaymentBody = z.infer<typeof ConfirmPaymentBodySchema>;
 export type ManualOrderBody = z.infer<typeof ManualOrderBodySchema>;
 export type ManualOrderCreated = z.infer<typeof ManualOrderCreatedSchema>;
 

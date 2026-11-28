@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { CustomerOrder } from "@orderflow/shared";
+import { paymentCheckoutUrl } from "../../integrations/payment/index.js";
 
 /**
  * Customer reads (AGENTS 5.9): every query filters customer_user_id = actor
@@ -43,6 +44,10 @@ function toDto(row: OrderRow): CustomerOrder {
     recipient_phone: row.recipientPhone,
     delivery_address: row.deliveryAddress,
     note: row.orderNote,
+    checkout_url:
+      row.lifecycleStatus === "PENDING_PAYMENT"
+        ? paymentCheckoutUrl(row.orderNumber)
+        : null,
     items: row.items.map((item) => ({
       product_title: item.productTitle,
       product_sku: item.productSku,

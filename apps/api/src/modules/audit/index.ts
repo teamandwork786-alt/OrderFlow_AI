@@ -61,6 +61,44 @@ const eventDetails = {
       reason: z.string().min(1).max(200)
     })
     .strict(),
+  PAYMENT_VERIFIED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      payment_event_id: z.string().uuid()
+    })
+    .strict(),
+  PAYMENT_REJECTED: z
+    .object({
+      payment_event_id: z.string().uuid(),
+      order_id: z.string().uuid().optional(),
+      reason: z.enum([
+        "AMOUNT_MISMATCH",
+        "CURRENCY_MISMATCH",
+        "ORDER_NOT_PAYABLE",
+        "UNKNOWN_ORDER"
+      ])
+    })
+    .strict(),
+  // The reference is never logged; only the method and who confirmed it.
+  PAYMENT_VERIFIED_MANUAL: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      payment_method: z.enum([
+        "BANK_TRANSFER",
+        "RAAST",
+        "MOBILE_WALLET",
+        "CASH"
+      ])
+    })
+    .strict(),
+  PAYMENT_EVENT_REVIEWED: z
+    .object({
+      payment_event_id: z.string().uuid(),
+      order_id: z.string().uuid().optional()
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

@@ -330,6 +330,157 @@ paths:
           $ref: "#/components/responses/ApiError"
         "404":
           $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/confirm-payment:
+    post:
+      operationId: confirmPayment
+      summary: Confirm a payment received outside the gateway (Slice 1F)
+      description: >-
+        Requires `payment.confirm` (Owner, Admin) and `X-CSRF-Token`. Moves a
+        `PENDING_PAYMENT` order to `PAID` and records the method and a short
+        reference. Idempotent per `request_id`; a different payload under a
+        used `request_id` returns 409 `IDEMPOTENCY_CONFLICT`. Returns 409
+        `ORDER_VERSION_CONFLICT` when `expected_version` is stale and 409
+        `ORDER_NOT_PAYABLE` when the order is not awaiting payment. A
+        reference that looks like a card number is refused with 400.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPaymentRequest"
+      responses:
+        "200":
+          description: The order after confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/payment-events/{id}/review:
+    post:
+      operationId: reviewPaymentEvent
+      summary: Mark a rejected payment event as reviewed (Slice 1F)
+      description: >-
+        Requires `system.manage` and `X-CSRF-Token`. Sets the review once and
+        writes a `PAYMENT_EVENT_REVIEWED` audit event. A reviewed event no
+        longer raises `PAYMENT_ISSUE`. 409 when the event is already reviewed
+        or was applied.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: Reviewed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, reviewed_at]
+                properties:
+                  id: { type: string, format: uuid }
+                  reviewed_at: { type: string, format: date-time }
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/webhooks/payments:
+    post:
+      operationId: receivePaymentWebhook
+      summary: Signed payment provider webhook (Slice 1F, mock adapter only)
+      description: >-
+        Exists only when `PAYMENT_ADAPTER=mock`; otherwise 404. The body is
+        read raw and verified with HMAC-SHA256 using `PAYMENT_WEBHOOK_SECRET`,
+        sent as `X-Signature: sha256=<hex>`. An invalid signature returns 401
+        and stores nothing. A correctly signed but malformed body returns 400
+        and stores nothing. Failed requests are throttled per address (429).
+        Every other outcome is stored and returns 200, including a rejected
+        event (wrong amount or currency, unknown or unpayable order). A repeat
+        of the same `event_id` returns the stored result and changes nothing.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentWebhookEvent"
+      responses:
+        "200":
+          description: Event recorded (applied or rejected)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOutcome"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "429":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/mock-gateway/orders/{orderNumber}/pay:
+    post:
+      operationId: mockGatewayPay
+      summary: Demo gateway pay action (Slice 1F, mock adapter only)
+      description: >-
+        Exists only when `PAYMENT_ADAPTER=mock`; otherwise 404. Requires the
+        customer who owns the order and `X-CSRF-Token`. Sends a signed event
+        for the exact order total through the same handler as the webhook. 409
+        when the order is not awaiting payment.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: orderNumber
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOutcome"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
   /api/v1/storefront/products:
     get:
       operationId: listStorefrontProducts
@@ -948,6 +1099,7 @@ components:
           recipient_name,
           recipient_phone,
           delivery_address,
+          checkout_url,
           items
         ]
       properties:
@@ -973,6 +1125,11 @@ components:
           type: string
         note:
           type: [string, "null"]
+        checkout_url:
+          type: [string, "null"]
+          description: >-
+            Where to pay while the order is `PENDING_PAYMENT` and a payment
+            adapter is configured (Slice 1F); otherwise `null`.
         items:
           type: array
           items:
@@ -1053,9 +1210,11 @@ components:
     StaffOrderRow:
       type: object
       description: >-
-        One queue row. `payment_method`, `tracking_number` and
-        `attention_reasons` are filled by later slices (1F, 2B, 4B) and are
-        `null`, `null` and `[]` until then.
+        One queue row. `payment_method` is `null` until the payment is
+        verified, then one of the manual methods or `GATEWAY`. `payment_status`
+        is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F).
+        `tracking_number` and `attention_reasons` are filled by later slices
+        (2B, 4B) and are `null` and `[]` until then.
       required:
         [
           id,
@@ -1121,6 +1280,76 @@ components:
           type: integer
         total:
           type: integer
+    PaymentMethod:
+      enum: [BANK_TRANSFER, RAAST, MOBILE_WALLET, CASH]
+    ConfirmPaymentRequest:
+      type: object
+      required:
+        [request_id, expected_version, payment_method, payment_reference]
+      properties:
+        request_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+        payment_method:
+          $ref: "#/components/schemas/PaymentMethod"
+        payment_reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: A transfer or receipt reference. Card numbers are refused.
+    PaymentWebhookEvent:
+      type: object
+      additionalProperties: false
+      required: [event_id, order_number, amount, currency]
+      properties:
+        event_id: { type: string, pattern: "^[A-Za-z0-9_.:-]{1,100}$" }
+        order_number: { type: string, pattern: "^OF-[0-9]{6,}$" }
+        amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, pattern: "^[A-Z]{3}$" }
+    PaymentOutcome:
+      type: object
+      required: [status, reason]
+      properties:
+        status: { enum: [APPLIED, REJECTED] }
+        reason:
+          enum:
+            - AMOUNT_MISMATCH
+            - CURRENCY_MISMATCH
+            - ORDER_NOT_PAYABLE
+            - UNKNOWN_ORDER
+            - null
+    PaymentEvent:
+      type: object
+      required:
+        [
+          id,
+          provider,
+          provider_event_id,
+          amount_pkr,
+          currency,
+          status,
+          reason,
+          received_at,
+          reviewed_at
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string }
+        provider_event_id: { type: string }
+        amount_pkr:
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
+        currency: { type: string }
+        status: { enum: [APPLIED, REJECTED] }
+        reason:
+          enum:
+            - AMOUNT_MISMATCH
+            - CURRENCY_MISMATCH
+            - ORDER_NOT_PAYABLE
+            - UNKNOWN_ORDER
+            - null
+        received_at: { type: string, format: date-time }
+        reviewed_at: { type: [string, "null"], format: date-time }
     StaffOrder:
       description: Queue row fields plus the detail fields below.
       allOf:
@@ -1128,6 +1357,8 @@ components:
         - type: object
           required:
             [
+              payment_reference,
+              payment_events,
               external_reference,
               order_version,
               recipient_phone,
@@ -1141,6 +1372,14 @@ components:
               checklist
             ]
           properties:
+            payment_reference:
+              type: [string, "null"]
+              description: Owner and Admin only; null for staff profiles.
+            payment_events:
+              type: array
+              description: Owner and Admin only; empty for staff profiles.
+              items:
+                $ref: "#/components/schemas/PaymentEvent"
             external_reference:
               type: [string, "null"]
             order_version:

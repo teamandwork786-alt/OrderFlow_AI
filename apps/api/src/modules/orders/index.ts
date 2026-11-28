@@ -279,5 +279,5 @@ async function replayStored<TResult>(
   return read(transaction, responseBody.order_id);
 }
 
-export { staffOrderScope } from "./scope.js";
+export { staffOrderScope, type StaffActor } from "./scope.js";
 export { getStaffOrder, listStaffOrders } from "./staff.js";

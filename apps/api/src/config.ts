@@ -20,6 +20,17 @@ const EnvironmentSchema = z
       .default("true")
       .transform((value) => value === "true"),
     EMAIL_ADAPTER: z.enum(["mock"]).default("mock"),
+    // Unset means no payment gateway: the mock routes do not exist (AGENTS).
+    // Docker Compose passes an unset variable as an empty string.
+    PAYMENT_ADAPTER: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.enum(["mock"]).optional()
+    ),
+    PAYMENT_WEBHOOK_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(32).optional()
+    ),
+    BAD_SIGNATURE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     PUBLIC_BASE_URL: z.url().optional(),
     AUTH_RATE_LIMIT_PER_15_MIN: z.coerce.number().int().min(1).default(20),
     PHONE_SEARCH_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
@@ -28,6 +39,13 @@ const EnvironmentSchema = z
     UPLOAD_DIR: z.string().min(1).default("uploads")
   })
   .superRefine((config, context) => {
+    if (config.PAYMENT_ADAPTER === "mock" && !config.PAYMENT_WEBHOOK_SECRET) {
+      context.addIssue({
+        code: "custom",
+        path: ["PAYMENT_WEBHOOK_SECRET"],
+        message: "The mock payment adapter needs PAYMENT_WEBHOOK_SECRET."
+      });
+    }
     if (
       config.NODE_ENV === "production" &&
       (!config.SESSION_COOKIE_SECURE ||

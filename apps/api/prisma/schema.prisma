@@ -94,30 +94,34 @@ model Product {
 }
 
 model Order {
-  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  orderNumber       String          @unique(map: "orders_order_number_key") @default(dbgenerated("('OF-'::text || lpad((nextval('order_number_seq'::regclass))::text, 6, '0'::text))")) @map("order_number") @db.VarChar(20)
-  publicToken       String          @unique(map: "orders_public_token_key") @map("public_token") @db.Char(32)
-  source            String          @db.VarChar(20)
-  customerUserId    String?         @map("customer_user_id") @db.Uuid
-  lifecycleStatus   String          @default("PENDING_PAYMENT") @map("lifecycle_status") @db.VarChar(20)
-  orderVersion      Int             @default(1) @map("order_version")
-  recipientName     String          @map("recipient_name") @db.VarChar(200)
-  recipientPhone    String          @map("recipient_phone") @db.VarChar(20)
-  recipientEmail    String?         @map("recipient_email") @db.VarChar(320)
-  deliveryAddress   String          @map("delivery_address") @db.VarChar(500)
-  orderNote         String?         @map("order_note") @db.VarChar(500)
-  externalReference String?         @map("external_reference") @db.VarChar(100)
-  subtotalPkr       Decimal         @map("subtotal_pkr") @db.Decimal(12, 2)
-  deliveryChargePkr Decimal         @map("delivery_charge_pkr") @db.Decimal(12, 2)
-  totalPkr          Decimal         @map("total_pkr") @db.Decimal(12, 2)
-  paymentVerifiedAt DateTime?       @map("payment_verified_at") @db.Timestamptz(6)
-  dispatchedAt      DateTime?       @map("dispatched_at") @db.Timestamptz(6)
-  deliveredAt       DateTime?       @map("delivered_at") @db.Timestamptz(6)
-  deliveredBy       String?         @map("delivered_by") @db.Uuid
-  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  items             OrderItem[]
-  checklistSteps    ChecklistStep[]
-  emailOutbox       EmailOutbox?
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber        String          @unique(map: "orders_order_number_key") @default(dbgenerated("('OF-'::text || lpad((nextval('order_number_seq'::regclass))::text, 6, '0'::text))")) @map("order_number") @db.VarChar(20)
+  publicToken        String          @unique(map: "orders_public_token_key") @map("public_token") @db.Char(32)
+  source             String          @db.VarChar(20)
+  customerUserId     String?         @map("customer_user_id") @db.Uuid
+  lifecycleStatus    String          @default("PENDING_PAYMENT") @map("lifecycle_status") @db.VarChar(20)
+  orderVersion       Int             @default(1) @map("order_version")
+  recipientName      String          @map("recipient_name") @db.VarChar(200)
+  recipientPhone     String          @map("recipient_phone") @db.VarChar(20)
+  recipientEmail     String?         @map("recipient_email") @db.VarChar(320)
+  deliveryAddress    String          @map("delivery_address") @db.VarChar(500)
+  orderNote          String?         @map("order_note") @db.VarChar(500)
+  externalReference  String?         @map("external_reference") @db.VarChar(100)
+  subtotalPkr        Decimal         @map("subtotal_pkr") @db.Decimal(12, 2)
+  deliveryChargePkr  Decimal         @map("delivery_charge_pkr") @db.Decimal(12, 2)
+  totalPkr           Decimal         @map("total_pkr") @db.Decimal(12, 2)
+  paymentVerifiedAt  DateTime?       @map("payment_verified_at") @db.Timestamptz(6)
+  dispatchedAt       DateTime?       @map("dispatched_at") @db.Timestamptz(6)
+  deliveredAt        DateTime?       @map("delivered_at") @db.Timestamptz(6)
+  deliveredBy        String?         @map("delivered_by") @db.Uuid
+  paymentMethod      String?         @map("payment_method") @db.VarChar(20)
+  paymentReference   String?         @map("payment_reference") @db.VarChar(100)
+  paymentConfirmedBy String?         @map("payment_confirmed_by") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  paymentEvents      PaymentEvent[]
+  items              OrderItem[]
+  checklistSteps     ChecklistStep[]
+  emailOutbox        EmailOutbox?
 
   @@index([customerUserId, createdAt(sort: Desc)], map: "orders_customer_user_id_created_at_idx")
   @@index([lifecycleStatus, paymentVerifiedAt], map: "orders_queue_idx")
@@ -204,4 +208,24 @@ model SystemSetting {
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("system_settings")
+}
+
+model PaymentEvent {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider        String    @db.VarChar(30)
+  providerEventId String    @map("provider_event_id") @db.VarChar(100)
+  orderId         String?   @map("order_id") @db.Uuid
+  amount          Decimal?  @db.Decimal(12, 2)
+  currency        String    @db.VarChar(3)
+  signatureValid  Boolean   @default(true) @map("signature_valid")
+  status          String    @db.VarChar(10)
+  reason          String?   @db.VarChar(30)
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  order           Order?    @relation(fields: [orderId], references: [id])
+
+  @@unique([provider, providerEventId], map: "payment_events_provider_event_key")
+  @@index([orderId, receivedAt(sort: Desc)], map: "payment_events_order_received_idx")
+  @@map("payment_events")
 }

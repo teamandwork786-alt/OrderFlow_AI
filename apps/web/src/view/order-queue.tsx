@@ -7,6 +7,7 @@ import { QUEUE_PAGE_SIZE } from "../model/orders-api.js";
 import {
   LIFECYCLE_LABEL,
   PAYMENT_LABEL,
+  paymentMethodLabel,
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
@@ -200,7 +201,9 @@ export function OrderQueue({
                     <span className="queue-row-status">
                       <span className={paymentPillClass(row.payment_status)}>
                         {PAYMENT_LABEL[row.payment_status]}
-                        {row.payment_method ? `: ${row.payment_method}` : ""}
+                        {row.payment_method
+                          ? `: ${paymentMethodLabel(row.payment_method)}`
+                          : ""}
                       </span>
                       <span
                         className={lifecyclePillClass(row.lifecycle_status)}

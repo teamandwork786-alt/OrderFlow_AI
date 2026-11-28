@@ -15,6 +15,19 @@ export default tseslint.config(
     }
   },
   {
+    // Plain Node scripts (no bundler): Node globals only.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        fetch: "readonly",
+        Buffer: "readonly",
+        setTimeout: "readonly"
+      }
+    }
+  },
+  {
     files: ["**/*.d.ts"],
     rules: {
       "@typescript-eslint/no-namespace": "off"

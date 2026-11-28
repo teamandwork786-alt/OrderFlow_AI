@@ -1,0 +1,51 @@
+import type { Prisma } from "@prisma/client";
+import { DomainError } from "../errors/domain-error.js";
+
+/**
+ * The only module that writes lifecycle columns on orders (AGENTS rule 4).
+ * Each function runs inside the caller's transaction and expects the order
+ * row to be locked (SELECT ... FOR UPDATE) so concurrent writers serialise.
+ * The database trigger independently refuses any transition not in the
+ * allowed table and any change to a set-once timestamp.
+ */
+
+export interface ManualPaymentConfirmation {
+  method: "BANK_TRANSFER" | "RAAST" | "MOBILE_WALLET" | "CASH";
+  reference: string;
+  confirmedBy: string;
+}
+
+/**
+ * PENDING_PAYMENT to PAID. Sets payment_verified_at from the database clock
+ * and bumps order_version. A gateway payment passes no confirmation; a manual
+ * one records method, reference and the confirming user together.
+ */
+export async function markPaid(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  confirmation?: ManualPaymentConfirmation
+): Promise<void> {
+  const changed = confirmation
+    ? await transaction.$executeRaw`
+        UPDATE orders
+           SET lifecycle_status = 'PAID',
+               order_version = order_version + 1,
+               payment_verified_at = now(),
+               payment_method = ${confirmation.method},
+               payment_reference = ${confirmation.reference},
+               payment_confirmed_by = ${confirmation.confirmedBy}::uuid
+         WHERE id = ${orderId}::uuid AND lifecycle_status = 'PENDING_PAYMENT'`
+    : await transaction.$executeRaw`
+        UPDATE orders
+           SET lifecycle_status = 'PAID',
+               order_version = order_version + 1,
+               payment_verified_at = now()
+         WHERE id = ${orderId}::uuid AND lifecycle_status = 'PENDING_PAYMENT'`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "ORDER_NOT_PAYABLE",
+      "This order is not awaiting payment.",
+      409
+    );
+  }
+}

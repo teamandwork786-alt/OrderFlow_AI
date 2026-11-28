@@ -12,6 +12,7 @@ import { CartPage } from "./cart-page.js";
 import { CheckoutPage } from "./checkout-page.js";
 import { OrderDetailPage, MyOrdersPage } from "./my-orders-pages.js";
 import { OrdersPage } from "./orders-page.js";
+import { PayPage } from "./pay-page.js";
 import { ShopPage } from "./shop-page.js";
 import { AdminHealthPage } from "./admin-pages.js";
 import { TrackPage } from "./track-page.js";
@@ -112,6 +113,14 @@ function RoutedApp() {
           element={
             <CustomerRoute>
               <OrderDetailPage />
+            </CustomerRoute>
+          }
+        />
+        <Route
+          path="/pay/:orderNumber"
+          element={
+            <CustomerRoute>
+              <PayPage />
             </CustomerRoute>
           }
         />

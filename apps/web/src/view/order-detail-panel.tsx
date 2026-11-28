@@ -1,4 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { hasPermission } from "@orderflow/shared";
+import { useCurrentUser } from "../controller/auth.js";
 import { useStaffOrder } from "../controller/orders.js";
 import { formatPkr, parseMoney } from "../model/money.js";
 import {
@@ -8,14 +10,16 @@ import {
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
+import { PaymentSection } from "./payment-section.js";
 
 /**
- * The right pane of Orders. Slice 2A adds the checklist actions, notes and
- * timeline to this panel; this slice only reads.
+ * The right pane of Orders. Slice 1F adds the payment section; Slice 2A adds
+ * the checklist actions, notes and timeline.
  */
 export function OrderDetailPanel({ orderId }: { orderId: string }) {
   const order = useStaffOrder(orderId);
   const [params] = useSearchParams();
+  const permissions = useCurrentUser().data?.permissions ?? [];
   const data = order.data;
   return (
     <section className="detail-pane" aria-labelledby="detail-heading">
@@ -88,34 +92,42 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
           </dl>
 
           <h3>Items</h3>
-          <table className="detail-table">
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Qty</th>
-                <th scope="col">Price</th>
-                <th scope="col">Line total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((item) => (
-                <tr key={item.product_sku}>
-                  <td>
-                    {item.product_title}
-                    <span className="hint-inline"> {item.product_sku}</span>
-                  </td>
-                  <td>{item.quantity}</td>
-                  <td>{formatPkr(parseMoney(item.unit_price))}</td>
-                  <td>{formatPkr(parseMoney(item.line_total))}</td>
+          <div className="table-scroll">
+            <table className="detail-table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Qty</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Line total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((item) => (
+                  <tr key={item.product_sku}>
+                    <td>
+                      {item.product_title}
+                      <span className="hint-inline"> {item.product_sku}</span>
+                    </td>
+                    <td>{item.quantity}</td>
+                    <td>{formatPkr(parseMoney(item.unit_price))}</td>
+                    <td>{formatPkr(parseMoney(item.line_total))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="detail-totals">
             Subtotal {formatPkr(parseMoney(data.subtotal_pkr))}. Delivery{" "}
             {formatPkr(parseMoney(data.delivery_charge_pkr))}.{" "}
             <strong>Total {formatPkr(parseMoney(data.total_pkr))}</strong>
           </p>
+
+          <PaymentSection
+            order={data}
+            canConfirm={hasPermission(permissions, "payment.confirm")}
+            canReview={hasPermission(permissions, "system.manage")}
+          />
 
           <h3>Checklist</h3>
           <p className="hint">

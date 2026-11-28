@@ -26,3 +26,19 @@ Found by the AI agent while building Slice 1E. Nothing below has been applied to
 | Response of the manual create | PRD FR-01 does not define the staff response body. Taken for now: `{ id, order_number, lifecycle_status, total_pkr }`, because a staff profile cannot read a `PENDING_PAYMENT` order back through the scoped queue. Decision needed: confirm. |
 | Order-created rate limit for staff | The 10 per hour per user limit applies to manual orders too. A busy Intake user on the phone may reach it. Decision needed: keep, or raise it for `orders.create` holders. |
 | Cancelled orders and staff scope | architecture 10.16 lets staff open a cancelled order "they already worked". Taken for now: a cancelled order is visible to a staff user who completed at least one checklist step on it, and to nobody else outside Owner and Admin. Decision needed: confirm this reading. |
+
+## 2026-11-28: Slice 1F gaps found while implementing payment verification
+
+Found by the AI agent while building Slice 1F. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Name of the customer pay link field | The customer order view needs a place to pay. `payment_url` would be the natural name, but test 1B-A19 (and AGENTS 5.9) keep any field containing `payment` out of the customer view. Taken for now: `checkout_url`. Decision needed: keep the name, or change the 1B-A19 rule. |
+| Definition of `PAYMENT_ISSUE` | PRD scenario 54 names only an event for a cancelled or already-paid order. Taken for now: also an unpaid order whose latest event was rejected (wrong amount or currency) and not reviewed. Reviewing the event clears it. Shown to Owner and Admin only. Decision needed: confirm or narrow to scenario 54. |
+| Who sees the payment reference | Taken for now: method for every staff profile, reference and the list of events for Owner and Admin only. PRD does not say. |
+| Webhook response codes | Taken for now: 401 for a bad signature, 400 for a signed but malformed body, 200 for every stored outcome including rejections (so a provider does not retry them), 429 after repeated failures. PRD names only the 401 case. |
+| Failure throttle | Taken for now: 10 failed webhook requests per address per minute (`BAD_SIGNATURE_LIMIT_PER_MINUTE`). Both bad signatures and malformed bodies count. A real provider sending from one address could be blocked by a burst of bad requests. Decision needed: value, and whether to count malformed bodies. |
+| Demo pay on an unpayable order | The demo pay action answers 409 without recording an event if the order is not awaiting payment, while the webhook records such an event as a payment issue. Taken for now: the demo page is for customers, so a double click is not an issue to review. |
+| Checkout destination | The plan says the customer pays through the mock gateway. Checkout still ends on My order (existing tests rely on it) and shows a Pay now link to `/pay/<order number>`. Decision needed: redirect straight to the pay page after checkout. |
+| Gateway method value | A gateway payment stores no method (the database allows only the four manual methods) and is shown as `GATEWAY`. Decision needed: keep, or add a fifth stored value. |
+
