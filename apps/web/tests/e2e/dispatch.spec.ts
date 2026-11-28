@@ -124,7 +124,7 @@ test("2B-E01 to E08 dispatch, confirmation dialog, delivery and what the custome
 
     await submit.click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText(`Dispatch order ${orderNumber}?`);
+    await expect(dialog).toContainText(`Dispatch order #${orderNumber}?`);
     await expect(dialog).toContainText(
       "This records the parcel as handed to the courier and cannot be undone in OrderFlow. Verify the parcel and tracking number before continuing."
     );
