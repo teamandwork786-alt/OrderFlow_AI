@@ -49,3 +49,11 @@ GRANT SELECT, INSERT ON product_images TO orderflow_app;
 GRANT UPDATE (sort_order, is_active) ON product_images TO orderflow_app;
 GRANT SELECT ON system_settings TO orderflow_app;
 GRANT UPDATE (value, updated_by, updated_at) ON system_settings TO orderflow_app;
+
+-- Slice 1F (0006_payments). The app role records payment events and may mark
+-- one reviewed. It may move an order to PAID and set the payment columns
+-- (only the lifecycle module does). No DELETE or TRUNCATE anywhere. The
+-- read-only analytics role has no access.
+GRANT SELECT, INSERT ON payment_events TO orderflow_app;
+GRANT UPDATE (reviewed_by, reviewed_at) ON payment_events TO orderflow_app;
+GRANT UPDATE (lifecycle_status, order_version, payment_verified_at, payment_method, payment_reference, payment_confirmed_by) ON orders TO orderflow_app;

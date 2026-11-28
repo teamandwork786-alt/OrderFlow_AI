@@ -144,6 +144,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{id}/confirm-payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm a payment received outside the gateway (Slice 1F)
+     * @description Requires `payment.confirm` (Owner, Admin) and `X-CSRF-Token`. Moves a `PENDING_PAYMENT` order to `PAID` and records the method and a short reference. Idempotent per `request_id`; a different payload under a used `request_id` returns 409 `IDEMPOTENCY_CONFLICT`. Returns 409 `ORDER_VERSION_CONFLICT` when `expected_version` is stale and 409 `ORDER_NOT_PAYABLE` when the order is not awaiting payment. A reference that looks like a card number is refused with 400.
+     */
+    post: operations["confirmPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/payment-events/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark a rejected payment event as reviewed (Slice 1F)
+     * @description Requires `system.manage` and `X-CSRF-Token`. Sets the review once and writes a `PAYMENT_EVENT_REVIEWED` audit event. A reviewed event no longer raises `PAYMENT_ISSUE`. 409 when the event is already reviewed or was applied.
+     */
+    post: operations["reviewPaymentEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/webhooks/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Signed payment provider webhook (Slice 1F, mock adapter only)
+     * @description Exists only when `PAYMENT_ADAPTER=mock`; otherwise 404. The body is read raw and verified with HMAC-SHA256 using `PAYMENT_WEBHOOK_SECRET`, sent as `X-Signature: sha256=<hex>`. An invalid signature returns 401 and stores nothing. A correctly signed but malformed body returns 400 and stores nothing. Failed requests are throttled per address (429). Every other outcome is stored and returns 200, including a rejected event (wrong amount or currency, unknown or unpayable order). A repeat of the same `event_id` returns the stored result and changes nothing.
+     */
+    post: operations["receivePaymentWebhook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mock-gateway/orders/{orderNumber}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Demo gateway pay action (Slice 1F, mock adapter only)
+     * @description Exists only when `PAYMENT_ADAPTER=mock`; otherwise 404. Requires the customer who owns the order and `X-CSRF-Token`. Sends a signed event for the exact order total through the same handler as the webhook. 409 when the order is not awaiting payment.
+     */
+    post: operations["mockGatewayPay"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/storefront/products": {
     parameters: {
       query?: never;
@@ -468,6 +548,8 @@ export interface components {
       recipient_phone: string;
       delivery_address: string;
       note?: string | null;
+      /** @description Where to pay while the order is `PENDING_PAYMENT` and a payment adapter is configured (Slice 1F); otherwise `null`. */
+      checkout_url: string | null;
       items: components["schemas"]["CustomerOrderItem"][];
     };
     /** @description Manual order entered by staff. Same rules as `CreateOrderRequest`, but `email` is optional and `external_reference` may record the phone or WhatsApp conversation. The order has `source = MANUAL` and no customer account. A confirmation email is stored only when an email is given. */
@@ -502,7 +584,7 @@ export interface components {
         | "CANCELLED";
       total_pkr: components["schemas"]["Money"];
     };
-    /** @description One queue row. `payment_method`, `tracking_number` and `attention_reasons` are filled by later slices (1F, 2B, 4B) and are `null`, `null` and `[]` until then. */
+    /** @description One queue row. `payment_method` is `null` until the payment is verified, then one of the manual methods or `GATEWAY`. `payment_status` is `PAYMENT_ISSUE` for Owner and Admin only (Slice 1F). `tracking_number` and `attention_reasons` are filled by later slices (2B, 4B) and are `null` and `[]` until then. */
     StaffOrderRow: {
       /** Format: uuid */
       id: string;
@@ -536,8 +618,60 @@ export interface components {
       page_size: number;
       total: number;
     };
+    /** @enum {unknown} */
+    PaymentMethod: "BANK_TRANSFER" | "RAAST" | "MOBILE_WALLET" | "CASH";
+    ConfirmPaymentRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_version: number;
+      payment_method: components["schemas"]["PaymentMethod"];
+      /** @description A transfer or receipt reference. Card numbers are refused. */
+      payment_reference: string;
+    };
+    PaymentWebhookEvent: {
+      event_id: string;
+      order_number: string;
+      amount: string;
+      currency: string;
+    };
+    PaymentOutcome: {
+      /** @enum {unknown} */
+      status: "APPLIED" | "REJECTED";
+      /** @enum {unknown} */
+      reason:
+        | "AMOUNT_MISMATCH"
+        | "CURRENCY_MISMATCH"
+        | "ORDER_NOT_PAYABLE"
+        | "UNKNOWN_ORDER"
+        | null;
+    };
+    PaymentEvent: {
+      /** Format: uuid */
+      id: string;
+      provider: string;
+      provider_event_id: string;
+      amount_pkr: components["schemas"]["Money"] | null;
+      currency: string;
+      /** @enum {unknown} */
+      status: "APPLIED" | "REJECTED";
+      /** @enum {unknown} */
+      reason:
+        | "AMOUNT_MISMATCH"
+        | "CURRENCY_MISMATCH"
+        | "ORDER_NOT_PAYABLE"
+        | "UNKNOWN_ORDER"
+        | null;
+      /** Format: date-time */
+      received_at: string;
+      /** Format: date-time */
+      reviewed_at: string | null;
+    };
     /** @description Queue row fields plus the detail fields below. */
     StaffOrder: components["schemas"]["StaffOrderRow"] & {
+      /** @description Owner and Admin only; null for staff profiles. */
+      payment_reference: string | null;
+      /** @description Owner and Admin only; empty for staff profiles. */
+      payment_events: components["schemas"]["PaymentEvent"][];
       external_reference: string | null;
       order_version: number;
       /** @description Present only with `order.address.read`. */
@@ -949,6 +1083,125 @@ export interface operations {
       401: components["responses"]["ApiError"];
       403: components["responses"]["ApiError"];
       404: components["responses"]["ApiError"];
+    };
+  };
+  confirmPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmPaymentRequest"];
+      };
+    };
+    responses: {
+      /** @description The order after confirmation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  reviewPaymentEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Reviewed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            reviewed_at: string;
+          };
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  receivePaymentWebhook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PaymentWebhookEvent"];
+      };
+    };
+    responses: {
+      /** @description Event recorded (applied or rejected) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentOutcome"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      429: components["responses"]["ApiError"];
+    };
+  };
+  mockGatewayPay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderNumber: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Payment applied */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentOutcome"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
     };
   };
   listStorefrontProducts: {

@@ -30,15 +30,44 @@ interface Row {
   delivery_charge_pkr: Prisma.Decimal;
   dispatched_at: Date | null;
   delivered_at: Date | null;
+  payment_method: string | null;
+  payment_reference: string | null;
+  payment_issue: boolean;
 }
 
-const COLUMNS = Prisma.sql`
+/**
+ * PAYMENT_ISSUE (PRD FR-02, scenario 54), computed for Owner and Admin only:
+ * (a) an unpaid order whose latest payment event was rejected and not yet
+ * reviewed, or (b) an unreviewed event that arrived for an order that could
+ * not take a payment (cancelled or already paid).
+ */
+const PAYMENT_ISSUE_SQL = Prisma.sql`(
+  COALESCE((
+    SELECT e.status = 'REJECTED' AND e.reviewed_at IS NULL
+      FROM payment_events e
+     WHERE e.order_id = o.id AND o.lifecycle_status = 'PENDING_PAYMENT'
+     ORDER BY e.received_at DESC, e.id DESC LIMIT 1
+  ), FALSE)
+  OR EXISTS (
+    SELECT 1 FROM payment_events e
+     WHERE e.order_id = o.id AND e.reason = 'ORDER_NOT_PAYABLE'
+       AND e.reviewed_at IS NULL)
+)`;
+
+function columns(actor: StaffActor): Prisma.Sql {
+  const issue = canViewAllOrders(actor.permissions)
+    ? PAYMENT_ISSUE_SQL
+    : Prisma.sql`FALSE`;
+  return Prisma.sql`
   o.id, o.order_number, o.source, o.recipient_name, o.lifecycle_status,
   o.total_pkr, o.created_at, o.payment_verified_at, o.external_reference,
   o.order_version, o.recipient_phone, o.delivery_address, o.order_note,
   o.subtotal_pkr, o.delivery_charge_pkr, o.dispatched_at, o.delivered_at,
+  o.payment_method, o.payment_reference,
+  ${issue} AS payment_issue,
   (SELECT count(*)::int FROM checklist_steps c
     WHERE c.order_id = o.id AND c.is_completed) AS completed_steps`;
+}
 
 const VIEWS: Record<
   QueueView,
@@ -87,12 +116,15 @@ function toRow(row: Row): StaffOrderRow {
     order_number: row.order_number,
     source: row.source,
     customer_name: row.recipient_name,
-    payment_status:
-      row.lifecycle_status === "PENDING_PAYMENT"
-        ? "AWAITING_PAYMENT"
-        : "VERIFIED",
-    // Payment method and the payment-issue state arrive with Slice 1F.
-    payment_method: null,
+    payment_status: row.payment_issue
+      ? "PAYMENT_ISSUE"
+      : row.payment_verified_at
+        ? "VERIFIED"
+        : "AWAITING_PAYMENT",
+    // A verified payment with no stored method came through the gateway.
+    payment_method: row.payment_verified_at
+      ? (row.payment_method ?? "GATEWAY")
+      : null,
     lifecycle_status: row.lifecycle_status,
     completed_steps: row.completed_steps,
     // Tracking numbers arrive with Slice 2B; attention groups with Slice 4B.
@@ -138,7 +170,7 @@ export async function listStaffOrders(
   const offset = (query.page - 1) * query.page_size;
   const [rows, counted] = await Promise.all([
     prisma.$queryRaw<Row[]>(Prisma.sql`
-      SELECT ${COLUMNS} FROM orders o
+      SELECT ${columns(actor)} FROM orders o
        WHERE ${where}
        ORDER BY ${view.order}
        LIMIT ${query.page_size} OFFSET ${offset}`),
@@ -163,11 +195,12 @@ export async function getStaffOrder(
 ): Promise<StaffOrder | null> {
   if (!UUID_PATTERN.test(id)) return null;
   const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
-    SELECT ${COLUMNS} FROM orders o
+    SELECT ${columns(actor)} FROM orders o
      WHERE o.id = ${id}::uuid AND ${staffOrderScope(actor)}`);
   const row = rows[0];
   if (!row) return null;
-  const [items, steps] = await Promise.all([
+  const canViewAll = canViewAllOrders(actor.permissions);
+  const [items, steps, events] = await Promise.all([
     prisma.orderItem.findMany({
       where: { orderId: row.id },
       orderBy: { productTitle: "asc" },
@@ -183,11 +216,31 @@ export async function getStaffOrder(
       where: { orderId: row.id },
       orderBy: { stepNumber: "asc" },
       select: { stepNumber: true, isCompleted: true, completedAt: true }
-    })
+    }),
+    // Payment events are for Owner and Admin only.
+    canViewAll
+      ? prisma.paymentEvent.findMany({
+          where: { orderId: row.id },
+          orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+          take: 50
+        })
+      : Promise.resolve([])
   ]);
   const canReadAddress = hasPermission(actor.permissions, "order.address.read");
   return {
     ...toRow(row),
+    payment_reference: canViewAll ? row.payment_reference : null,
+    payment_events: events.map((event) => ({
+      id: event.id,
+      provider: event.provider,
+      provider_event_id: event.providerEventId,
+      amount_pkr: event.amount?.toFixed(2) ?? null,
+      currency: event.currency,
+      status: event.status as "APPLIED" | "REJECTED",
+      reason: event.reason as StaffOrder["payment_events"][number]["reason"],
+      received_at: event.receivedAt.toISOString(),
+      reviewed_at: event.reviewedAt?.toISOString() ?? null
+    })),
     external_reference: row.external_reference,
     order_version: row.order_version,
     recipient_phone: canReadAddress ? row.recipient_phone : null,

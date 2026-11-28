@@ -2,6 +2,7 @@
 export interface DomainErrorExtras {
   current_total?: string;
   product_ids?: string[];
+  current_version?: number;
 }
 
 export class DomainError extends Error {

@@ -284,17 +284,70 @@ Notes:
 - A person using the queue and the manual order form by eye at 375, 768 and 1280 px. The automated checks cover 375 px overflow and keyboard use only.
 - Gate decisions: none recorded.
 
+
 ---
 
-## Local integration results (agent)
+# Slice 1F evidence
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+Date: 2026-11-28
+Environment: native run in the agent sandbox (Node 22.23, PostgreSQL 16.15 started locally, 2 CPU cores, Vite dev server, Chrome for Testing 153). No Docker in this environment.
+Method: the 8 SQL tests were run before the migration existed and failed (8 of 8); the 19 API tests written first were run before the implementation and 18 of 19 failed (1F-A18 passed because the routes it expects to be absent did not exist yet). Both sets passed after the implementation. 1F-A20, the simulator tests and the browser spec were written after the implementation they check, not before.
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npm run format:check` | Clean |
+| `npm test` | 148 tests in 14 files passed |
+| `npm run test:sql` | 47 tests in 6 files passed |
+| `npm run test:e2e` (sandbox config using system Chrome) | 23 passed, 1 skipped (the opt-in performance case) |
+
+| Case | What it checks | Result |
+|---|---|---|
+| 1F-S01 to S08 | Event uniqueness, status and reason rules, amount and currency form, one-time review and immutability, app role cannot change or delete events, payment columns all-or-none and set-once, app role limited to payment and lifecycle columns on orders, migration applied | PASS |
+| 1F-A01 / Sc3 | A valid signed event for the exact total marks the order paid once: `PAID`, version 2, verification time set, one audit event | PASS |
+| 1F-A02, A03 / Sc4 | Wrong, missing or malformed signature and a body changed after signing return 401 and store nothing | PASS |
+| 1F-A04, A05 / Sc5 | Wrong amount or currency is stored as rejected and pays nothing; the same event id applies once and replays its stored result | PASS |
+| 1F-A06 | Two simultaneous deliveries of one event apply it once | PASS |
+| 1F-A07, A08 | Unknown order stored without an order link; signed but malformed payload returns 400 and stores nothing | PASS |
+| 1F-A09 | Repeated bad signatures from one address are throttled (429) | PASS |
+| 1F-A10 / Sc54 | An event for a paid or cancelled order is a payment issue for Owner only until reviewed; staff never see it; review needs `system.manage` and CSRF, is audited without personal data, and cannot be repeated | PASS |
+| 1F-A11 | A rejected event on an unpaid order shows `PAYMENT_ISSUE`; a later valid payment settles it | PASS |
+| 1F-A12 to A14 | Manual confirmation: method and reference stored, audit has no reference, staff see method but not reference; idempotent replay; different payload under a used id conflicts; stale version and unpayable orders conflict | PASS |
+| 1F-A15, A16 | Only `payment.confirm` holders can confirm, with CSRF; card numbers, empty, oversized references and unknown methods are refused | PASS |
+| 1F-A17 | A webhook and a manual confirmation racing for one order: exactly one wins, version 2 | PASS |
+| 1F-A18 / Sc30 | With the adapter unset, the webhook and the demo pay routes answer 404 | PASS |
+| 1F-A19 | A customer pays their own order through the demo route; another customer gets 404; staff get 403; the checkout link appears and then goes away; a second pay is refused with 409 | PASS |
+| 1F-A20 | A real checkout order is invisible to staff until the webhook pays it, then appears as Verified by gateway | PASS |
+| 1F-U01, U02 | The simulator signs exactly like the adapter and builds each fixture | PASS |
+| 1F-E01 to E06 | Browser: sign in, order, Pay now, demo page, order shows paid; Owner and staff views; manual confirmation (a card number is refused, a receipt reference works, Enter submits); payment issue and its review; 375 px pages without sideways scrolling | PASS |
+
+Simulator run against the live API (five synthetic orders named `SIM ...`, total PKR 1500.50 each, `npm run payment:simulate`):
+
+| Fixture | Expected | Actual |
+|---|---|---|
+| valid | 200 APPLIED | 200 APPLIED, order `PAID`, version 2 |
+| tampered | 401 INVALID_SIGNATURE | 401 INVALID_SIGNATURE, order unchanged |
+| mismatch | 200 REJECTED AMOUNT_MISMATCH | 200 REJECTED AMOUNT_MISMATCH, order unchanged |
+| wrong-currency | 200 REJECTED CURRENCY_MISMATCH | 200 REJECTED CURRENCY_MISMATCH, order unchanged |
+| duplicate | 200 APPLIED twice | 200 APPLIED twice, order `PAID`, version 2 |
+| any, with `PAYMENT_ADAPTER` empty | Refuses to run | "Refusing to run: PAYMENT_ADAPTER is not mock." |
+
+Changes to earlier tests, with reasons:
+- None. The first full run after adding `payment_url` failed 1B-A19 (a `payment` field in the customer view), so the field was renamed `checkout_url` instead of changing that test.
+
+Run history, stated plainly: the first browser run of 1F-E06 failed at 375 px because the payment events table made the page 44 px wider than the screen. Wide tables now scroll inside their own box (`.table-scroll`), and the run passed.
+
+Notes:
+- The queue and detail now read the payment events with an extra per-row check for Owner and Admin. 1E-A21 (queue API timing) ran as part of `npm test` and stayed under its 1 s limit, but this run did not record new figures; the opt-in browser case 1E-E07 was not re-run in this slice.
+- The browser tests and the simulator run create synthetic orders (names starting `E2E` or `SIM`) in the local development database. Recreate the database volume to clear them.
+- `PAYMENT_WEBHOOK_SECRET` in `.env.example` is a local demo placeholder, not a secret.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild with the new payment settings (human task; no Docker in this environment).
+- A person paying on the demo page and confirming a payment by eye at 375, 768 and 1280 px. The automated checks cover 375 px overflow and keyboard submit only.
+- Any real payment provider. Only the mock adapter exists.
+- Gate decisions: none recorded.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+

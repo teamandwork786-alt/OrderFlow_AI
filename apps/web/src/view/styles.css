@@ -833,6 +833,12 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* Wide tables scroll inside their own box instead of widening the page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .detail-table {
   width: 100%;
   border-collapse: collapse;

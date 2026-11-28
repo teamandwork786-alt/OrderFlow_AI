@@ -115,14 +115,29 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
 ---
 
-## Local integration (agent)
+# Slice 1F workflow log
 
-Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+Date: 2026-11-28
+Branch: `slice/1F-payments` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
 
-| Slice | Delivered code applied | Integration fixes (commits) | Notes |
-|---|---|---|---|
-| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
-| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
-| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
+Implemented, tests first for the SQL and API cases: root dev scripts (first commit), `0006_payments`, the payment port and mock adapter, the `lifecycle` module (the only writer of lifecycle columns), the payments module, the signed webhook, manual confirmation, the review route, `PAYMENT_ISSUE` in the queue and detail, the demo pay page, the payment simulator, OpenAPI and shared schemas, the web payment section and the browser spec.
+
+Notable points:
+- A signed duplicate, a wrong amount, a wrong currency and an event for an unpayable order are all stored, so the Owner can see them; only a bad signature or a malformed body is not.
+- The order row is locked before it is checked, so a webhook and a manual confirmation racing for one order cannot both pay it (tested).
+- The customer field for the pay link is `checkout_url`, because the 1B rule keeps any `payment` field out of the customer view.
+- A drift-check command I ran for the Prisma schema failed on a missing shadow database and its error message printed the local sandbox database URL (a throwaway sandbox credential, not a real secret). I did not use that command again.
+- Eight items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Pay on the demo page and confirm a payment by eye on a desktop and a phone; run `npm run payment:simulate` with each fixture.
+- Decide the proposed changes dated 2026-11-28 (Slice 1F section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+

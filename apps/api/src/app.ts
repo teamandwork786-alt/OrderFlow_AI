@@ -21,11 +21,28 @@ import { createAdminRouter } from "./http/routes/admin.js";
 import { createAuthRouter } from "./http/routes/auth.js";
 import { createMyOrdersRouter } from "./http/routes/my-orders.js";
 import { createOrdersRouter } from "./http/routes/orders.js";
+import {
+  createPaymentsRouter,
+  createPaymentWebhookRouter
+} from "./http/routes/payments.js";
+import { createPaymentAdapter } from "./integrations/payment/index.js";
 import { createSettingsRouter } from "./http/routes/settings.js";
 import { createUploadsRouter } from "./http/routes/uploads.js";
 import { createStorefrontRouter } from "./http/routes/storefront.js";
 
-export function createApp(): Application {
+export interface AppOptions {
+  /** Test seam: overrides PAYMENT_ADAPTER (an explicit undefined means none). */
+  paymentAdapter?: "mock" | undefined;
+}
+
+export function createApp(options: AppOptions = {}): Application {
+  const paymentAdapter = createPaymentAdapter({
+    adapter:
+      "paymentAdapter" in options
+        ? options.paymentAdapter
+        : config.PAYMENT_ADAPTER,
+    secret: config.PAYMENT_WEBHOOK_SECRET
+  });
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
@@ -45,6 +62,10 @@ export function createApp(): Application {
     });
     next();
   });
+  // The signed webhook reads the raw body, so it is mounted before the JSON parser.
+  if (paymentAdapter) {
+    app.use("/api/v1", createPaymentWebhookRouter(paymentAdapter));
+  }
   app.use(express.json({ limit: "100kb" }));
 
   const healthLimiter = rateLimit({
@@ -76,6 +97,7 @@ export function createApp(): Application {
   app.use("/api/v1", createAuthRouter({ config }));
   app.use("/api/v1", createStorefrontRouter());
   app.use("/api/v1", createOrdersRouter());
+  app.use("/api/v1", createPaymentsRouter(paymentAdapter));
   app.use("/api/v1", createAdminRouter());
   app.use("/api/v1", createSettingsRouter());
   app.use(createUploadsRouter());
