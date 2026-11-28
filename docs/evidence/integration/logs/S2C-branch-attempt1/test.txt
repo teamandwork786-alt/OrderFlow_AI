@@ -1,0 +1,120 @@
+     55|     )
+     56|   ).rows[0];
+     57|   if (!row) throw new Error("no user");
+       |                   ^
+     58|   return row.id;
+     59| }
+ ❯ fixtureOrder apps/api/tests/offline.integration.test.ts:77:15
+ ❯ apps/api/tests/offline.integration.test.ts:192:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A02 each item has its own transaction: a rejected item does not block the items after it
+Error: no user
+ ❯ anyUser apps/api/tests/offline.integration.test.ts:57:19
+     55|     )
+     56|   ).rows[0];
+     57|   if (!row) throw new Error("no user");
+       |                   ^
+     58|   return row.id;
+     59| }
+ ❯ fixtureOrder apps/api/tests/offline.integration.test.ts:77:15
+ ❯ apps/api/tests/offline.integration.test.ts:223:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A03 a queued item from before a checklist reset is REJECTED: CHECKLIST_RESET and nothing changes
+Error: no user
+ ❯ anyUser apps/api/tests/offline.integration.test.ts:57:19
+     55|     )
+     56|   ).rows[0];
+     57|   if (!row) throw new Error("no user");
+       |                   ^
+     58|   return row.id;
+     59| }
+ ❯ fixtureOrder apps/api/tests/offline.integration.test.ts:77:15
+ ❯ apps/api/tests/offline.integration.test.ts:240:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A04 step permissions still apply at sync, including Admin after staff mode is switched off (scenarios 20, 34)
+Error: no user
+ ❯ anyUser apps/api/tests/offline.integration.test.ts:57:19
+     55|     )
+     56|   ).rows[0];
+     57|   if (!row) throw new Error("no user");
+       |                   ^
+     58|   return row.id;
+     59| }
+ ❯ fixtureOrder apps/api/tests/offline.integration.test.ts:77:15
+ ❯ apps/api/tests/offline.integration.test.ts:259:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  apps/api/tests/offline.integration.test.ts > Slice 2C offline sync > 2C-A05 staff, including a staff user with cap_dispatch, cannot dispatch from the queue even with the override on; a forged item is rejected (scenario 43)
+AssertionError: expected 200 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 200
+
+ ❯ apps/api/tests/offline.integration.test.ts:320:65
+    318|     const bare = await createSessionForRole("cap_dispatch");
+    319|     const order = await fixtureOrder({ done: 5 });
+    320|     expect((await sync(bare, [dispatchItem(order.id)])).status).toBe(4…
+       |                                                                 ^
+    321|   });
+    322|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  apps/api/tests/permissions.test.ts > Slice 1A permission contract > 1A-12 enforces the PRD permission matrix including default Admin checklist denial
+AssertionError: expected 200 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 200
+
+ ❯ apps/api/tests/permissions.test.ts:96:33
+     94|         if (!permission) throw new Error("Permission matrix index is i…
+     95|         const allowed = expectedPermissions.includes(permission);
+     96|         expect(response.status).toBe(allowed ? 200 : 403);
+       |                                 ^
+     97|         if (!allowed) {
+     98|           expect(response.body.error.code).toBe("FORBIDDEN");
+ ❯ apps/api/tests/permissions.test.ts:92:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A12 customers, anonymous callers and capability-only roles cannot read the queue
+AssertionError: expected 200 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 200
+
+ ❯ apps/api/tests/staff-orders.integration.test.ts:446:31
+    444|         .get("/api/v1/orders")
+    445|         .set("Cookie", session.cookie);
+    446|       expect(response.status).toBe(403);
+       |                               ^
+    447|       const id = randomUUID();
+    448|       const detail = await request(app)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  4 failed | 14 passed (18)
+      Tests  9 failed | 200 passed (209)
+   Start at  02:33:54
+   Duration  43.08s (tests 88%, import 9%, transform 2%, setup 1%)
+
+    Isolate  18 workers spawned · ~218ms startup each (spawn + environment, per file)
+             at least ~3.70s faster with isolate: false — reuses workers across files instead of one per file
+

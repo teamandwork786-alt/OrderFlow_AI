@@ -131,6 +131,20 @@ const eventDetails = {
       order_number: z.string().regex(/^OF-[0-9]{6,}$/)
     })
     .strict(),
+  // Item type, order and code only. No tracking number, address or phone.
+  OFFLINE_ACTION_REJECTED: z
+    .object({
+      item_type: z.enum(["CHECKLIST_COMPLETE", "CHECKLIST_UNDO", "DISPATCH"]),
+      order_id: z.string().uuid(),
+      code: z.string().regex(/^[A-Z_]{3,60}$/)
+    })
+    .strict(),
+  OFFLINE_CONFLICT_REVIEWED: z
+    .object({
+      rejected_event_id: z.string().uuid(),
+      order_id: z.string().uuid()
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

@@ -1,7 +1,9 @@
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { StaffOrder } from "@orderflow/shared";
+import { connectivity } from "../model/connectivity.js";
 import { deliverOrder, dispatchOrder } from "../model/dispatch-api.js";
+import { offlineController } from "./offline.js";
 
 /** Codes that mean the order moved on: reload it and use a fresh request id. */
 const STALE_CODES = new Set([
@@ -33,13 +35,26 @@ export function useDispatch(order: StaffOrder) {
   const refresh = useRefreshOrder(order.id);
   const requestId = useRef(crypto.randomUUID());
   return useMutation({
-    mutationFn: (input: { tracking: string; courier: string }) =>
-      dispatchOrder(order.id, {
+    mutationFn: (input: { tracking: string; courier: string }) => {
+      // Offline (Owner override only, decided by the screen) the dispatch is
+      // queued; the server re-checks the role and the override at sync time.
+      if (!connectivity.isOnline()) {
+        return offlineController.queueDispatch(
+          order,
+          {
+            tracking_number: input.tracking,
+            ...(input.courier ? { courier_name: input.courier } : {})
+          },
+          requestId.current
+        );
+      }
+      return dispatchOrder(order.id, {
         request_id: requestId.current,
         expected_version: order.order_version,
         tracking_number: input.tracking,
         ...(input.courier ? { courier_name: input.courier } : {})
-      }),
+      });
+    },
     onSuccess: async (updated) => {
       requestId.current = crypto.randomUUID();
       client.setQueryData(["staff-order", order.id], updated);

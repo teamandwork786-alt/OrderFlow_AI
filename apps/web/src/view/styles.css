@@ -1013,3 +1013,70 @@ h1 {
 .confirm-dialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
 }
+
+/* Slice 2C: offline mode */
+.offline-status {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.offline-status:empty {
+  display: none;
+}
+
+.offline-banner,
+.offline-pending,
+.offline-report {
+  margin: 0.5rem 0 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #b54708;
+  border-radius: 8px;
+  background: #fffaeb;
+  color: #7a2e0e;
+  font-size: 0.95rem;
+}
+
+.offline-banner-override {
+  border-color: var(--accent-strong);
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+}
+
+.offline-pending {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.offline-report {
+  border-color: #b42318;
+  background: #fef3f2;
+  color: #7a271a;
+}
+
+.offline-report ul {
+  margin: 0.4rem 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.offline-alert {
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #b42318;
+  border-radius: 8px;
+  background: #fef3f2;
+  font-weight: 600;
+}
+
+.offline-note {
+  margin: 0.4rem 0 0;
+}
+
+@media (max-width: 520px) {
+  .offline-status {
+    padding: 0 0.5rem;
+  }
+}

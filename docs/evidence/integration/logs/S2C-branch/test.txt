@@ -1,0 +1,60 @@
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W03 offline cache > is dropped after 12 hours and when a different user signs in 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W03 offline cache > clear() removes the orders and the remembered user (sign-out) 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W04 connectivity monitor > uses the PRD numbers 0ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W04 connectivity monitor > goes offline only after two consecutive failed pings, and one success resets the count 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W04 connectivity monitor > treats a thrown ping (timeout, no route) as a failure 0ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W04 connectivity monitor > goes offline at once when the browser reports offline, with no ping 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W04 connectivity monitor > notifies subscribers on a change only, and start() pings on the timer 54ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > sends in queue order without the client-only fields and removes every answered item 8ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > reports a reset checklist so the cached order is reloaded 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > keeps the whole queue when the network or the server fails, so a retry resends it 7ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > reports and discards items the server refuses outright (403, 400) 2ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > never sends another user's queued items under this session 1ms
+ ✓ apps/web/tests/unit/offline.test.ts > 2C-W05 sync > returns nothing for an empty queue and uses the exact PRD wording 1ms
+ ✓ apps/api/tests/audit.test.ts > Slice 1A audit contract > 1A-06 writes the audit event in the caller's transaction 266ms
+ ✓ apps/api/tests/audit.test.ts > Slice 1A audit contract > 1A-08 rejects audit details outside the per-event allowlist 9ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > uses the public issuer for browser authorization URLs 35ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards customer sign-in mode to the issuer 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards customer sign-up mode to the issuer 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards google as the OIDC login_hint 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > forwards apple as the OIDC login_hint 1ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with expired 23ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with wrong audience 4ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with wrong issuer 5ms
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with bad signature 5ms
+ ✓ apps/api/tests/phone-search-guard.test.ts > 1E-U01 phone search guard > passes requests without a phone value straight through 17ms
+ ✓ apps/api/tests/phone-search-guard.test.ts > 1E-U01 phone search guard > refuses a phone search without order.address.read (scenario 45) 39ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > portal parsing > only treats the exact value 'staff' as the staff portal 3ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > initializes every seeded account with the configured demo password 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts only customers, including newly created ones, in the customer portal 2ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts staff and seeded customers, but not new customers, in the staff portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > rejects staff subjects for the customer portal 2ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > finds seeded accounts by email without case sensitivity 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed google customer identity for automatic OIDC login 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed apple customer identity for automatic OIDC login 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > requires a password with at least six characters 4ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > rejects duplicate names and emails without case sensitivity 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > stores a newly chosen password and matches only that account password 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > customer page is branded and never contains staff accounts or wording 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only email and password fields in customer sign-in mode 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only the account-creation form in customer sign-up mode 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows email sign-in and sign-up forms when mode is omitted 3ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > staff page uses email and password without customer sign-up 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > escapes untrusted error content 0ms
+ ✓ apps/api/tests/payment-simulator.test.ts > Slice 1F payment simulator fixtures > 1F-U01 the simulator signs exactly like the mock adapter 4ms
+ ✓ apps/api/tests/payment-simulator.test.ts > Slice 1F payment simulator fixtures > 1F-U02 each fixture builds the requests it promises 7ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > parses decimal strings into minor units 3ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > rejects text that is not a plain non-negative amount 2ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > adds and multiplies exactly where floats would drift 0ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats back to the two-place decimal string the API uses 1ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats a display amount with grouping 1ms
+ ✓ apps/api/tests/session.test.ts > Slice 1A session expiry > 1A-09 expires a valid session after twelve hours 7ms
+
+ Test Files  18 passed (18)
+      Tests  209 passed (209)
+   Start at  02:41:33
+   Duration  37.85s (tests 90%, import 9%, setup 1%, transform 1%)
+
+    Isolate  18 workers spawned · ~189ms startup each (spawn + environment, per file)
+             at least ~3.21s faster with isolate: false — reuses workers across files instead of one per file
+

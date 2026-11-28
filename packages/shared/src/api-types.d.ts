@@ -605,6 +605,86 @@ export interface paths {
     patch: operations["updateAdminStaffMode"];
     trace?: never;
   };
+  "/api/v1/settings/offline-dispatch-override": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn the offline dispatch override on or off (Slice 2C)
+     * @description Owner only (`settings.owner`), online, with `X-CSRF-Token`. A `request_id` and a reason of 1 to 200 characters are required. A repeat with the same request id changes and audits nothing more. A change writes a `SETTING_CHANGED` audit event with the old value, new value and reason. Even when on, only Owner and Admin may queue an offline dispatch.
+     */
+    patch: operations["updateOfflineDispatchOverride"];
+    trace?: never;
+  };
+  "/api/v1/offline-sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay the offline queue (Slice 2C)
+     * @description Requires `orders.read` and `X-CSRF-Token`. Between 1 and 100 items are processed one at a time, in order, each in its own transaction, by the same services as the online endpoints. A rejected item does not stop the next one. The stale `expected_version` is ignored; the server validates by state and requires `checklist_epoch` to match (`CHECKLIST_RESET` otherwise). A `DISPATCH` item is applied only when the caller is Owner or Admin now and the override is on now (`OFFLINE_DISPATCH_NOT_AUTHORIZED` otherwise); the dispatch row is flagged offline, `dispatched_at` is the server time and the device time is kept as `client_occurred_at`. Each result is `APPLIED`, `ALREADY_APPLIED` (the request id was applied before) or `REJECTED` with a code. Every rejection writes `OFFLINE_ACTION_REJECTED`.
+     */
+    post: operations["syncOfflineQueue"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/offline-conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Offline sync issues (Slice 2C)
+     * @description Requires `system.manage` (Owner and Admin). Rejected queued actions, newest first. `status` defaults to `open` (not yet reviewed). No personal data is returned.
+     */
+    get: operations["listOfflineConflicts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/offline-conflicts/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark an offline sync issue as reviewed (Slice 2C)
+     * @description Requires `system.manage` and `X-CSRF-Token`. Writes an `OFFLINE_CONFLICT_REVIEWED` audit event. 404 for an unknown id or an event that is not a rejected offline item; 409 `ALREADY_REVIEWED`.
+     */
+    post: operations["reviewOfflineConflict"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -946,6 +1026,65 @@ export interface components {
       delivery_charge_pkr: components["schemas"]["Money"];
       sla_unstarted_hours: number;
       admin_can_perform_staff_tasks: boolean;
+      allow_offline_dispatch_override: boolean;
+    };
+    OfflineDispatchOverrideRequest: {
+      /** Format: uuid */
+      request_id: string;
+      enabled: boolean;
+      reason: string;
+    };
+    /** @enum {unknown} */
+    OfflineItemType: "CHECKLIST_COMPLETE" | "CHECKLIST_UNDO" | "DISPATCH";
+    OfflineQueueItem: {
+      /** Format: uuid */
+      request_id: string;
+      type: components["schemas"]["OfflineItemType"];
+      /** Format: uuid */
+      order_id: string;
+      checklist_epoch: number;
+      /** Format: date-time */
+      client_occurred_at: string;
+      /** @description `{ step: 1..5 }` for the checklist types; `{ tracking_number, courier_name? }` for `DISPATCH`. */
+      payload: Record<string, never>;
+    };
+    OfflineSyncRequest: {
+      items: components["schemas"]["OfflineQueueItem"][];
+    };
+    OfflineSyncResult: {
+      /** Format: uuid */
+      request_id: string;
+      /** Format: uuid */
+      order_id: string;
+      type: components["schemas"]["OfflineItemType"];
+      /** @enum {unknown} */
+      status: "APPLIED" | "ALREADY_APPLIED" | "REJECTED";
+      code: string | null;
+      message: string | null;
+    };
+    OfflineSyncResponse: {
+      results: components["schemas"]["OfflineSyncResult"][];
+    };
+    OfflineConflict: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      created_at: string;
+      item_type: components["schemas"]["OfflineItemType"];
+      code: string;
+      /** Format: uuid */
+      order_id: string;
+      order_number: string | null;
+      actor_name: string | null;
+      /** Format: date-time */
+      reviewed_at: string | null;
+      reviewed_by_name: string | null;
+    };
+    OfflineConflictList: {
+      items: components["schemas"]["OfflineConflict"][];
+      page: number;
+      page_size: number;
+      total: number;
     };
     AdminStaffModeRequest: {
       enabled: boolean;
@@ -1169,6 +1308,8 @@ export interface operations {
             allowed_checklist_steps: number[];
             flags: {
               admin_can_perform_staff_tasks: boolean;
+              /** @description True only for Owner and Admin while the Owner override is on. A cached true grants nothing: the server decides at sync time. */
+              allow_offline_dispatch_override: boolean;
             };
             /** @enum {unknown} */
             landing_path: "/shop" | "/orders";
@@ -1978,6 +2119,119 @@ export interface operations {
       400: components["responses"]["ApiError"];
       401: components["responses"]["ApiError"];
       403: components["responses"]["ApiError"];
+    };
+  };
+  updateOfflineDispatchOverride: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfflineDispatchOverrideRequest"];
+      };
+    };
+    responses: {
+      /** @description Values after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OperationsSettings"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  syncOfflineQueue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfflineSyncRequest"];
+      };
+    };
+    responses: {
+      /** @description One result per item, in the same order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfflineSyncResponse"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  listOfflineConflicts: {
+    parameters: {
+      query?: {
+        status?: "open" | "reviewed" | "all";
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of rejected offline items */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OfflineConflictList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  reviewOfflineConflict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            reviewed_at: string;
+          };
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
     };
   };
 }

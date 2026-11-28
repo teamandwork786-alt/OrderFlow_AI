@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   keepPreviousData,
   useMutation,
@@ -8,6 +9,9 @@ import {
   createProduct,
   fetchAdminProducts,
   fetchEmailOutbox,
+  fetchOfflineConflicts,
+  reviewOfflineConflict,
+  updateOfflineDispatchOverride,
   fetchSettings,
   updateProduct,
   updateAdminStaffMode,
@@ -108,6 +112,55 @@ export function useUpdateAdminStaffMode() {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["settings"] }),
         client.invalidateQueries({ queryKey: ["current-user"] })
+      ]);
+    }
+  });
+}
+
+/**
+ * The Owner's offline dispatch override. The request id is kept until the
+ * change succeeds, so a double click or a retry changes and audits it once.
+ */
+export function useUpdateOfflineOverride() {
+  const client = useQueryClient();
+  const requestId = useRef(crypto.randomUUID());
+  return useMutation({
+    mutationFn: (change: { enabled: boolean; reason: string }) =>
+      updateOfflineDispatchOverride({
+        request_id: requestId.current,
+        ...change
+      }),
+    onSuccess: async () => {
+      requestId.current = crypto.randomUUID();
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["settings"] }),
+        client.invalidateQueries({ queryKey: ["current-user"] })
+      ]);
+    }
+  });
+}
+
+export function useOfflineConflicts(
+  status: "open" | "reviewed" | "all",
+  page: number
+) {
+  return useQuery({
+    queryKey: ["offline-conflicts", status, page],
+    queryFn: () => fetchOfflineConflicts(status, page),
+    placeholderData: keepPreviousData,
+    retry: false
+  });
+}
+
+export function useReviewConflict() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => reviewOfflineConflict(id),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["offline-conflicts"] }),
+        client.invalidateQueries({ queryKey: ["attention"] }),
+        client.invalidateQueries({ queryKey: ["staff-orders"] })
       ]);
     }
   });

@@ -1,0 +1,11 @@
+label=S2C-branch head=395d61d branch=slice/2C-offline start=2026-11-29T02:40:43+05:00
+lint exit=0 start=2026-11-29T02:40:43+05:00 end=2026-11-29T02:40:47+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:40:47+05:00 end=2026-11-29T02:41:05+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:41:05+05:00 end=2026-11-29T02:41:10+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:41:10+05:00 end=2026-11-29T02:41:29+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T02:41:29+05:00 end=2026-11-29T02:42:12+05:00 Test Files  18 passed (18) | Tests  209 passed (209) | dropped orderflow_t_20261129024129_2612832 
+test:sql exit=0 start=2026-11-29T02:42:12+05:00 end=2026-11-29T02:42:36+05:00 Test Files  9 passed (9) | Tests  65 passed (65) | dropped orderflow_t_20261129024212_2614680 
+e2e-migrate-seed exit=0 orderflow_e2e: 9 applied, last 0009_offline; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[offline] exit=0 start=2026-11-29T02:42:42+05:00 end=2026-11-29T02:43:39+05:00 1 passed (56.4s)  traces=1
+end=2026-11-29T02:43:42+05:00 tree=0 changed paths

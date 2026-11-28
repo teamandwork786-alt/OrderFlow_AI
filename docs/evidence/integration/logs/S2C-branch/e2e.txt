@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test offline --output /home/pasha/orderflow-integration-work/e2e-artifacts/S2C-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/offline.spec.ts:194:1 › 2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and review (51.7s)
+
+  1 passed (56.4s)

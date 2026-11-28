@@ -1,3 +1,4 @@
+import { OfflineNote, useIsOnline } from "./offline-note.js";
 import { useState, type FormEvent } from "react";
 import type { StaffOrder } from "@orderflow/shared";
 import { useAddNote } from "../controller/checklist.js";
@@ -13,6 +14,7 @@ export function NotesSection({
   order: StaffOrder;
   canRecord: boolean;
 }) {
+  const online = useIsOnline();
   const add = useAddNote(order.id);
   const [body, setBody] = useState("");
   const trimmed = body.trim();
@@ -59,10 +61,11 @@ export function NotesSection({
           <button
             className="button button-outline"
             type="submit"
-            disabled={add.isPending || trimmed === ""}
+            disabled={!online || add.isPending || trimmed === ""}
           >
             {add.isPending ? "Adding…" : "Add note"}
           </button>
+          <OfflineNote what="Adding a note" />
         </form>
       )}
     </section>

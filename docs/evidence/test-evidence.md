@@ -449,6 +449,48 @@ Notes:
 - A person dispatching and delivering an order by eye on a desktop and a phone.
 - Gate decisions: none recorded.
 
+
+---
+
+# Slice 2C: Offline mode
+
+Branch `slice/2C-offline` (local sandbox; not pushed). Migration `0009_offline`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 209 passed in 18 files (173 before this slice plus 16 API and 20 web unit) |
+| `npm run test:sql` | 65 passed in 9 files (61 before plus 4 new) |
+| Playwright (whole suite) | 26 passed, 1 skipped (the opt-in 1E-E07 performance case) |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 2C-S01 to S04 | `is_offline` and device time rules, override seeded off, reviews insert-only and immutable even for the owner role, migration recorded | PASS |
+| 2C-A01 to A16 | Offline sync: replay order, idempotency, per-item transactions, reset epoch, permissions at sync, dispatch only for Owner or Admin with the override on, audit without personal data, guards, Owner-only override with reason, conflict group, review once | PASS |
+| Web unit tests (20) | Queue, cache, connectivity and sync client rules | PASS |
+| 2C-E01 to E10 | Browser with the network cut (see `docs/slices/SLICE_2C_CONTEXT.md`) | PASS |
+
+Changes to earlier tests, with reasons:
+- No assertion of an earlier test was weakened. The admin pages gained tabs (Products, Settings, Offline sync issues, Email outbox) and the app gained an offline banner; the earlier browser specs still passed unchanged.
+
+Run history, stated plainly:
+- SQL and API: a review route returned 500 because `SELECT ... FOR SHARE` on `audit_events` needs UPDATE privilege; the lock was removed (the primary key on `offline_conflict_reviews` already prevents a double review). A SQL test that inserted a rejection event with empty details polluted the conflict list; it now uses a different event type, and the list also requires an `order_id` in the details. A count of `SETTING_CHANGED` events is compared relatively because the test database persists.
+- Browser, offline spec: the first run timed out because a helper clicked a button that did not exist when the override was already off (the helper now checks the current state). The second run found that only the oldest 50 pending orders were cached on a database with many orders; the cache now loads the most recent orders. The third and fourth runs hit the order creation limit (10 an hour per user) because of my repeated runs; the spec now splits its four orders between the Owner and an Admin, and restarting the API resets the in-memory limiter. Further spec fixes: the E02 expectation was wrong (every staff profile that reads orders also has `order.address.read`, so the address is kept; the unit tests cover the no-permission case), the cache must be freshly synchronised before the device goes offline (stale cache in E06), and the override must be off for the Owner to see the alert in the responsive step. The last offline run and the full suite then passed. An earlier full-suite run showed three failures in 1E, 1F and the offline setup, all caused by the order creation limit; after restarting the API the whole suite passed.
+- Packages: `vite-plugin-pwa` and `idb-keyval` are used. `@tanstack/react-query-persist-client` and `@tanstack/query-async-storage-persister` were installed and then removed because the offline cache has its own IndexedDB store (see `docs/proposed-changes.md`).
+
+Notes:
+- The browser tests create synthetic orders (customer names starting `E2E`) in the local development database. Recreate the database volume to clear them.
+- The responsive check (375 and 768 px) covers the offline banner, the alert and the Offline sync issues page. The 1280 px layout is the default of the other browser tests.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0009_offline` migration inside the containers (human task; no Docker here). The migration was applied natively with `npm run db:migrate`.
+- A real phone or tablet in airplane mode. The browser tests cut the network with the browser's offline switch in desktop Chrome, which is not the same as a device losing its radio.
+- Service worker behaviour on a production build served over HTTPS (the browser tests ran against the dev server).
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -469,3 +511,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
 | S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
 | S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
+| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |

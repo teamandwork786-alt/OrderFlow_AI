@@ -10,6 +10,7 @@ import {
   storeResult
 } from "../idempotency/index.js";
 import { markDispatched } from "../lifecycle/index.js";
+import { getOfflineDispatchOverride } from "../settings/index.js";
 import {
   getStaffOrder,
   staffOrderScope,
@@ -21,6 +22,20 @@ interface LockedOrder {
   order_number: string;
   lifecycle_status: string;
   order_version: number;
+  checklist_epoch: number;
+}
+
+/**
+ * A dispatch replayed from the offline queue (PRD FR-07). The stale
+ * `expected_version` is ignored and the order is validated by state and by the
+ * checklist epoch the device saw. The row is flagged `is_offline`; the device
+ * time is kept only as `client_occurred_at`.
+ */
+export interface OfflineDispatchOptions {
+  /** The caller's roles now; only Owner and Admin may queue a dispatch. */
+  roles: readonly string[];
+  checklistEpoch: number;
+  clientOccurredAt: Date;
 }
 
 const UUID_PATTERN =
@@ -34,14 +49,18 @@ const UUID_PATTERN =
  * lock is held across I/O. There is no undo.
  *
  * The caller holds `dispatch.create`. An order outside the caller's scope is
- * a 404 like an unknown id. Slice 4A adds the open address request check and
- * Slice 2C the offline variant.
+ * a 404 like an unknown id. Slice 4A adds the open address request check.
+ *
+ * With `offline` set (the sync endpoint only) the caller must be Owner or
+ * Admin now and the Owner override must be on now, both read inside the
+ * transaction; otherwise OFFLINE_DISPATCH_NOT_AUTHORIZED.
  */
 export async function dispatchOrder(
   actor: StaffActor,
   orderId: string,
   body: DispatchBody,
-  correlationId: string
+  correlationId: string,
+  offline?: OfflineDispatchOptions
 ) {
   if (!UUID_PATTERN.test(orderId)) {
     throw new DomainError("NOT_FOUND", "Order was not found.", 404);
@@ -56,7 +75,8 @@ export async function dispatchOrder(
   }
   const payloadHash = hashPayload({
     order_id: orderId,
-    expected_version: body.expected_version,
+    expected_version: offline ? null : body.expected_version,
+    checklist_epoch: offline ? offline.checklistEpoch : null,
     tracking_number: tracking,
     courier_name: body.courier_name ?? null
   });
@@ -78,14 +98,34 @@ export async function dispatchOrder(
       return;
     }
 
+    if (offline) {
+      const mayQueue =
+        offline.roles.includes("owner") || offline.roles.includes("admin");
+      if (!mayQueue || !(await getOfflineDispatchOverride(transaction))) {
+        throw new DomainError(
+          "OFFLINE_DISPATCH_NOT_AUTHORIZED",
+          "An offline dispatch needs the Owner override and an Owner or Admin account.",
+          403
+        );
+      }
+    }
+
     const locked = await transaction.$queryRaw<LockedOrder[]>(Prisma.sql`
-      SELECT o.id, o.order_number, o.lifecycle_status, o.order_version
+      SELECT o.id, o.order_number, o.lifecycle_status, o.order_version,
+             o.checklist_epoch
         FROM orders o
        WHERE o.id = ${orderId}::uuid AND ${staffOrderScope(actor)}
        FOR UPDATE OF o`);
     const order = locked[0];
     if (!order) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
-    if (order.order_version !== body.expected_version) {
+    if (offline && order.checklist_epoch !== offline.checklistEpoch) {
+      throw new DomainError(
+        "CHECKLIST_RESET",
+        "The checklist was reset. Reload the order and start again.",
+        409
+      );
+    }
+    if (!offline && order.order_version !== body.expected_version) {
       throw new DomainError(
         "ORDER_VERSION_CONFLICT",
         "The order changed. Reload it and try again.",
@@ -126,7 +166,10 @@ export async function dispatchOrder(
         orderId: order.id,
         trackingNumber: tracking,
         courierName: body.courier_name ?? null,
-        dispatchedBy: actor.id
+        dispatchedBy: actor.id,
+        ...(offline
+          ? { isOffline: true, clientOccurredAt: offline.clientOccurredAt }
+          : {})
       }
     });
     await markDispatched(transaction, order.id, tracking);

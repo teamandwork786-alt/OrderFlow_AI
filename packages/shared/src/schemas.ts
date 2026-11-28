@@ -23,7 +23,11 @@ export const CurrentUserSchema = z.object({
   roles: z.array(z.string()),
   permissions: z.array(PermissionKeySchema),
   allowed_checklist_steps: z.array(z.int().min(1).max(5)),
-  flags: z.object({ admin_can_perform_staff_tasks: z.boolean() }),
+  flags: z.object({
+    admin_can_perform_staff_tasks: z.boolean(),
+    /** True only for Owner and Admin; a stale true grants nothing by itself. */
+    allow_offline_dispatch_override: z.boolean()
+  }),
   landing_path: z.enum(["/shop", "/orders"])
 });
 
@@ -277,12 +281,22 @@ export const UpdateProductImageBodySchema = z
 export const OperationsSettingsSchema = z.object({
   delivery_charge_pkr: MoneySchema,
   sla_unstarted_hours: z.int(),
-  admin_can_perform_staff_tasks: z.boolean()
+  admin_can_perform_staff_tasks: z.boolean(),
+  allow_offline_dispatch_override: z.boolean()
 });
 
 /** Owner only (`settings.owner`). A reason is required and audited. */
 export const AdminStaffModeBodySchema = z
   .object({
+    enabled: z.boolean(),
+    reason: z.string().trim().min(1).max(200)
+  })
+  .strict();
+
+/** Owner only (`settings.owner`), online. A reason is required and audited. */
+export const OfflineDispatchOverrideBodySchema = z
+  .object({
+    request_id: z.uuid(),
     enabled: z.boolean(),
     reason: z.string().trim().min(1).max(200)
   })
@@ -566,3 +580,101 @@ export type EmailOutboxItem = z.infer<typeof EmailOutboxItemSchema>;
 export type CreateOrderBody = z.infer<typeof CreateOrderBodySchema>;
 export type CustomerOrder = z.infer<typeof CustomerOrderSchema>;
 export type StorefrontProduct = z.infer<typeof StorefrontProductSchema>;
+
+/**
+ * Offline sync (Slice 2C, FR-07). The queue holds checklist actions and, only
+ * under the Owner override, a dispatch. Every item names the order, the
+ * checklist epoch the device saw, and the device time it happened.
+ */
+const OfflineItemBase = {
+  request_id: z.uuid(),
+  order_id: z.uuid(),
+  checklist_epoch: z.int().min(0),
+  client_occurred_at: z.iso.datetime({ offset: true })
+};
+
+export const OfflineQueueItemSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      ...OfflineItemBase,
+      type: z.literal("CHECKLIST_COMPLETE"),
+      payload: z.object({ step: z.int().min(1).max(5) }).strict()
+    })
+    .strict(),
+  z
+    .object({
+      ...OfflineItemBase,
+      type: z.literal("CHECKLIST_UNDO"),
+      payload: z.object({ step: z.int().min(1).max(5) }).strict()
+    })
+    .strict(),
+  z
+    .object({
+      ...OfflineItemBase,
+      type: z.literal("DISPATCH"),
+      payload: z
+        .object({
+          tracking_number: z.string().max(100),
+          courier_name: z.string().trim().min(1).max(50).optional()
+        })
+        .strict()
+    })
+    .strict()
+]);
+
+export const OfflineSyncBodySchema = z
+  .object({ items: z.array(OfflineQueueItemSchema).min(1).max(100) })
+  .strict();
+
+export const OfflineItemTypeSchema = z.enum([
+  "CHECKLIST_COMPLETE",
+  "CHECKLIST_UNDO",
+  "DISPATCH"
+]);
+
+export const OfflineSyncResultSchema = z.object({
+  request_id: z.uuid(),
+  order_id: z.uuid(),
+  type: OfflineItemTypeSchema,
+  status: z.enum(["APPLIED", "ALREADY_APPLIED", "REJECTED"]),
+  code: z.string().nullable(),
+  message: z.string().nullable()
+});
+
+export const OfflineSyncResponseSchema = z.object({
+  results: z.array(OfflineSyncResultSchema)
+});
+
+export const OfflineConflictSchema = z.object({
+  id: z.uuid(),
+  created_at: z.iso.datetime(),
+  item_type: OfflineItemTypeSchema,
+  code: z.string(),
+  order_id: z.uuid(),
+  order_number: z.string().nullable(),
+  actor_name: z.string().nullable(),
+  reviewed_at: z.iso.datetime().nullable(),
+  reviewed_by_name: z.string().nullable()
+});
+
+export const OfflineConflictListSchema = z.object({
+  items: z.array(OfflineConflictSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export const OfflineConflictQuerySchema = z.object({
+  status: z.enum(["open", "reviewed", "all"]).default("open"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export type OfflineQueueItem = z.infer<typeof OfflineQueueItemSchema>;
+export type OfflineSyncBody = z.infer<typeof OfflineSyncBodySchema>;
+export type OfflineSyncResult = z.infer<typeof OfflineSyncResultSchema>;
+export type OfflineConflict = z.infer<typeof OfflineConflictSchema>;
+export type OfflineConflictList = z.infer<typeof OfflineConflictListSchema>;
+export type OfflineDispatchOverrideBody = z.infer<
+  typeof OfflineDispatchOverrideBodySchema
+>;

@@ -4,11 +4,15 @@ import type { EmailOutboxItem } from "@orderflow/shared";
 import { useEmailOutbox } from "../controller/admin.js";
 import { usePageTitle } from "../controller/page.js";
 import type { CurrentUser } from "../model/api-client.js";
+import { OfflineConflictsSection } from "./admin-offline-conflicts.js";
 import { ProductsSection } from "./admin-products.js";
 import { SettingsSection } from "./admin-settings.js";
 import { PageFrame } from "./page-frame.js";
 
 const SECTIONS = [
+  { label: "Products", to: "/admin/products" },
+  { label: "Settings", to: "/admin/settings" },
+  { label: "Offline sync issues", to: "/admin/offline-conflicts" },
   { label: "Email outbox", to: "/admin/email-outbox" }
 ] as const;
 
@@ -39,6 +43,10 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
           <Route index element={<Navigate to="products" replace />} />
           <Route path="products" element={<ProductsSection />} />
           <Route path="settings" element={<SettingsSection />} />
+          <Route
+            path="offline-conflicts"
+            element={<OfflineConflictsSection />}
+          />
           <Route path="email-outbox" element={<EmailOutboxSection />} />
           <Route path="*" element={<Navigate to="products" replace />} />
         </Routes>

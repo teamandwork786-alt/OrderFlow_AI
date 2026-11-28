@@ -167,10 +167,20 @@ paths:
                       maximum: 5
                   flags:
                     type: object
-                    required: [admin_can_perform_staff_tasks]
+                    required:
+                      [
+                        admin_can_perform_staff_tasks,
+                        allow_offline_dispatch_override
+                      ]
                     properties:
                       admin_can_perform_staff_tasks:
                         type: boolean
+                      allow_offline_dispatch_override:
+                        type: boolean
+                        description: >-
+                          True only for Owner and Admin while the Owner
+                          override is on. A cached true grants nothing: the
+                          server decides at sync time.
                   landing_path:
                     enum: [/shop, /orders]
         "401":
@@ -1212,6 +1222,155 @@ paths:
           $ref: "#/components/responses/ApiError"
         "403":
           $ref: "#/components/responses/ApiError"
+  /api/v1/settings/offline-dispatch-override:
+    patch:
+      operationId: updateOfflineDispatchOverride
+      summary: Turn the offline dispatch override on or off (Slice 2C)
+      description: >-
+        Owner only (`settings.owner`), online, with `X-CSRF-Token`. A
+        `request_id` and a reason of 1 to 200 characters are required. A
+        repeat with the same request id changes and audits nothing more. A
+        change writes a `SETTING_CHANGED` audit event with the old value, new
+        value and reason. Even when on, only Owner and Admin may queue an
+        offline dispatch.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfflineDispatchOverrideRequest"
+      responses:
+        "200":
+          description: Values after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationsSettings"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/offline-sync:
+    post:
+      operationId: syncOfflineQueue
+      summary: Replay the offline queue (Slice 2C)
+      description: >-
+        Requires `orders.read` and `X-CSRF-Token`. Between 1 and 100 items are
+        processed one at a time, in order, each in its own transaction, by the
+        same services as the online endpoints. A rejected item does not stop
+        the next one. The stale `expected_version` is ignored; the server
+        validates by state and requires `checklist_epoch` to match
+        (`CHECKLIST_RESET` otherwise). A `DISPATCH` item is applied only when
+        the caller is Owner or Admin now and the override is on now
+        (`OFFLINE_DISPATCH_NOT_AUTHORIZED` otherwise); the dispatch row is
+        flagged offline, `dispatched_at` is the server time and the device
+        time is kept as `client_occurred_at`. Each result is `APPLIED`,
+        `ALREADY_APPLIED` (the request id was applied before) or `REJECTED`
+        with a code. Every rejection writes `OFFLINE_ACTION_REJECTED`.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfflineSyncRequest"
+      responses:
+        "200":
+          description: One result per item, in the same order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineSyncResponse"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/offline-conflicts:
+    get:
+      operationId: listOfflineConflicts
+      summary: Offline sync issues (Slice 2C)
+      description: >-
+        Requires `system.manage` (Owner and Admin). Rejected queued actions,
+        newest first. `status` defaults to `open` (not yet reviewed). No
+        personal data is returned.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            enum: [open, reviewed, all]
+            default: open
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: A page of rejected offline items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineConflictList"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/offline-conflicts/{id}/review:
+    post:
+      operationId: reviewOfflineConflict
+      summary: Mark an offline sync issue as reviewed (Slice 2C)
+      description: >-
+        Requires `system.manage` and `X-CSRF-Token`. Writes an
+        `OFFLINE_CONFLICT_REVIEWED` audit event. 404 for an unknown id or an
+        event that is not a rejected offline item; 409 `ALREADY_REVIEWED`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, reviewed_at]
+                properties:
+                  id: { type: string, format: uuid }
+                  reviewed_at: { type: string, format: date-time }
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -1900,13 +2059,115 @@ components:
         [
           delivery_charge_pkr,
           sla_unstarted_hours,
-          admin_can_perform_staff_tasks
+          admin_can_perform_staff_tasks,
+          allow_offline_dispatch_override
         ]
       properties:
         delivery_charge_pkr:
           $ref: "#/components/schemas/Money"
         sla_unstarted_hours: { type: integer }
         admin_can_perform_staff_tasks: { type: boolean }
+        allow_offline_dispatch_override: { type: boolean }
+    OfflineDispatchOverrideRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, enabled, reason]
+      properties:
+        request_id: { type: string, format: uuid }
+        enabled: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    OfflineItemType:
+      enum: [CHECKLIST_COMPLETE, CHECKLIST_UNDO, DISPATCH]
+    OfflineQueueItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          request_id,
+          type,
+          order_id,
+          checklist_epoch,
+          payload,
+          client_occurred_at
+        ]
+      properties:
+        request_id: { type: string, format: uuid }
+        type:
+          $ref: "#/components/schemas/OfflineItemType"
+        order_id: { type: string, format: uuid }
+        checklist_epoch: { type: integer, minimum: 0 }
+        client_occurred_at: { type: string, format: date-time }
+        payload:
+          description: >-
+            `{ step: 1..5 }` for the checklist types; `{ tracking_number,
+            courier_name? }` for `DISPATCH`.
+          type: object
+    OfflineSyncRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/OfflineQueueItem"
+    OfflineSyncResult:
+      type: object
+      required: [request_id, order_id, type, status, code, message]
+      properties:
+        request_id: { type: string, format: uuid }
+        order_id: { type: string, format: uuid }
+        type:
+          $ref: "#/components/schemas/OfflineItemType"
+        status: { enum: [APPLIED, ALREADY_APPLIED, REJECTED] }
+        code: { type: [string, "null"] }
+        message: { type: [string, "null"] }
+    OfflineSyncResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/OfflineSyncResult"
+    OfflineConflict:
+      type: object
+      required:
+        [
+          id,
+          created_at,
+          item_type,
+          code,
+          order_id,
+          order_number,
+          actor_name,
+          reviewed_at,
+          reviewed_by_name
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        item_type:
+          $ref: "#/components/schemas/OfflineItemType"
+        code: { type: string }
+        order_id: { type: string, format: uuid }
+        order_number: { type: [string, "null"] }
+        actor_name: { type: [string, "null"] }
+        reviewed_at: { type: [string, "null"], format: date-time }
+        reviewed_by_name: { type: [string, "null"] }
+    OfflineConflictList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OfflineConflict"
+        page: { type: integer }
+        page_size: { type: integer }
+        total: { type: integer }
     AdminStaffModeRequest:
       type: object
       additionalProperties: false

@@ -192,6 +192,32 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 2B section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
+---
+
+# Slice 2C workflow log
+
+Date: 2026-11-28
+Branch: `slice/2C-offline` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0009_offline`, the offline sync service (per-item transactions, state validation, epoch check, permission re-check, Owner and Admin dispatch only under the override), the Owner override setting, the rejected-item audit and review, the OFFLINE_CONFLICT group, the connectivity monitor, device cache, device queue, service worker, dispatch lock and alert, banners, the override control and the Offline sync issues page, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- The server never trusts the client: staff cannot dispatch from the queue even with a forged item, and the override is checked again at sync time.
+- The cache holds no phone or email and is wiped on sign-out; the queue is its own IndexedDB store.
+- The browser spec needed several fixes before it passed (see the evidence file); most were test-setup problems, one was a real defect found by the test (the cache fetched the oldest orders instead of the newest).
+- Two of the four packages named in the plan were not needed and were removed again.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Try offline mode by hand on a phone or tablet in airplane mode; read the alert and banner wording against the PRD.
+- Decide the proposed changes dated 2026-11-28 (Slice 2C section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -206,3 +232,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
 | S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
 | S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
+| S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |

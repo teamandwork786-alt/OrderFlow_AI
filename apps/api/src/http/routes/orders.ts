@@ -7,7 +7,8 @@ import {
   DispatchBodySchema,
   ManualOrderBodySchema,
   StaffOrderQuerySchema,
-  hasPermission
+  hasPermission,
+  OfflineSyncBodySchema
 } from "@orderflow/shared";
 import { createOrderRateLimiter } from "../middleware/order-rate-limit.js";
 import { phoneSearchGuard } from "../middleware/phone-search.js";
@@ -18,6 +19,7 @@ import { DomainError } from "../../modules/errors/domain-error.js";
 import { changeChecklistStep } from "../../modules/checklist/index.js";
 import { deliverOrder } from "../../modules/delivery/index.js";
 import { dispatchOrder } from "../../modules/dispatch/index.js";
+import { processOfflineSync } from "../../modules/offline-sync/index.js";
 import { addOrderNote } from "../../modules/notes/index.js";
 import {
   createManualOrder,
@@ -134,6 +136,26 @@ export function createOrdersRouter(): Router {
           actor,
           String(request.params.id),
           body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  // Offline sync (FR-07). Each queued item goes through the same service as
+  // its online endpoint, in its own transaction; a rejection is per item.
+  router.post(
+    "/offline-sync",
+    requireSession,
+    requirePermission("orders.read"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const body = OfflineSyncBodySchema.parse(request.body);
+      response.json(
+        await processOfflineSync(
+          actor,
+          body.items,
           response.locals.correlationId
         )
       );

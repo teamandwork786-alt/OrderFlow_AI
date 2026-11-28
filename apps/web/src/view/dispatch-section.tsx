@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { StaffOrder } from "@orderflow/shared";
+import { useCurrentUser } from "../controller/auth.js";
 import { useDeliver, useDispatch } from "../controller/dispatch.js";
+import { useOffline } from "../controller/offline.js";
+import { OFFLINE_ALERT } from "../model/offline-sync.js";
+import { OfflineNote, useIsOnline } from "./offline-note.js";
+import { mayQueueOfflineDispatch } from "./offline-status.js";
 
 const TRACKING_PATTERN = /^[A-Za-z0-9-]{6,30}$/;
 
@@ -35,6 +40,8 @@ export function DispatchSection({
   canDeliver: boolean;
 }) {
   const status = order.lifecycle_status;
+  const { online, queue } = useOffline();
+  const user = useCurrentUser().data;
   if (status === "PREPARING") {
     return (
       <section aria-labelledby="dispatch-heading" className="dispatch">
@@ -44,6 +51,15 @@ export function DispatchSection({
             Dispatch is available when all five checklist steps are done (
             {order.completed_steps} of 5).
           </p>
+        ) : !online ? (
+          <OfflineDispatch
+            order={order}
+            canDispatch={canDispatch}
+            overrideAllowed={mayQueueOfflineDispatch(user)}
+            queued={queue.some(
+              (item) => item.type === "DISPATCH" && item.order_id === order.id
+            )}
+          />
         ) : canDispatch ? (
           <DispatchForm order={order} />
         ) : (
@@ -90,7 +106,63 @@ export function DispatchSection({
   return null;
 }
 
-function DispatchForm({ order }: { order: StaffOrder }) {
+/**
+ * The proactive dispatch lock (FR-07). Offline, Dispatch is disabled before it
+ * can be clicked and the alert explains why. Only Owner and Admin, with the
+ * Owner override on as last known, may queue a dispatch; the server decides
+ * again when the queue is sent.
+ */
+function OfflineDispatch({
+  order,
+  canDispatch,
+  overrideAllowed,
+  queued
+}: {
+  order: StaffOrder;
+  canDispatch: boolean;
+  overrideAllowed: boolean;
+  queued: boolean;
+}) {
+  if (overrideAllowed) {
+    return queued ? (
+      <p className="hint" role="status" data-testid="offline-dispatch-queued">
+        Dispatch is saved on this device and is applied when the connection
+        returns.
+      </p>
+    ) : (
+      <DispatchForm order={order} offline />
+    );
+  }
+  return (
+    <>
+      <p
+        className="form-error offline-alert"
+        role="alert"
+        data-testid="offline-dispatch-alert"
+      >
+        {OFFLINE_ALERT}
+      </p>
+      {canDispatch && (
+        <button
+          className="button button-primary"
+          type="button"
+          disabled
+          aria-disabled="true"
+        >
+          Dispatch order
+        </button>
+      )}
+    </>
+  );
+}
+
+function DispatchForm({
+  order,
+  offline = false
+}: {
+  order: StaffOrder;
+  offline?: boolean;
+}) {
   const dispatch = useDispatch(order);
   const [tracking, setTracking] = useState("");
   const [courier, setCourier] = useState("");
@@ -141,11 +213,12 @@ function DispatchForm({ order }: { order: StaffOrder }) {
           type="submit"
           disabled={!valid || dispatch.isPending}
         >
-          Dispatch order
+          {offline ? "Queue dispatch (offline)" : "Dispatch order"}
         </button>
       </form>
       {confirming && (
         <ConfirmDispatchDialog
+          offline={offline}
           orderNumber={order.order_number}
           pending={dispatch.isPending}
           onCancel={() => setConfirming(false)}
@@ -167,11 +240,13 @@ function DispatchForm({ order }: { order: StaffOrder }) {
  * cannot dispatch.
  */
 function ConfirmDispatchDialog({
+  offline,
   orderNumber,
   pending,
   onCancel,
   onConfirm
 }: {
+  offline: boolean;
   orderNumber: string;
   pending: boolean;
   onCancel: () => void;
@@ -199,6 +274,8 @@ function ConfirmDispatchDialog({
       <p>
         This records the parcel as handed to the courier and cannot be undone in
         OrderFlow. Verify the parcel and tracking number before continuing.
+        {offline &&
+          " You are offline: the dispatch is saved on this device and applied when the connection returns."}
       </p>
       <div className="admin-actions">
         <button
@@ -223,6 +300,7 @@ function ConfirmDispatchDialog({
 }
 
 function DeliveryForm({ order }: { order: StaffOrder }) {
+  const online = useIsOnline();
   const deliver = useDeliver(order);
   const [note, setNote] = useState("");
   const submit = (event: FormEvent) => {
@@ -253,10 +331,11 @@ function DeliveryForm({ order }: { order: StaffOrder }) {
       <button
         className="button button-primary"
         type="submit"
-        disabled={deliver.isPending}
+        disabled={!online || deliver.isPending}
       >
         {deliver.isPending ? "Saving…" : "Mark as delivered"}
       </button>
+      <OfflineNote what="Confirming delivery" />
       <p className="hint">Delivery is permanent and cannot be undone.</p>
     </form>
   );

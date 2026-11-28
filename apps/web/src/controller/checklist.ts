@@ -1,6 +1,9 @@
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StaffOrder } from "@orderflow/shared";
+import { connectivity } from "../model/connectivity.js";
+import { isNetworkError } from "../model/network.js";
+import { offlineController } from "./offline.js";
 import {
   addOrderNote,
   changeChecklistStep,
@@ -39,11 +42,31 @@ export function useChecklistAction(order: StaffOrder) {
   const refresh = useRefreshOrder(order.id);
   const requestId = useRef(crypto.randomUUID());
   return useMutation({
-    mutationFn: (input: { step: number; action: "complete" | "undo" }) =>
-      changeChecklistStep(order.id, input.step, input.action, {
-        request_id: requestId.current,
-        checklist_epoch: order.checklist_epoch
-      }),
+    mutationFn: async (input: {
+      step: number;
+      action: "complete" | "undo";
+    }) => {
+      // Offline, the action joins the queue and shows on the cached order.
+      // The same request id is used if a send failed half way, so a replay is
+      // ALREADY_APPLIED and never applies twice.
+      const queue = () =>
+        offlineController.queueChecklist(
+          order,
+          input.step,
+          input.action,
+          requestId.current
+        );
+      if (!connectivity.isOnline()) return queue();
+      try {
+        return await changeChecklistStep(order.id, input.step, input.action, {
+          request_id: requestId.current,
+          checklist_epoch: order.checklist_epoch
+        });
+      } catch (error) {
+        if (isNetworkError(error)) return queue();
+        throw error;
+      }
+    },
     onSuccess: async (updated) => {
       requestId.current = crypto.randomUUID();
       client.setQueryData(["staff-order", order.id], updated);

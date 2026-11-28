@@ -1,6 +1,7 @@
 import { buildOidcSignInUrl } from "../model/api-client.js";
 import { useNoIndex, usePageTitle } from "../controller/page.js";
 import { PageFrame } from "./page-frame.js";
+import { SignOutNotice } from "./sign-out-notice.js";
 
 /**
  * Internal portal, reached only by direct URL. It is never linked from the
@@ -15,6 +16,7 @@ export function AdminSignInPage() {
     <PageFrame variant="operations">
       <main className="auth-panel">
         <div className="auth-card">
+          <SignOutNotice />
           <p className="eyebrow">Internal use</p>
           <h1>OrderFlow Operations — Staff &amp; Admin Sign-In</h1>
           <p className="lead">

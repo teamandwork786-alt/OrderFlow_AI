@@ -1,3 +1,4 @@
+import { OfflineNote, useIsOnline } from "./offline-note.js";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -55,7 +56,9 @@ export function OrderQueue({
   const [phone, setPhone] = useState("");
   const [phoneDraft, setPhoneDraft] = useState("");
   const [draft, setDraft] = useState(q);
-  const canSearchPhone = user.permissions.includes("order.address.read");
+  const online = useIsOnline();
+  const canSearchPhone =
+    user.permissions.includes("order.address.read") && online;
   const canCreate = user.permissions.includes("orders.create");
 
   const orders = useStaffOrders({ view, reason, q, phone, page });
@@ -138,6 +141,9 @@ export function OrderQueue({
         </div>
       </form>
 
+      {!online && user.permissions.includes("order.address.read") && (
+        <OfflineNote what="Searching by phone number" />
+      )}
       {canSearchPhone && (
         <form className="queue-search" onSubmit={searchPhone}>
           <label htmlFor="queue-phone">Search by full phone number</label>
