@@ -1,0 +1,754 @@
+# OrderFlow AI - Complete 13-Slice Integration and Verification
+
+## 1. Your Mission
+
+You are working inside my existing OrderFlow AI repository:
+
+- Repository: `ISE_PROJECT`
+- Delivery folder: `~/Downloads/Orderflow delivery`
+- Base branch: local `main`
+- Integration scope: all 13 remaining slices, from S1C through S5C.
+
+The implementation code for all 13 slices has already been generated and delivered. Your job is NOT to recreate these features from scratch.
+
+Your responsibility is to:
+
+1. Locate and inspect the existing delivery package.
+2. Understand the repository's current implementation and architecture.
+3. Apply each existing slice implementation to the correct repository paths.
+4. Resolve genuine integration issues.
+5. Generate Prisma Client and apply database migrations safely.
+6. Build, lint, typecheck, and test the application.
+7. Commit each slice on its own branch.
+8. Merge each completed slice into local `main`.
+9. Create the next slice branch from the newly updated `main`.
+10. Continue until all 13 slices are integrated.
+11. Perform final full-system regression verification.
+
+**I explicitly authorize you to complete all 13 slices in ONE CONTINUOUS EXECUTION.**
+
+Do not stop after S1C and wait for my approval. Do not ask me to approve each subsequent slice. Do not wait for me to type "continue" or "go".
+
+Continue automatically through S5C unless a genuine safety issue or an unresolved technical condition makes further work unsafe.
+
+---
+
+## 2. Integration Sequence and Branch Names
+
+Integrate the slices in this exact order:
+
+| Order | Slice | Branch |
+|---|---|---|
+| 1 | S1C - Email and Status Link | `slice/1C-email-status-link` |
+| 2 | S1D - Catalogue Photos | `slice/1D-catalogue-photos` |
+| 3 | S1E - Staff Queue | `slice/1E-staff-queue` |
+| 4 | S1F - Payments | `slice/1F-payments` |
+| 5 | S2A - Staff Workspace | `slice/2A-staff-workspace` |
+| 6 | S2B - Dispatch and Delivery | `slice/2B-dispatch-delivery` |
+| 7 | S2C - Offline | `slice/2C-offline` |
+| 8 | S3 - Stock Requests | `slice/3-stock-requests` |
+| 9 | S4A - Address Requests | `slice/4A-address-requests` |
+| 10 | S4B - Cancellation | `slice/4B-cancellation` |
+| 11 | S5A - Refunds | `slice/5A-refunds` |
+| 12 | S5B - Reports | `slice/5B-reports` |
+| 13 | S5C - Admin and Health | `slice/5C-admin-health` |
+
+Every slice must have its own branch and its own implementation commit.
+
+The next slice must always branch from the latest local `main`, after the preceding slice has been merged.
+
+Do not create all 13 branches from the original baseline.
+
+---
+
+## 3. Read and Understand the Project Before Modifying It
+
+Before making changes, inspect:
+
+- `PRD.md`
+- `docs/architecture.md`
+- `AGENTS.md`
+- `plan.md`
+- Repository structure
+- Existing migrations
+- Prisma schema
+- Existing API modules and routes
+- Existing frontend structure
+- Existing test suites
+- Existing scripts and package configuration
+- Existing Git history and branches
+
+Also inspect the delivery package:
+
+- `DELIVERY_GUIDE.md`
+- `apply-slice.sh`
+- `verify-slice.sh`
+- `slice-manifest.txt`
+- All 13 slice folders.
+
+The delivery package contains the implementations that must be integrated.
+
+**Source-of-truth priority:**
+
+1. Existing approved project documents and architecture.
+2. The delivery guide for the exact delivered files, commands, and slice-specific instructions.
+3. Existing repository implementation and database state.
+4. Slice-specific implementation documentation.
+
+Do not blindly overwrite existing files. Compare delivered files against the current repository and understand the changes before applying them.
+
+Use exact repository-relative paths.
+
+Do not invent files or features that are not required.
+
+Do not remove existing functionality simply to make a delivered slice compile.
+
+---
+
+## 4. Critical Architecture and Repository Rules
+
+Preserve the existing architecture and all established project constraints.
+
+In particular:
+
+- Do not redesign the application.
+- Do not replace existing architecture with a new architecture.
+- Do not change the repository layout unnecessarily.
+- Do not introduce unapproved dependencies.
+- Do not weaken existing security controls.
+- Do not bypass server-side authorization.
+- Do not weaken database constraints or triggers.
+- Do not weaken or delete existing tests to obtain passing results.
+- Do not introduce destructive database migrations.
+- Do not use application-level DELETE or TRUNCATE operations where prohibited.
+- Preserve append-only audit requirements.
+- Preserve correct money calculations and currency handling.
+- Preserve idempotency and concurrency protections.
+- Preserve customer and staff data isolation.
+- Preserve role-based authorization.
+- Preserve the existing authentication architecture.
+
+Protected documents:
+
+- `PRD.md`
+- `docs/architecture.md`
+- `AGENTS.md`
+
+Do not modify these protected documents without explicit authorization.
+
+Do not rewrite the project's approved requirements to accommodate an implementation defect.
+
+If an implementation conflicts with an approved requirement, investigate and fix the implementation where possible.
+
+If a genuine architecture decision is required, document the discrepancy and leave the formal decision for me.
+
+---
+
+## 5. Mandatory Git Safety Rules
+
+All operations must remain LOCAL.
+
+Absolutely forbidden:
+
+- `git push`
+- Pushing branches or tags.
+- Modifying the remote repository.
+- Force pushing.
+- `git reset --hard`.
+- Rebasing existing history.
+- Amending existing commits.
+- Deleting existing branches.
+- Deleting existing tags.
+- `git clean`.
+- Rewriting existing Git history.
+- Overwriting existing work without inspection.
+
+Never switch branches while uncommitted changes could be lost.
+
+Before every branch transition, verify the working tree.
+
+Do not use destructive commands to fix integration problems.
+
+If a merge conflict cannot be resolved confidently without changing approved behavior, stop and report the exact conflict.
+
+### Initial Git inspection
+
+Run:
+
+```bash
+git status
+git branch --show-current
+git branch --list
+git tag --list
+git log --oneline --decorate -10
+```
+
+Confirm:
+
+- The working tree is clean, except for the known preflight evidence file described in the previous integration report.
+- You are working with local `main`.
+- The expected Slice 1B implementation is present.
+- The latest local baseline and its commit history are understood.
+
+The previous preflight report identified `501c959` as the current `main` HEAD, while an earlier instruction referenced `31305b4` as the expected Slice 1B commit.
+
+Do not assume these are interchangeable. Inspect the history and verify the actual baseline. Use the current verified local `main` as the integration starting point if it contains the expected Slice 1B implementation and its required changes.
+
+The local annotated safety tag `pre-delivery-main` has already been created. Do not overwrite it.
+
+If the current Git state differs materially from the previous preflight report, investigate before proceeding.
+
+---
+
+## 6. Database and Environment Safety
+
+The previous preflight established an isolated E2E database named:
+
+`orderflow_e2e`
+
+It also established a database guard that ensures E2E tests target the isolated database.
+
+Continue using this environment.
+
+Important rules:
+
+- Never run integration tests against the production or application database.
+- Do not modify `orderflow`.
+- Do not modify `orderflow_test`.
+- Do not drop or recreate either protected database.
+- Do not disable the database safety guard.
+- Do not expose database credentials or secrets in logs or reports.
+- Do not print secret values.
+- Do not commit `.env` files or credentials.
+- Do not change existing credentials.
+- Keep the E2E database persistent throughout the integration.
+- Do not drop, reset, or recreate `orderflow_e2e` without asking me first.
+
+The existing isolated test-database runner may create disposable databases for individual test commands. Continue using it only when its database-name validation and safety marker checks succeed.
+
+Before applying a migration:
+
+1. Inspect the migration.
+2. Identify affected tables, columns, indexes, constraints, triggers, functions and permissions.
+3. Check whether it is safe to apply.
+4. Confirm the correct database is targeted.
+5. Apply migrations in the intended order.
+6. Verify the resulting database schema.
+
+Never run an unverified destructive migration.
+
+---
+
+## 7. Exact Workflow for Every Slice
+
+Repeat this workflow for all 13 slices.
+
+### Step 1 - Start from updated local main
+
+```bash
+git switch main
+git status
+git pull --ff-only
+```
+
+Important: Do not pull from a remote. Since this is a local-only integration, use the equivalent local verification instead:
+
+```bash
+git status
+git log -1 --oneline
+```
+
+The branch must be the latest locally integrated `main`.
+
+### Step 2 - Create the slice branch
+
+Example for S1C:
+
+```bash
+git switch -c slice/1C-email-status-link
+```
+
+For subsequent slices, use the exact branch names in Section 2.
+
+If the branch already exists, do not overwrite or delete it. Inspect it and report the conflict before proceeding.
+
+### Step 3 - Inspect and apply the existing implementation
+
+Locate the correct delivery folder.
+
+For S1C, for example:
+
+`~/Downloads/Orderflow delivery/S1C`
+
+Copy its repository-relative contents into the repository root.
+
+Use the delivery's `apply-slice.sh` if it is safe and its behavior is understood.
+
+Before applying:
+
+- Inspect the files.
+- Inspect the manifest.
+- Compare existing and delivered versions.
+- Identify overwritten files.
+- Preserve unrelated existing changes.
+
+After applying:
+
+- Run `git status`.
+- Run `git diff --stat`.
+- Run `git diff --check`.
+- Compare the actual changed files against `slice-manifest.txt`.
+
+Do not silently omit files from the delivery.
+
+Do not silently introduce unrelated changes.
+
+### Step 4 - Install and generate dependencies
+
+Inspect whether package manifests or lockfiles changed.
+
+If dependencies changed, use the appropriate lockfile-respecting installation command, normally:
+
+```bash
+npm ci
+```
+
+Do not use `npm install` unnecessarily.
+
+If Prisma schema or generated client requirements changed, run:
+
+```bash
+npm run db:generate
+```
+
+Use the exact project scripts documented in the repository and delivery guide.
+
+### Step 5 - Apply database migrations
+
+Inspect all new migrations.
+
+Apply them in the correct sequence using the project's migration scripts.
+
+Normally:
+
+```bash
+npm run db:migrate
+```
+
+Do not assume the command is safe without checking its configuration and target database.
+
+Verify migration status and schema after application.
+
+### Step 6 - Build and verify
+
+Run the available project verification commands, following `DELIVERY_GUIDE.md`.
+
+At minimum, verify the applicable checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm test
+npm run test:sql
+```
+
+Run the slice-specific browser E2E tests using the exact commands and filters from `DELIVERY_GUIDE.md`.
+
+Run the full browser suite where appropriate.
+
+Do not invent script names or claim a check passed when it was not executed.
+
+If the project uses different commands, use the actual package scripts.
+
+### Step 7 - Fix integration defects
+
+You are authorized to fix genuine implementation and integration defects.
+
+Examples:
+
+- TypeScript errors.
+- Prisma Client generation issues.
+- Incorrect imports.
+- Broken API contracts.
+- Incorrect frontend integration.
+- Missing route registration.
+- Database migration errors.
+- Incorrect authorization.
+- Failing tests caused by implementation defects.
+- Build and lint failures.
+- Incorrect environment configuration.
+
+However:
+
+- Do not weaken tests.
+- Do not delete tests.
+- Do not bypass security checks.
+- Do not change approved requirements to make a test pass.
+- Do not introduce unrelated refactoring.
+- Do not hide a failing test.
+
+Record meaningful fixes in:
+
+`docs/evidence/workflow-log.md`
+
+Clearly distinguish delivered code from integration fixes.
+
+### Step 8 - Verify the completed slice
+
+Run the delivery's `verify-slice.sh` if applicable.
+
+Confirm:
+
+- Expected files exist.
+- The feature works.
+- The API behaves correctly.
+- The UI works.
+- Database changes are correct.
+- Authorization is enforced.
+- Existing functionality remains intact.
+- Relevant previous-slice tests still pass.
+
+Record evidence in the appropriate existing evidence files.
+
+### Step 9 - Commit the slice
+
+Use the exact commit message specified in `DELIVERY_GUIDE.md`.
+
+If integration fixes are substantial, keep them separately traceable where appropriate.
+
+Do not combine all 13 slices into one commit.
+
+Check:
+
+```bash
+git status
+git diff --check
+git log -1 --oneline
+```
+
+Commit only the intended slice changes and its relevant evidence.
+
+### Step 10 - Merge into local main
+
+After the slice branch is verified:
+
+```bash
+git switch main
+git status
+git merge --no-ff slice/1C-email-status-link
+```
+
+Use the corresponding branch name for each slice.
+
+This local merge is explicitly authorized by me as part of this integration workflow. It is a technical integration operation, not a formal human acceptance or gate sign-off.
+
+After merging:
+
+- Verify the merge commit.
+- Run relevant integration checks on `main`.
+- Confirm the working tree is clean.
+- Create an annotated local tag for the integrated slice, using this naming convention:
+
+`integrated-S1C`, `integrated-S1D`, `integrated-S1E`, `integrated-S1F`, `integrated-S2A`, `integrated-S2B`, `integrated-S2C`, `integrated-S3`, `integrated-S4A`, `integrated-S4B`, `integrated-S5A`, `integrated-S5B`, `integrated-S5C`.
+
+Tag the merge commit.
+
+Never overwrite an existing tag.
+
+### Step 11 - Automatically continue
+
+Immediately after successful verification and merge:
+
+1. Switch to updated local `main`.
+2. Create the next slice branch from this updated `main`.
+3. Apply the next existing delivery folder.
+4. Repeat the entire workflow.
+
+**Do not stop to request my approval between slices.**
+
+---
+
+## 8. Handling Known Open Issues
+
+The previous preflight report identified two issues that must be handled carefully.
+
+### Issue A - Migration 0015 and role revocation
+
+The delivered migration 0015 introduces a limited `revoke_user_role` function.
+
+The concern is that the approved architecture prohibits application-role deletion, while the S5C requirement includes assigning and revoking user roles.
+
+The function is intended to revoke one role assignment while preventing removal of the last Owner.
+
+Do not silently change the approved architecture or protected documents.
+
+When reaching S5C:
+
+1. Inspect the migration.
+2. Inspect the function implementation.
+3. Inspect its security-definer behavior and search path.
+4. Inspect grants and permissions.
+5. Verify that the application role cannot directly delete role assignments.
+6. Verify that the function cannot remove the last Owner.
+7. Verify that unauthorized users cannot invoke it.
+8. Add appropriate SQL tests.
+9. Compare the implementation against the approved role-management requirements.
+
+Record the discrepancy and the exact technical evidence in the proposed-changes/evidence documentation.
+
+Do not fabricate an architectural approval or human sign-off.
+
+If the implementation creates a genuine security vulnerability, do not merge that unsafe implementation. Stop and report the issue.
+
+If the implementation is technically safe but requires a formal architecture decision, keep the technical evidence and clearly mark the decision as awaiting human review. Do not alter protected documents.
+
+### Issue B - S2C offline persistence packages
+
+The approved project documents list:
+
+- `@tanstack/react-query-persist-client`
+- `@tanstack/query-async-storage-persister`
+
+The delivered S2C implementation reportedly removes these packages and uses a custom IndexedDB store.
+
+The concern is whether the custom implementation correctly satisfies the offline requirements, particularly:
+
+- No phone numbers or email addresses stored offline.
+- 12-hour expiry.
+- Correct conflict handling.
+- Correct synchronization behavior.
+- No unsafe persistence of sensitive data.
+
+When reaching S2C:
+
+1. Inspect the approved offline requirements.
+2. Inspect the delivered implementation.
+3. Verify what data is stored.
+4. Verify expiry behavior.
+5. Verify conflict handling.
+6. Verify synchronization and retry behavior.
+7. Verify the implementation does not persist prohibited data.
+8. Compare the custom implementation with the approved package-based approach.
+
+Do not silently treat a deviation as approved.
+
+If the implementation satisfies the requirements, document the technical evidence and the package deviation for my review.
+
+If it violates the requirements, fix it without weakening the requirements, or stop if a safe correction requires a decision.
+
+Do not modify protected architecture documents.
+
+---
+
+## 9. Human Approval and Documentation Rules
+
+Follow `AGENTS.md` and the governance rules in Deliverable 4.
+
+You may:
+
+- Implement code.
+- Propose tests.
+- Run tests.
+- Record actual test results.
+- Record technical findings.
+- Document implementation deviations.
+- Perform the local Git merges explicitly authorized in this prompt.
+
+You may NOT:
+
+- Invent human reviews.
+- Invent reviewer comments.
+- Invent Accept, Revise or Reject decisions.
+- Fabricate gate approvals.
+- Mark human-only sign-offs as completed.
+- Claim that a human reviewed something when no human did.
+- Alter protected documents to make an implementation appear approved.
+
+The local merges authorized here do not mean that the formal human acceptance gates have been completed.
+
+Keep formal acceptance decisions and sign-offs for me.
+
+Do not leave misleading evidence.
+
+Use actual dates and times for execution records.
+
+All Markdown files you create or edit must use standard ASCII characters only, unless the existing repository's formatting rules explicitly require otherwise.
+
+---
+
+## 10. Preflight Evidence and Prompt Preservation
+
+The previous integration report identified:
+
+`docs/evidence/integration/00-preflight.md`
+
+as an untracked preflight evidence file.
+
+Preserve it.
+
+Confirm it is the only known pre-existing untracked change before starting.
+
+Include it in the S1C branch as a separate evidence commit, not on `main` before S1C.
+
+Save the integration instructions byte-for-byte as `.txt` files under:
+
+`docs/evidence/integration/prompts/`
+
+Do not alter the original prompt content while preserving it.
+
+Never include secrets, passwords, connection strings, tokens, or private credentials in evidence files.
+
+---
+
+## 11. Final Gate 5 Verification
+
+After S5C has been integrated, perform the final system-wide verification.
+
+Do not treat S5C completion as the end of the task.
+
+Verify the complete application across all slices.
+
+At minimum:
+
+- Full lint.
+- Full typecheck.
+- Full build.
+- Full unit and integration tests.
+- Full SQL tests.
+- Full browser E2E suite.
+- Authentication and authorization.
+- Customer ordering.
+- Email/status-link flow.
+- Catalogue photos.
+- Staff queue.
+- Payments.
+- Staff workspace.
+- Dispatch and delivery.
+- Offline behavior.
+- Stock requests.
+- Address requests.
+- Cancellation.
+- Refunds.
+- Reporting.
+- Admin and health.
+- Cross-slice regression.
+- Database migration consistency.
+- Security and data-isolation checks.
+
+Follow the actual Gate 5 requirements in the approved project documents.
+
+Do not fabricate performance measurements or test results.
+
+If a check cannot be completed, report it clearly.
+
+Do not claim the system is fully verified if any mandatory check remains unexecuted or failing.
+
+---
+
+## 12. Final Completion Report
+
+When all 13 slices have been integrated, provide one comprehensive final report.
+
+Include:
+
+### A. Integration Summary
+
+- Total slices completed.
+- Total branches created.
+- Total implementation commits.
+- Total local merge commits.
+- Total annotated tags.
+- Final local `main` HEAD.
+- Final Git working-tree status.
+
+### B. Slice-by-Slice Results
+
+For each slice, provide:
+
+- Slice ID and name.
+- Branch name.
+- Implementation commit.
+- Merge commit.
+- Annotated tag.
+- Files and major features integrated.
+- Database migrations applied.
+- Build and test results.
+- Any integration fixes.
+- Any unresolved issue.
+
+### C. Verification Summary
+
+Provide a table showing:
+
+| Verification | Result | Evidence |
+|---|---|---|
+| Lint | Actual result | Command/output |
+| Typecheck | Actual result | Command/output |
+| Build | Actual result | Command/output |
+| Unit/integration tests | Actual result | Counts |
+| SQL tests | Actual result | Counts |
+| Browser E2E | Actual result | Counts |
+| Final regression | Actual result | Evidence |
+
+### D. Outstanding Decisions
+
+List all deviations requiring my review, including:
+
+- Migration 0015 / role revocation.
+- S2C persistence-package deviation.
+- Any other architecture or requirement discrepancies.
+
+Do not mark these as approved.
+
+### E. Git Safety Confirmation
+
+Explicitly confirm:
+
+- No push was performed.
+- No remote repository was modified.
+- No existing branch was deleted.
+- No Git history was rewritten.
+- No protected database was dropped or reset.
+- No secrets were committed.
+- All 13 slice branches remain locally available.
+- All 13 slices are integrated into local `main`, if successful.
+
+### F. Final Status
+
+Clearly state one of:
+
+- Fully integrated and all mandatory checks passed.
+- Fully integrated with outstanding verification failures.
+- Partially integrated, with the exact stopping point and reason.
+
+Never claim full completion if the actual evidence does not support it.
+
+---
+
+# 13. Most Important Execution Instruction
+
+I want the entire sequence completed in ONE CONTINUOUS EXECUTION.
+
+Do not provide only a plan.
+
+Do not stop after preflight.
+
+Do not stop after S1C.
+
+Do not ask me to approve every slice.
+
+Do not wait for a new instruction between branches.
+
+Start with S1C and continue sequentially through S5C.
+
+For each slice, create its own branch, apply its existing implementation, fix genuine integration defects, verify it, commit it, merge it into updated local `main`, tag the merge, and proceed to the next slice.
+
+Only stop when:
+
+1. All 13 slices are successfully integrated and final verification is complete; or
+2. A genuine safety, security, destructive database, or unresolved technical issue makes continued execution unsafe.
+
+If a non-blocking documentation or architecture decision arises, document it and continue wherever technically safe.
+
+**My authorization is to perform the complete local integration of all 13 slices in this execution. Begin now.**
