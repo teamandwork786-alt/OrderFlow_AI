@@ -57,3 +57,9 @@ GRANT UPDATE (value, updated_by, updated_at) ON system_settings TO orderflow_app
 GRANT SELECT, INSERT ON payment_events TO orderflow_app;
 GRANT UPDATE (reviewed_by, reviewed_at) ON payment_events TO orderflow_app;
 GRANT UPDATE (lifecycle_status, order_version, payment_verified_at, payment_method, payment_reference, payment_confirmed_by) ON orders TO orderflow_app;
+
+-- Slice 2A (0007_checklist_notes). The app role adds notes (never changes
+-- them) and completes or undoes checklist steps. The epoch has no UPDATE
+-- grant until Slice 4A, which is the only writer of it.
+GRANT SELECT, INSERT ON order_notes TO orderflow_app;
+GRANT UPDATE (is_completed, completed_at, completed_by) ON checklist_steps TO orderflow_app;

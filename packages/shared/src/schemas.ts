@@ -274,8 +274,17 @@ export const UpdateProductImageBodySchema = z
 
 export const OperationsSettingsSchema = z.object({
   delivery_charge_pkr: MoneySchema,
-  sla_unstarted_hours: z.int()
+  sla_unstarted_hours: z.int(),
+  admin_can_perform_staff_tasks: z.boolean()
 });
+
+/** Owner only (`settings.owner`). A reason is required and audited. */
+export const AdminStaffModeBodySchema = z
+  .object({
+    enabled: z.boolean(),
+    reason: z.string().trim().min(1).max(200)
+  })
+  .strict();
 
 export const UpdateOperationsSettingsBodySchema = z
   .object({
@@ -309,8 +318,28 @@ export const PaymentStatusSchema = z.enum([
   "PAYMENT_ISSUE"
 ]);
 
+/** The five Needs attention groups (PRD FR-03); later slices fill the rest. */
+export const AttentionReasonSchema = z.enum([
+  "PAYMENT_ISSUE",
+  "OFFLINE_CONFLICT",
+  "SLA_OVERDUE",
+  "ADDRESS_CHANGE_REQUEST",
+  "STOCK_ISSUE"
+]);
+
+export const AttentionGroupSchema = z.object({
+  reason: AttentionReasonSchema,
+  count: z.int().min(0)
+});
+
+export const AttentionSummarySchema = z.object({
+  groups: z.array(AttentionGroupSchema)
+});
+
 export const StaffOrderQuerySchema = z.object({
   view: QueueViewSchema.default("pending"),
+  /** When set, the list is every order in scope in that group and `view` is ignored. */
+  reason: AttentionReasonSchema.optional(),
   q: z.string().trim().min(1).max(100).optional(),
   phone: z.string().trim().min(1).max(30).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -327,7 +356,7 @@ export const StaffOrderRowSchema = z.object({
   lifecycle_status: OrderStatusSchema,
   completed_steps: z.int().min(0).max(5),
   tracking_number: z.string().nullable(),
-  attention_reasons: z.array(z.string()),
+  attention_reasons: z.array(AttentionReasonSchema),
   total_pkr: MoneySchema,
   created_at: z.iso.datetime(),
   payment_verified_at: z.iso.datetime().nullable()
@@ -399,7 +428,41 @@ export const ConfirmPaymentBodySchema = z.object({
     })
 });
 
+export const ExceptionNoteSchema = z.object({
+  id: z.uuid(),
+  author_name: z.string(),
+  body: z.string(),
+  created_at: z.iso.datetime()
+});
+
+export const ChecklistActionBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    checklist_epoch: z.int().min(0)
+  })
+  .strict();
+
+export const AddNoteBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    body: z.string().trim().min(1).max(500)
+  })
+  .strict();
+
+export const TimelineEntrySchema = z.object({
+  at: z.iso.datetime(),
+  kind: z.string(),
+  label: z.string(),
+  actor_name: z.string().nullable()
+});
+
+export const TimelineSchema = z.object({
+  items: z.array(TimelineEntrySchema)
+});
+
 export const StaffOrderSchema = StaffOrderRowSchema.extend({
+  checklist_epoch: z.int().min(0),
+  exception_notes: z.array(ExceptionNoteSchema),
   payment_reference: z.string().nullable(),
   payment_events: z.array(PaymentEventSchema),
   external_reference: z.string().nullable(),
@@ -424,7 +487,8 @@ export const StaffOrderSchema = StaffOrderRowSchema.extend({
     z.object({
       step_number: z.int().min(1).max(5),
       is_completed: z.boolean(),
-      completed_at: z.iso.datetime().nullable()
+      completed_at: z.iso.datetime().nullable(),
+      completed_by_name: z.string().nullable()
     })
   )
 });
@@ -457,6 +521,12 @@ export type QueueView = z.infer<typeof QueueViewSchema>;
 export type StaffOrderQuery = z.infer<typeof StaffOrderQuerySchema>;
 export type StaffOrderRow = z.infer<typeof StaffOrderRowSchema>;
 export type StaffOrder = z.infer<typeof StaffOrderSchema>;
+export type AttentionReason = z.infer<typeof AttentionReasonSchema>;
+export type AttentionGroup = z.infer<typeof AttentionGroupSchema>;
+export type ExceptionNote = z.infer<typeof ExceptionNoteSchema>;
+export type ChecklistActionBody = z.infer<typeof ChecklistActionBodySchema>;
+export type AddNoteBody = z.infer<typeof AddNoteBodySchema>;
+export type TimelineEntry = z.infer<typeof TimelineEntrySchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 export type PaymentEventView = z.infer<typeof PaymentEventSchema>;
 export type ConfirmPaymentBody = z.infer<typeof ConfirmPaymentBodySchema>;

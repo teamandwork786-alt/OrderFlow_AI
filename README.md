@@ -94,3 +94,5 @@ Full permission keys and the action matrix are in PRD section 2.
 ## Working agreement
 
 Work is delivered in slices with human approval gates (Gate 1 first, then a plan and acceptance per slice). AI agents follow `AGENTS.md`: documents are read-only to them, plan decisions and sign-offs are human-only, and no slice starts before Gate 1 is signed.
+
+**Slice 2A (staff workspace and checklist), pending human review.** On a paid order, staff complete the five checklist steps their profile allows (Picker/Packer steps 1 and 2, Inspector 3 to 5, Full staff all five); steps unlock in order and only the latest can be undone. Staff add append-only exception notes and read a timeline. Needs attention counts above the queue filter it by reason (Payments to review for Owner and Admin, Overdue for everyone). The Owner can let Admin accounts work the checklist under Admin & Health > Settings. `npm run db:migrate` applies `0007_checklist_notes`. Details: `docs/slices/SLICE_2A_CONTEXT.md`.

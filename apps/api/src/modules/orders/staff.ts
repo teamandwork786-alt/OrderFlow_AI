@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import {
   canViewAllOrders,
   hasPermission,
+  type AttentionGroup,
+  type AttentionReason,
   type QueueView,
   type StaffOrder,
   type StaffOrderQuery,
@@ -9,6 +11,7 @@ import {
 } from "@orderflow/shared";
 import { prisma } from "../../db/prisma.js";
 import { DomainError } from "../errors/domain-error.js";
+import { getOperationsSettings } from "../settings/index.js";
 import { staffOrderScope, type StaffActor } from "./scope.js";
 
 interface Row {
@@ -33,6 +36,8 @@ interface Row {
   payment_method: string | null;
   payment_reference: string | null;
   payment_issue: boolean;
+  sla_overdue: boolean;
+  checklist_epoch: number;
 }
 
 /**
@@ -54,17 +59,64 @@ const PAYMENT_ISSUE_SQL = Prisma.sql`(
        AND e.reviewed_at IS NULL)
 )`;
 
-function columns(actor: StaffActor): Prisma.Sql {
-  const issue = canViewAllOrders(actor.permissions)
+/**
+ * SLA_OVERDUE (FR-03): paid, no checklist step completed, and waiting longer
+ * than `sla_unstarted_hours`. Visible to everyone who can see the order.
+ */
+function slaOverdueSql(slaHours: number): Prisma.Sql {
+  return Prisma.sql`(
+    o.lifecycle_status = 'PAID'
+    AND o.payment_verified_at < now() - make_interval(hours => ${slaHours}::int)
+    AND NOT EXISTS (
+      SELECT 1 FROM checklist_steps c
+       WHERE c.order_id = o.id AND c.is_completed)
+  )`;
+}
+
+function paymentIssueSql(actor: StaffActor): Prisma.Sql {
+  return canViewAllOrders(actor.permissions)
     ? PAYMENT_ISSUE_SQL
     : Prisma.sql`FALSE`;
+}
+
+/**
+ * The Needs attention groups as data (PRD FR-03). A group is listed when the
+ * actor may see it. Later slices add their group here: OFFLINE_CONFLICT (2C),
+ * ADDRESS_CHANGE_REQUEST (4A) and STOCK_ISSUE (3).
+ */
+interface AttentionDefinition {
+  reason: AttentionReason;
+  ownerAdminOnly: boolean;
+  condition: (actor: StaffActor, slaHours: number) => Prisma.Sql;
+}
+
+const ATTENTION_GROUPS: readonly AttentionDefinition[] = [
+  {
+    reason: "PAYMENT_ISSUE",
+    ownerAdminOnly: true,
+    condition: (actor) => paymentIssueSql(actor)
+  },
+  {
+    reason: "SLA_OVERDUE",
+    ownerAdminOnly: false,
+    condition: (_actor, slaHours) => slaOverdueSql(slaHours)
+  }
+];
+
+function visibleGroups(actor: StaffActor): AttentionDefinition[] {
+  const all = canViewAllOrders(actor.permissions);
+  return ATTENTION_GROUPS.filter((group) => all || !group.ownerAdminOnly);
+}
+
+function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   return Prisma.sql`
   o.id, o.order_number, o.source, o.recipient_name, o.lifecycle_status,
   o.total_pkr, o.created_at, o.payment_verified_at, o.external_reference,
   o.order_version, o.recipient_phone, o.delivery_address, o.order_note,
   o.subtotal_pkr, o.delivery_charge_pkr, o.dispatched_at, o.delivered_at,
-  o.payment_method, o.payment_reference,
-  ${issue} AS payment_issue,
+  o.payment_method, o.payment_reference, o.checklist_epoch,
+  ${paymentIssueSql(actor)} AS payment_issue,
+  ${slaOverdueSql(slaHours)} AS sla_overdue,
   (SELECT count(*)::int FROM checklist_steps c
     WHERE c.order_id = o.id AND c.is_completed) AS completed_steps`;
 }
@@ -127,9 +179,12 @@ function toRow(row: Row): StaffOrderRow {
       : null,
     lifecycle_status: row.lifecycle_status,
     completed_steps: row.completed_steps,
-    // Tracking numbers arrive with Slice 2B; attention groups with Slice 4B.
+    // Tracking numbers arrive with Slice 2B.
     tracking_number: null,
-    attention_reasons: [],
+    attention_reasons: [
+      ...(row.payment_issue ? (["PAYMENT_ISSUE"] as const) : []),
+      ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : [])
+    ],
     total_pkr: row.total_pkr.toFixed(2),
     created_at: row.created_at.toISOString(),
     payment_verified_at: row.payment_verified_at?.toISOString() ?? null
@@ -145,7 +200,27 @@ export async function listStaffOrders(
   page_size: number;
   total: number;
 }> {
-  const view = VIEWS[query.view];
+  const sla = (await getOperationsSettings()).sla_unstarted_hours;
+  const group = query.reason
+    ? ATTENTION_GROUPS.find((entry) => entry.reason === query.reason)
+    : undefined;
+  const view = group
+    ? {
+        // A group filter spans every view the actor may see.
+        where: visibleGroups(actor).includes(group)
+          ? group.condition(actor, sla)
+          : Prisma.sql`FALSE`,
+        order: Prisma.sql`o.payment_verified_at ASC NULLS LAST, o.order_number ASC`,
+        fullAccessOnly: false
+      }
+    : query.reason
+      ? {
+          // A group whose slice has not shipped yet is empty.
+          where: Prisma.sql`FALSE`,
+          order: Prisma.sql`o.order_number ASC`,
+          fullAccessOnly: false
+        }
+      : VIEWS[query.view];
   if (view.fullAccessOnly && !canViewAllOrders(actor.permissions)) {
     throw new DomainError(
       "FORBIDDEN",
@@ -170,7 +245,7 @@ export async function listStaffOrders(
   const offset = (query.page - 1) * query.page_size;
   const [rows, counted] = await Promise.all([
     prisma.$queryRaw<Row[]>(Prisma.sql`
-      SELECT ${columns(actor)} FROM orders o
+      SELECT ${columns(actor, sla)} FROM orders o
        WHERE ${where}
        ORDER BY ${view.order}
        LIMIT ${query.page_size} OFFSET ${offset}`),
@@ -194,13 +269,14 @@ export async function getStaffOrder(
   id: string
 ): Promise<StaffOrder | null> {
   if (!UUID_PATTERN.test(id)) return null;
+  const sla = (await getOperationsSettings()).sla_unstarted_hours;
   const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
-    SELECT ${columns(actor)} FROM orders o
+    SELECT ${columns(actor, sla)} FROM orders o
      WHERE o.id = ${id}::uuid AND ${staffOrderScope(actor)}`);
   const row = rows[0];
   if (!row) return null;
   const canViewAll = canViewAllOrders(actor.permissions);
-  const [items, steps, events] = await Promise.all([
+  const [items, steps, events, notes] = await Promise.all([
     prisma.orderItem.findMany({
       where: { orderId: row.id },
       orderBy: { productTitle: "asc" },
@@ -212,11 +288,16 @@ export async function getStaffOrder(
         lineTotalPkr: true
       }
     }),
-    prisma.checklistStep.findMany({
-      where: { orderId: row.id },
-      orderBy: { stepNumber: "asc" },
-      select: { stepNumber: true, isCompleted: true, completedAt: true }
-    }),
+    prisma.$queryRaw<
+      Array<{
+        step_number: number;
+        is_completed: boolean;
+        completed_at: Date | null;
+        completed_by_name: string | null;
+      }>
+    >`SELECT c.step_number, c.is_completed, c.completed_at, u.name AS completed_by_name
+        FROM checklist_steps c LEFT JOIN users u ON u.id = c.completed_by
+       WHERE c.order_id = ${row.id}::uuid ORDER BY c.step_number`,
     // Payment events are for Owner and Admin only.
     canViewAll
       ? prisma.paymentEvent.findMany({
@@ -224,11 +305,23 @@ export async function getStaffOrder(
           orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
           take: 50
         })
-      : Promise.resolve([])
+      : Promise.resolve([]),
+    prisma.$queryRaw<
+      Array<{ id: string; author_name: string; body: string; created_at: Date }>
+    >`SELECT n.id, u.name AS author_name, n.body, n.created_at
+        FROM order_notes n JOIN users u ON u.id = n.author_id
+       WHERE n.order_id = ${row.id}::uuid ORDER BY n.created_at, n.id`
   ]);
   const canReadAddress = hasPermission(actor.permissions, "order.address.read");
   return {
     ...toRow(row),
+    checklist_epoch: row.checklist_epoch,
+    exception_notes: notes.map((note) => ({
+      id: note.id,
+      author_name: note.author_name,
+      body: note.body,
+      created_at: note.created_at.toISOString()
+    })),
     payment_reference: canViewAll ? row.payment_reference : null,
     payment_events: events.map((event) => ({
       id: event.id,
@@ -258,9 +351,100 @@ export async function getStaffOrder(
       line_total: item.lineTotalPkr.toFixed(2)
     })),
     checklist: steps.map((step) => ({
-      step_number: step.stepNumber,
-      is_completed: step.isCompleted,
-      completed_at: step.completedAt?.toISOString() ?? null
+      step_number: step.step_number,
+      is_completed: step.is_completed,
+      completed_at: step.completed_at?.toISOString() ?? null,
+      completed_by_name: step.completed_by_name
     }))
+  };
+}
+
+/** Counts for the Needs attention groups the actor may see, in group order. */
+export async function getAttentionSummary(
+  actor: StaffActor
+): Promise<{ groups: AttentionGroup[] }> {
+  const sla = (await getOperationsSettings()).sla_unstarted_hours;
+  const groups = await Promise.all(
+    visibleGroups(actor).map(async (group) => {
+      const counted = await prisma.$queryRaw<
+        Array<{ total: number }>
+      >(Prisma.sql`
+        SELECT count(*)::int AS total FROM orders o
+         WHERE ${staffOrderScope(actor)} AND ${group.condition(actor, sla)}`);
+      return { reason: group.reason, count: counted[0]?.total ?? 0 };
+    })
+  );
+  return { groups };
+}
+
+const TIMELINE_LABELS: Record<string, string> = {
+  ORDER_CREATED: "Order placed",
+  PAYMENT_VERIFIED: "Payment verified (gateway)",
+  PAYMENT_VERIFIED_MANUAL: "Payment confirmed manually",
+  PAYMENT_REJECTED: "Payment event rejected",
+  PAYMENT_EVENT_REVIEWED: "Payment event reviewed",
+  CHECKLIST_STEP_COMPLETED: "Checklist step completed",
+  CHECKLIST_STEP_UNDONE: "Checklist step undone",
+  ORDER_NOTE_ADDED: "Note added"
+};
+const OWNER_ADMIN_EVENTS = new Set([
+  "PAYMENT_REJECTED",
+  "PAYMENT_EVENT_REVIEWED"
+]);
+
+/** What happened to an order, oldest first. Null when it is outside the scope. */
+export async function getOrderTimeline(
+  actor: StaffActor,
+  id: string
+): Promise<{
+  items: Array<{
+    at: string;
+    kind: string;
+    label: string;
+    actor_name: string | null;
+  }>;
+} | null> {
+  if (!UUID_PATTERN.test(id)) return null;
+  const visible = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT o.id FROM orders o WHERE o.id = ${id}::uuid AND ${staffOrderScope(actor)}`);
+  if (!visible[0]) return null;
+  const types = Object.keys(TIMELINE_LABELS).filter(
+    (type) =>
+      canViewAllOrders(actor.permissions) || !OWNER_ADMIN_EVENTS.has(type)
+  );
+  const rows = await prisma.$queryRaw<
+    Array<{
+      created_at: Date;
+      event_type: string;
+      details: { step_number?: number } | null;
+      actor_name: string | null;
+      note_body: string | null;
+    }>
+  >(Prisma.sql`
+    SELECT a.created_at, a.event_type, a.details, u.name AS actor_name, n.body AS note_body
+      FROM audit_events a
+      LEFT JOIN users u ON u.id = a.actor_id
+      LEFT JOIN order_notes n
+             ON a.event_type = 'ORDER_NOTE_ADDED' AND n.id::text = a.details ->> 'note_id'
+     WHERE a.details ->> 'order_id' = ${id}
+       AND a.event_type IN (${Prisma.join(types)})
+     ORDER BY a.created_at, a.id`);
+  return {
+    items: rows.map((row) => {
+      const base = TIMELINE_LABELS[row.event_type] ?? row.event_type;
+      const step = row.details?.step_number;
+      const label =
+        row.event_type === "ORDER_NOTE_ADDED" && row.note_body
+          ? `${base}: ${row.note_body}`
+          : step
+            ? `${base}: step ${step}`
+            : base;
+      return {
+        at: row.created_at.toISOString(),
+        kind: row.event_type,
+        label,
+        actor_name: row.actor_name
+      };
+    })
   };
 }

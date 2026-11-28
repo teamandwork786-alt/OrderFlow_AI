@@ -921,3 +921,83 @@ h1 {
     grid-template-columns: minmax(0, 1fr) 6rem;
   }
 }
+
+/* Slice 2A: checklist, notes, timeline, attention */
+.progress {
+  height: 0.5rem;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.4rem 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--ink);
+}
+
+.attention {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.checklist-steps {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.checklist-steps details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.checklist-steps summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.step-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.note-list,
+.timeline-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.note-list li,
+.timeline-list li {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.notes textarea {
+  width: 100%;
+}

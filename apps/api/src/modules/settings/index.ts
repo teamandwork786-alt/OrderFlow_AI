@@ -10,6 +10,7 @@ import { DomainError } from "../errors/domain-error.js";
  */
 const DELIVERY_CHARGE_KEY = "delivery_charge_pkr";
 const SLA_KEY = "sla_unstarted_hours";
+const ADMIN_STAFF_MODE_KEY = "admin_can_perform_staff_tasks";
 
 interface Actor {
   id: string;
@@ -66,15 +67,50 @@ export async function getOperationsSettings(
       500
     );
   }
-  return { delivery_charge_pkr: charge.toFixed(2), sla_unstarted_hours: sla };
+  return {
+    delivery_charge_pkr: charge.toFixed(2),
+    sla_unstarted_hours: sla,
+    admin_can_perform_staff_tasks: await getAdminStaffMode(transaction)
+  };
+}
+
+/** Whether Admin may complete checklist steps (PRD FR-05). The Owner never needs it. */
+export async function getAdminStaffMode(
+  transaction: Prisma.TransactionClient = prisma
+): Promise<boolean> {
+  const value = await readValue(transaction, ADMIN_STAFF_MODE_KEY);
+  return value === true;
+}
+
+/** Only the Owner calls this (`settings.owner`), online, with a reason. */
+export async function setAdminStaffMode(
+  actor: Actor,
+  input: { enabled: boolean; reason: string },
+  correlationId: string
+): Promise<OperationsSettings> {
+  return prisma.$transaction(async (transaction) => {
+    const before = await getAdminStaffMode(transaction);
+    if (before !== input.enabled) {
+      await change(
+        transaction,
+        actor,
+        ADMIN_STAFF_MODE_KEY,
+        before,
+        input.enabled,
+        input.reason,
+        correlationId
+      );
+    }
+    return getOperationsSettings(transaction);
+  });
 }
 
 async function change(
   transaction: Prisma.TransactionClient,
   actor: Actor,
   key: string,
-  oldValue: string | number,
-  newValue: string | number,
+  oldValue: string | number | boolean,
+  newValue: string | number | boolean,
   reason: string,
   correlationId: string
 ): Promise<void> {

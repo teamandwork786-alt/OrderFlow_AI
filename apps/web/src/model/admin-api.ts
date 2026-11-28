@@ -141,3 +141,17 @@ export async function updateSettings(change: {
     )
   );
 }
+
+export async function updateAdminStaffMode(change: {
+  enabled: boolean;
+  reason: string;
+}): Promise<OperationsSettings> {
+  return OperationsSettingsSchema.parse(
+    await sendWithCsrf(
+      "PATCH",
+      "/api/v1/settings/admin-staff-mode",
+      JSON.stringify(change),
+      true
+    )
+  );
+}

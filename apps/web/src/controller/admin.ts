@@ -10,6 +10,7 @@ import {
   fetchEmailOutbox,
   fetchSettings,
   updateProduct,
+  updateAdminStaffMode,
   updateProductImage,
   updateSettings,
   uploadProductImages,
@@ -93,6 +94,20 @@ export function useUpdateSettings() {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["settings"] }),
         client.invalidateQueries({ queryKey: ["products"] })
+      ]);
+    }
+  });
+}
+
+/** The Admin staff-mode switch also changes what /me reports for Admins. */
+export function useUpdateAdminStaffMode() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: updateAdminStaffMode,
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["settings"] }),
+        client.invalidateQueries({ queryKey: ["current-user"] })
       ]);
     }
   });

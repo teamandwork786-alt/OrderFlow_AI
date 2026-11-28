@@ -122,6 +122,7 @@ model Order {
   items              OrderItem[]
   checklistSteps     ChecklistStep[]
   emailOutbox        EmailOutbox?
+  OrderNote          OrderNote[]
 
   @@index([customerUserId, createdAt(sort: Desc)], map: "orders_customer_user_id_created_at_idx")
   @@index([lifecycleStatus, paymentVerifiedAt], map: "orders_queue_idx")
@@ -228,4 +229,16 @@ model PaymentEvent {
   @@unique([provider, providerEventId], map: "payment_events_provider_event_key")
   @@index([orderId, receivedAt(sort: Desc)], map: "payment_events_order_received_idx")
   @@map("payment_events")
+}
+
+model OrderNote {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order    @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt], map: "order_notes_order_created_idx")
+  @@map("order_notes")
 }

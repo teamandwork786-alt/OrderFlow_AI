@@ -42,3 +42,17 @@ Found by the AI agent while building Slice 1F. Nothing below has been applied to
 | Checkout destination | The plan says the customer pays through the mock gateway. Checkout still ends on My order (existing tests rely on it) and shows a Pay now link to `/pay/<order number>`. Decision needed: redirect straight to the pay page after checkout. |
 | Gateway method value | A gateway payment stores no method (the database allows only the four manual methods) and is shown as `GATEWAY`. Decision needed: keep, or add a fifth stored value. |
 
+
+
+## 2026-11-28: Slice 2A gaps found while implementing the staff workspace
+
+Found by the AI agent while building Slice 2A. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Needs attention endpoint and filter | PRD FR-03 names the groups but no route. Taken for now: `GET /orders/attention` returns the groups the caller may see with counts, and `GET /orders?reason=` filters the queue and ignores `view`. Decision needed: confirm, or fold the counts into the list response. |
+| Definition of `SLA_OVERDUE` | Taken for now: order is `PAID`, no checklist step is done, and `payment_verified_at` is older than `sla_unstarted_hours`. Visible to every profile that can see the order. Decision needed: confirm, or also count `PREPARING` orders that stall. |
+| Timeline content | PRD does not list timeline entries. Taken for now: order placed, payment verified (gateway or manual), checklist steps completed and undone, notes (with their text). Dispatch, delivery, cancellation and refunds are added by their slices. Payment rejection and review entries are shown to Owner and Admin only. Decision needed: confirm. |
+| Who may undo a step | Taken for now: anyone holding the permission for that step may undo the latest completed step, not only the person who completed it. Decision needed: confirm, or restrict to the same user. |
+| Four-item navigation | The plan says Slice 2A has a four-item staff navigation, but Refund Applications (5A) and Reports (5B) pages do not exist yet. Taken for now: only entries for pages that exist are shown. Decision needed: confirm, or add the two entries early as disabled placeholders. |
+| Note text in the timeline | Notes are free text typed by staff and appear in the timeline for every profile that can open the order. Staff are told in the form that notes are permanent. Decision needed: confirm, or show only "Note added" in the timeline. |

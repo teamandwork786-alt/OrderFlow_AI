@@ -99,6 +99,24 @@ const eventDetails = {
       order_id: z.string().uuid().optional()
     })
     .strict(),
+  CHECKLIST_STEP_COMPLETED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      step_number: z.number().int().min(1).max(5)
+    })
+    .strict(),
+  CHECKLIST_STEP_UNDONE: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      step_number: z.number().int().min(1).max(5)
+    })
+    .strict(),
+  // The note text is never copied into the audit trail.
+  ORDER_NOTE_ADDED: z
+    .object({ order_id: z.string().uuid(), note_id: z.string().uuid() })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

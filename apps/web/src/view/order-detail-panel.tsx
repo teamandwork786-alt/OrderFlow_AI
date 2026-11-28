@@ -4,17 +4,19 @@ import { useCurrentUser } from "../controller/auth.js";
 import { useStaffOrder } from "../controller/orders.js";
 import { formatPkr, parseMoney } from "../model/money.js";
 import {
-  CHECKLIST_STEPS,
   LIFECYCLE_LABEL,
   PAYMENT_LABEL,
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
+import { ChecklistSection } from "./checklist-section.js";
+import { NotesSection } from "./notes-section.js";
 import { PaymentSection } from "./payment-section.js";
+import { TimelineSection } from "./timeline-section.js";
 
 /**
- * The right pane of Orders. Slice 1F adds the payment section; Slice 2A adds
- * the checklist actions, notes and timeline.
+ * The right pane of Orders: facts, items, payment (1F), the checklist, notes
+ * and timeline (2A).
  */
 export function OrderDetailPanel({ orderId }: { orderId: string }) {
   const order = useStaffOrder(orderId);
@@ -129,31 +131,12 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
             canReview={hasPermission(permissions, "system.manage")}
           />
 
-          <h3>Checklist</h3>
-          <p className="hint">
-            {data.completed_steps} of 5 steps done.
-            {data.payment_status === "AWAITING_PAYMENT" &&
-              " Steps start once payment is verified."}
-          </p>
-          <ol className="detail-steps">
-            {CHECKLIST_STEPS.map((label, index) => {
-              const step = data.checklist.find(
-                (entry) => entry.step_number === index + 1
-              );
-              return (
-                <li key={label}>
-                  <span>{label}</span>{" "}
-                  <span
-                    className={
-                      step?.is_completed ? "pill pill-ok" : "pill pill-quiet"
-                    }
-                  >
-                    {step?.is_completed ? "Done" : "Not done"}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <ChecklistSection order={data} />
+          <NotesSection
+            order={data}
+            canRecord={hasPermission(permissions, "order.exception.record")}
+          />
+          <TimelineSection orderId={data.id} />
         </>
       )}
     </section>
