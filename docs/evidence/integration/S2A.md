@@ -1,6 +1,6 @@
 # S2A: Staff workspace, step-level checklist, notes, timeline and Admin staff mode
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:22:30+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:24:39+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `f14adfc` |
 | Fix commits | none |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `c970796` |
+| Merge commit | `c3ff711` |
+| Tag | `integrated-S2A` (annotated) |
 | Migration | `0007_checklist_notes` |
 
 ## B. Gate 1 - Slice Readiness
@@ -58,6 +58,11 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:22:20+05:00 | Branch verification (verify-all.sh S2A-branch checklist) | Gate 2 | lint, typecheck, format, build; disposable unit and SQL; guarded migrate and seed; npm run test:e2e -- checklist | all exit 0; unit 161/161; SQL 53/53; orderflow_e2e at 0007; browser 1/1 |
 | 2026-11-29T02:22:30+05:00 | Implementation commit f14adfc with the guide's exact message | Prompt 04 step 9 | git add -A (39 staged, all in the S2A manifest); git commit -F <message from DELIVERY_GUIDE.md> | f14adfc: feat(2A): staff workspace, step-level checklist, notes, timeline, Admin staff mode |
 | 2026-11-29T02:22:30+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S2A df7e1b4 | 13 PASS, 1 FAIL/REVIEW |
+| 2026-11-29T02:22:30+05:00 | Branch evidence commit c970796 | Prompt 01 step 8 | gen-record.mjs S2A branch; logs copied; carried sections re-appended | c970796 |
+| 2026-11-29T02:22:30+05:00 | Merged into main: c3ff711 | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/2A-staff-workspace -m 'merge: Slice 2A staff workspace, step-level checklist, notes, timeline and Admin staff mode into main' | merge c3ff711, parents df7e1b4 c970796, no conflicts, tree identical to branch tip c970796 |
+| 2026-11-29T02:24:39+05:00 | Reviewed the Gate 3 REVIEW item | A REVIEW item must be explained | read the matched lines of 0007 | false positive: BEFORE TRUNCATE guard trigger that blocks truncation of order_notes |
+| 2026-11-29T02:24:39+05:00 | Annotated tag integrated-S2A on merge c3ff711 | Prompt 04 step 10 | git tag -a integrated-S2A c3ff711 | tag -> c3ff711 |
+| 2026-11-29T02:24:39+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S2A df7e1b4 | 13 PASS, 1 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -159,6 +164,7 @@ No TODO/FIXME/console.log/ts-ignore in src (new)           PASS (total hits 0, n
 ```
 
 - Migration 0007 replaces orders_guard_update (CREATE OR REPLACE). trigger-compare.sh against 0006: 0 conditions missing; added 'checklist_epoch only increases' (stronger).
+- Gate 3 REVIEW item 'Destructive statements in new migrations' is a false positive of the agent's pattern: the matched lines are CREATE TRIGGER order_notes_no_truncate BEFORE TRUNCATE ON order_notes, a guard that prevents truncation of the append-only notes table (AGENTS 5.4). Reviewed by the agent at 2026-11-29T02:24+05:00; no destructive statement in 0007.
 
 ## I. Gate 4 - Regression / integration
 
@@ -181,8 +187,50 @@ end=2026-11-29T02:22:23+05:00 tree=39 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S2A-main head=c3ff711 branch=main start=2026-11-29T02:22:30+05:00
+lint exit=0 start=2026-11-29T02:22:30+05:00 end=2026-11-29T02:22:33+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:22:33+05:00 end=2026-11-29T02:22:46+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:22:46+05:00 end=2026-11-29T02:22:50+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:22:50+05:00 end=2026-11-29T02:23:04+05:00 last="PASS built in 2.17s"
+test exit=0 start=2026-11-29T02:23:04+05:00 end=2026-11-29T02:23:25+05:00 Test Files  15 passed (15) | Tests  161 passed (161) | dropped orderflow_t_20261129022304_2564394 
+test:sql exit=0 start=2026-11-29T02:23:25+05:00 end=2026-11-29T02:23:40+05:00 Test Files  7 passed (7) | Tests  53 passed (53) | dropped orderflow_t_20261129022325_2565682 
+e2e-migrate-seed exit=0 orderflow_e2e: 7 applied, last 0007_checklist_notes; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL] exit=0 start=2026-11-29T02:23:44+05:00 end=2026-11-29T02:24:25+05:00 1 skipped 24 passed (39.5s)  traces=25
+end=2026-11-29T02:24:27+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S2A (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S2A (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S2A (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S2A (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  15 passed (15) / Tests  161 passed (161) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  7 passed (7) / Tests  53 passed (53) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | 1 skipped 24 passed (39.5s)  traces=25 | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A01 | Integration | api/tests/checklist.integration.test.ts: 2A-A01 steps run in order, only the latest can be undone, step 1 moves the lifecycle (scenario 7) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A02 | Security/Permission | api/tests/checklist.integration.test.ts: 2A-A02 each profile can act only on its steps; undo needs the same permission (scenario 33) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A03 | Security/Permission | api/tests/checklist.integration.test.ts: 2A-A03 Admin cannot act by default, can after the Owner switches it on, and is refused again after it is off (scenarios 34, 64) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A04 | Negative | api/tests/checklist.integration.test.ts: 2A-A04 only PAID or PREPARING orders can be worked; others are refused or hidden | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A05 | Negative | api/tests/checklist.integration.test.ts: 2A-A05 a wrong checklist epoch, a repeated request id and a reused id are handled | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A06 | Integration | api/tests/checklist.integration.test.ts: 2A-A06 two staff completing the same step at once: exactly one succeeds | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A07 | Negative | api/tests/checklist.integration.test.ts: 2A-A07 anonymous, customer and capability-only callers are refused; CSRF is required | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A08 | Integration | api/tests/checklist.integration.test.ts: 2A-A08 the detail carries the epoch, who completed a step and the notes | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A09 | Integration | api/tests/checklist.integration.test.ts: 2A-A09 all three staff profiles, Admin and Owner can add a note; it is stored with its author | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A10 | BVA | api/tests/checklist.integration.test.ts: 2A-A10 length, blank text, roles, scope, CSRF and idempotency are enforced | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A11 | Integration | api/tests/checklist.integration.test.ts: 2A-A11 the timeline lists what happened in order, without personal data; payment problems are Owner-only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A12 | Integration | api/tests/checklist.integration.test.ts: 2A-A12 SLA_OVERDUE marks only paid orders with no step done that waited past the limit (scenario 46) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-A13 | Security/Permission | api/tests/checklist.integration.test.ts: 2A-A13 the attention summary returns each visible group with its count, by role | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S01 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S01 order notes are append-only, even for the owner role (scenario 18) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S02 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S02 a note has an order, an author and 1 to 500 non-blank characters | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S03 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S03 the checklist epoch starts at 0, only increases, and the app role cannot write it | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S04 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S04 the app role may complete and undo steps, and change nothing else on them | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S05 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S05 admin_can_perform_staff_tasks is seeded false and the app role can only update its value | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-S06 | SQL contract | api/tests/sql/checklist-notes.test.ts: 2A-S06 the read-only role cannot read notes; the audit lookup index exists; the migration is applied | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-05 (five-step checklist, step-level permissions, epoch), notes, timeline, Needs attention, Admin staff mode 2A-E01 | Browser E2E | web/tests/e2e/checklist.spec.ts:44:1: 2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -196,11 +244,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/2A-staff-workspace -m "merge: Slice 2A staff workspace, step-level checklist, notes, timeline and Admin staff mode into main"`
+- Merge commit: `c3ff711` (2026-11-29T02:22:30+05:00), parents `df7e1b4 c970796`
+- Conflicts: none
+- Tag: `integrated-S2A` (annotated) on the merge commit
+- Branch frozen: tip `c970796`; recorded tip at merge `c970796`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `f10317c8142953a10ac6ff2bf8e08703619b978f`; retrieve with `git show integrated-S2A:plan.md`; snapshot `docs/plan-history/plan-after-S2A.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -232,7 +284,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation f14adfc, fixes none, merge (pending)
-- Logs: `docs/evidence/integration/logs/S2A-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2A-branch/`
+- Commits: skeleton n/a, implementation f14adfc, fixes none, merge c3ff711
+- Logs: `docs/evidence/integration/logs/S2A-branch/`, `docs/evidence/integration/logs/S2A-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2A-branch/`, `~/orderflow-integration-work/e2e-artifacts/S2A-main/`
 - Test ids: 2A-A01, 2A-A02, 2A-A03, 2A-A04, 2A-A05, 2A-A06, 2A-A07, 2A-A08, 2A-A09, 2A-A10, 2A-A11, 2A-A12, 2A-A13, 2A-S01, 2A-S02, 2A-S03, 2A-S04, 2A-S05, 2A-S06, 2A-E01
+
+## Slice report
+
+```text
+Slice: S2A Staff workspace, step-level checklist, notes, timeline and Admin staff mode
+Branch: slice/2A-staff-workspace (tip c970796, frozen: yes)
+Implementation commit: f14adfc
+Fix commits: none
+Merge commit: c3ff711   Tag: integrated-S2A
+Migration applied (orderflow_e2e and disposable test databases only): 0007_checklist_notes
+Files applied: 39 (new=13, replace-unchanged=24, replace-with-local-change=2)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 161 passed (161); SQL exit=0, 53 passed (53); browser e2e[checklist] exit=0 1 passed (19.4s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 161 passed (161); SQL exit=0, 53 passed (53); browser e2e[ALL] exit=0 1 skipped 24 passed (39.5s)  traces=25
+Gates (agent checks): G1 items present; G2 see tables; G3 REVIEW items; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 3 (section N).
+Current main: c3ff711 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
