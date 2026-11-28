@@ -1,0 +1,16 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test orders-queue --output /home/pasha/orderflow-integration-work/e2e-artifacts/S1E-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 2 tests using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/orders-queue.spec.ts:49:1 › 1E-E01 to E06 staff queue, manual order, search and scope (6.7s)
+  -  2 apps/web/tests/e2e/orders-queue.spec.ts:199:1 › 1E-E07 initial queue render with 100 active orders is under 3 seconds (opt-in)
+
+  1 skipped
+  1 passed (7.6s)
