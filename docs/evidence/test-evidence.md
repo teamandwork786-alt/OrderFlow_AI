@@ -192,3 +192,13 @@ Method: the SQL and integration tests were written first; the SQL file was run b
 - A person reading an outbox email by eye, and confirming the wording.
 - The `Referrer-Policy: no-referrer` header for the web page itself: the Vite preview server cannot set per-route headers, so the page sets `<meta name="referrer">`; the API response header is tested.
 - Gate decisions: none recorded.
+
+---
+
+## Local integration results (agent)
+
+Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+
+| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
+|---|---|---|---|---|---|
+| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |

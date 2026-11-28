@@ -1,0 +1,15 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test confirmation-email --output /home/pasha/orderflow-integration-work/e2e-artifacts/S1C-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 2 tests using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/confirmation-email.spec.ts:45:1 › 1C-E01 to E04 confirmation email, outbox and status link (6.1s)
+  ✓  2 apps/web/tests/e2e/confirmation-email.spec.ts:133:1 › 1C-E05 the status link page and outbox are usable at phone width (1.3s)
+
+  2 passed (8.3s)

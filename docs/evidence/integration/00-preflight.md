@@ -10,7 +10,7 @@ URLs are never shown.
 - Supervised by: (human to fill)
 - Repository: local `ISE_PROJECT`, git identity as configured (not changed)
 - Delivery: `~/Downloads/orderflow-delivery/` (confirmed by the user; identical to `orderflow-delivery.zip`)
-- Status of this file: written 2026-11-29T01:40+05:00 (untracked on main); committed 2026-11-29T01:56+05:00 as part of the evidence skeleton, the first commit on `slice/1C-email-status-link` (prompt 04, section 10)
+- Status of this file: written 2026-11-29T01:40+05:00 (untracked on main); committed 2026-11-29T01:58:57+05:00 (commit 1752626) as part of the evidence skeleton, the first commit on `slice/1C-email-status-link` (prompt 04, section 10)
 
 ## 1. Summary of results
 

@@ -1,0 +1,11 @@
+label=S1C-branch head=1752626 branch=slice/1C-email-status-link start=2026-11-29T01:59:21+05:00
+lint exit=0 start=2026-11-29T01:59:21+05:00 end=2026-11-29T01:59:23+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T01:59:23+05:00 end=2026-11-29T01:59:33+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T01:59:33+05:00 end=2026-11-29T01:59:35+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T01:59:35+05:00 end=2026-11-29T01:59:46+05:00 last="✓ built in 1.71s"
+test exit=0 start=2026-11-29T01:59:46+05:00 end=2026-11-29T01:59:56+05:00 Test Files  9 passed (9) | Tests  85 passed (85) | dropped orderflow_t_20261129015946_2492753 
+test:sql exit=0 start=2026-11-29T01:59:56+05:00 end=2026-11-29T02:00:08+05:00 Test Files  3 passed (3) | Tests  24 passed (24) | dropped orderflow_t_20261129015956_2493662 
+e2e-migrate-seed exit=0 orderflow_e2e: 3 applied, last 0003_email_outbox; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[confirmation-email] exit=0 start=2026-11-29T02:00:11+05:00 end=2026-11-29T02:00:20+05:00 2 passed (8.3s)  traces=2
+end=2026-11-29T02:00:23+05:00 tree=35 changed paths
