@@ -246,13 +246,23 @@ model OrderNote {
 }
 
 model Dispatch {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  orderId        String   @unique(map: "dispatches_one_per_order") @map("order_id") @db.Uuid
-  trackingNumber String   @map("tracking_number") @db.VarChar(30)
-  courierName    String?  @map("courier_name") @db.VarChar(50)
-  dispatchedBy   String   @map("dispatched_by") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  order          Order    @relation(fields: [orderId], references: [id])
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId          String    @unique(map: "dispatches_one_per_order") @map("order_id") @db.Uuid
+  trackingNumber   String    @map("tracking_number") @db.VarChar(30)
+  courierName      String?   @map("courier_name") @db.VarChar(50)
+  isOffline        Boolean   @default(false) @map("is_offline")
+  clientOccurredAt DateTime? @map("client_occurred_at") @db.Timestamptz(6)
+  dispatchedBy     String    @map("dispatched_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  order            Order     @relation(fields: [orderId], references: [id])
 
   @@map("dispatches")
+}
+
+model OfflineConflictReview {
+  auditEventId String   @id @map("audit_event_id") @db.Uuid
+  reviewedBy   String   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime @default(now()) @map("reviewed_at") @db.Timestamptz(6)
+
+  @@map("offline_conflict_reviews")
 }

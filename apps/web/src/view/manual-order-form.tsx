@@ -1,3 +1,4 @@
+import { OfflineNote, useIsOnline } from "./offline-note.js";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useDeliveryCharge, useProducts } from "../controller/storefront.js";
@@ -79,6 +80,7 @@ function ManualOrderFields({
   manual: ReturnType<typeof useManualOrder>;
   loading: boolean;
 }) {
+  const online = useIsOnline();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -310,10 +312,11 @@ function ManualOrderFields({
           <button
             className="button button-primary"
             type="submit"
-            disabled={!ready || manual.isPending}
+            disabled={!online || !ready || manual.isPending}
           >
             {manual.isPending ? "Creating…" : "Create order"}
           </button>
+          <OfflineNote what="Creating an order" />
           {problem && (
             <span className="form-error" role="alert">
               {describe(problem)}

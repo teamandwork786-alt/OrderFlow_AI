@@ -3,6 +3,12 @@ import type { OperationsSettings } from "@orderflow/shared";
 import { prisma } from "../../db/prisma.js";
 import { createAuditEvent } from "../audit/index.js";
 import { DomainError } from "../errors/domain-error.js";
+import {
+  findStoredResult,
+  hashPayload,
+  lockKey,
+  storeResult
+} from "../idempotency/index.js";
 
 /**
  * System settings (PRD section 7). Each slice seeds its own keys in its own
@@ -11,6 +17,7 @@ import { DomainError } from "../errors/domain-error.js";
 const DELIVERY_CHARGE_KEY = "delivery_charge_pkr";
 const SLA_KEY = "sla_unstarted_hours";
 const ADMIN_STAFF_MODE_KEY = "admin_can_perform_staff_tasks";
+const OFFLINE_OVERRIDE_KEY = "allow_offline_dispatch_override";
 
 interface Actor {
   id: string;
@@ -70,7 +77,9 @@ export async function getOperationsSettings(
   return {
     delivery_charge_pkr: charge.toFixed(2),
     sla_unstarted_hours: sla,
-    admin_can_perform_staff_tasks: await getAdminStaffMode(transaction)
+    admin_can_perform_staff_tasks: await getAdminStaffMode(transaction),
+    allow_offline_dispatch_override:
+      await getOfflineDispatchOverride(transaction)
   };
 }
 
@@ -101,6 +110,68 @@ export async function setAdminStaffMode(
         correlationId
       );
     }
+    return getOperationsSettings(transaction);
+  });
+}
+
+/**
+ * The Owner's offline dispatch override (PRD FR-07). Read by the offline sync
+ * under the same transaction that applies a queued dispatch, so a device that
+ * cached `true` earlier grants nothing by itself.
+ */
+export async function getOfflineDispatchOverride(
+  transaction: Prisma.TransactionClient = prisma
+): Promise<boolean> {
+  const value = await readValue(transaction, OFFLINE_OVERRIDE_KEY);
+  return value === true;
+}
+
+/** Owner only (`settings.owner`), online, with a reason. Repeats are idempotent. */
+export async function setOfflineDispatchOverride(
+  actor: Actor,
+  input: { request_id: string; enabled: boolean; reason: string },
+  correlationId: string
+): Promise<OperationsSettings> {
+  const payloadHash = hashPayload({
+    enabled: input.enabled,
+    reason: input.reason
+  });
+  return prisma.$transaction(async (transaction) => {
+    await lockKey(transaction, actor.id, input.request_id);
+    const stored = await findStoredResult(
+      transaction,
+      actor.id,
+      input.request_id
+    );
+    if (stored) {
+      if (stored.payloadHash !== payloadHash) {
+        throw new DomainError(
+          "IDEMPOTENCY_CONFLICT",
+          "This request id was already used with different details.",
+          409
+        );
+      }
+      return getOperationsSettings(transaction);
+    }
+    const before = await getOfflineDispatchOverride(transaction);
+    if (before !== input.enabled) {
+      await change(
+        transaction,
+        actor,
+        OFFLINE_OVERRIDE_KEY,
+        before,
+        input.enabled,
+        input.reason,
+        correlationId
+      );
+    }
+    await storeResult(transaction, {
+      actorId: actor.id,
+      requestId: input.request_id,
+      payloadHash,
+      responseStatus: 200,
+      responseBody: { enabled: input.enabled }
+    });
     return getOperationsSettings(transaction);
   });
 }

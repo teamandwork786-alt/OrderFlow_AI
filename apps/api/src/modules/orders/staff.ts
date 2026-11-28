@@ -38,6 +38,7 @@ interface Row {
   tracking_number: string | null;
   payment_issue: boolean;
   sla_overdue: boolean;
+  offline_conflict: boolean;
   checklist_epoch: number;
 }
 
@@ -74,6 +75,23 @@ function slaOverdueSql(slaHours: number): Prisma.Sql {
   )`;
 }
 
+/**
+ * OFFLINE_CONFLICT (FR-07, scenario 24), Owner and Admin only: the order has a
+ * rejected offline item that nobody has reviewed yet.
+ */
+const OFFLINE_CONFLICT_SQL = Prisma.sql`EXISTS (
+  SELECT 1 FROM audit_events a
+   WHERE a.event_type = 'OFFLINE_ACTION_REJECTED'
+     AND a.details ->> 'order_id' = o.id::text
+     AND NOT EXISTS (
+       SELECT 1 FROM offline_conflict_reviews r WHERE r.audit_event_id = a.id))`;
+
+function offlineConflictSql(actor: StaffActor): Prisma.Sql {
+  return canViewAllOrders(actor.permissions)
+    ? OFFLINE_CONFLICT_SQL
+    : Prisma.sql`FALSE`;
+}
+
 function paymentIssueSql(actor: StaffActor): Prisma.Sql {
   return canViewAllOrders(actor.permissions)
     ? PAYMENT_ISSUE_SQL
@@ -82,7 +100,7 @@ function paymentIssueSql(actor: StaffActor): Prisma.Sql {
 
 /**
  * The Needs attention groups as data (PRD FR-03). A group is listed when the
- * actor may see it. Later slices add their group here: OFFLINE_CONFLICT (2C),
+ * actor may see it. Later slices add their group here:
  * ADDRESS_CHANGE_REQUEST (4A) and STOCK_ISSUE (3).
  */
 interface AttentionDefinition {
@@ -96,6 +114,11 @@ const ATTENTION_GROUPS: readonly AttentionDefinition[] = [
     reason: "PAYMENT_ISSUE",
     ownerAdminOnly: true,
     condition: (actor) => paymentIssueSql(actor)
+  },
+  {
+    reason: "OFFLINE_CONFLICT",
+    ownerAdminOnly: true,
+    condition: () => OFFLINE_CONFLICT_SQL
   },
   {
     reason: "SLA_OVERDUE",
@@ -117,6 +140,7 @@ function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   o.subtotal_pkr, o.delivery_charge_pkr, o.dispatched_at, o.delivered_at,
   o.payment_method, o.payment_reference, o.checklist_epoch, o.tracking_number,
   ${paymentIssueSql(actor)} AS payment_issue,
+  ${offlineConflictSql(actor)} AS offline_conflict,
   ${slaOverdueSql(slaHours)} AS sla_overdue,
   (SELECT count(*)::int FROM checklist_steps c
     WHERE c.order_id = o.id AND c.is_completed) AS completed_steps`;
@@ -183,6 +207,7 @@ function toRow(row: Row): StaffOrderRow {
     tracking_number: row.tracking_number,
     attention_reasons: [
       ...(row.payment_issue ? (["PAYMENT_ISSUE"] as const) : []),
+      ...(row.offline_conflict ? (["OFFLINE_CONFLICT"] as const) : []),
       ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : [])
     ],
     total_pkr: row.total_pkr.toFixed(2),
@@ -387,11 +412,13 @@ const TIMELINE_LABELS: Record<string, string> = {
   CHECKLIST_STEP_UNDONE: "Checklist step undone",
   ORDER_NOTE_ADDED: "Note added",
   ORDER_DISPATCHED: "Dispatched",
-  ORDER_DELIVERED: "Delivered"
+  ORDER_DELIVERED: "Delivered",
+  OFFLINE_ACTION_REJECTED: "Offline action rejected"
 };
 const OWNER_ADMIN_EVENTS = new Set([
   "PAYMENT_REJECTED",
-  "PAYMENT_EVENT_REVIEWED"
+  "PAYMENT_EVENT_REVIEWED",
+  "OFFLINE_ACTION_REJECTED"
 ]);
 
 /** What happened to an order, oldest first. Null when it is outside the scope. */

@@ -192,17 +192,28 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 2B section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
 ---
 
-## Local integration (agent)
+# Slice 2C workflow log
 
-Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+Date: 2026-11-28
+Branch: `slice/2C-offline` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
 
-| Slice | Delivered code applied | Integration fixes (commits) | Notes |
-|---|---|---|---|
-| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
-| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
-| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
-| S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
-| S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
-| S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
+Implemented, tests first for the SQL and API cases: `0009_offline`, the offline sync service (per-item transactions, state validation, epoch check, permission re-check, Owner and Admin dispatch only under the override), the Owner override setting, the rejected-item audit and review, the OFFLINE_CONFLICT group, the connectivity monitor, device cache, device queue, service worker, dispatch lock and alert, banners, the override control and the Offline sync issues page, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- The server never trusts the client: staff cannot dispatch from the queue even with a forged item, and the override is checked again at sync time.
+- The cache holds no phone or email and is wiped on sign-out; the queue is its own IndexedDB store.
+- The browser spec needed several fixes before it passed (see the evidence file); most were test-setup problems, one was a real defect found by the test (the cache fetched the oldest orders instead of the newest).
+- Two of the four packages named in the plan were not needed and were removed again.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Try offline mode by hand on a phone or tablet in airplane mode; read the alert and banner wording against the PRD.
+- Decide the proposed changes dated 2026-11-28 (Slice 2C section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.

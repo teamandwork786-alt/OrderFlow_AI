@@ -2,10 +2,12 @@ import {
   AdminProductListSchema,
   AdminProductSchema,
   EmailOutboxListSchema,
+  OfflineConflictListSchema,
   OperationsSettingsSchema,
   ProductImageListSchema,
   ProductImageSchema,
   type AdminProduct,
+  type OfflineConflictList,
   type OperationsSettings,
   type ProductImage,
   TrackingStatusSchema,
@@ -153,5 +155,41 @@ export async function updateAdminStaffMode(change: {
       JSON.stringify(change),
       true
     )
+  );
+}
+
+export async function updateOfflineDispatchOverride(change: {
+  request_id: string;
+  enabled: boolean;
+  reason: string;
+}): Promise<OperationsSettings> {
+  return OperationsSettingsSchema.parse(
+    await sendWithCsrf(
+      "PATCH",
+      "/api/v1/settings/offline-dispatch-override",
+      JSON.stringify(change),
+      true
+    )
+  );
+}
+
+export async function fetchOfflineConflicts(
+  status: "open" | "reviewed" | "all",
+  page: number
+): Promise<OfflineConflictList> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/v1/admin/offline-conflicts?status=${status}&page=${page}&page_size=20`,
+    { credentials: "include" }
+  );
+  if (!response.ok) throw await createApiError(response);
+  return OfflineConflictListSchema.parse(await response.json());
+}
+
+export async function reviewOfflineConflict(id: string): Promise<void> {
+  await sendWithCsrf(
+    "POST",
+    `/api/v1/admin/offline-conflicts/${encodeURIComponent(id)}/review`,
+    "{}",
+    true
   );
 }

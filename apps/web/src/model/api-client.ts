@@ -4,6 +4,11 @@ import {
   CurrentUserSchema
 } from "@orderflow/shared";
 
+import { apiBaseUrl } from "./config.js";
+import { connectivity } from "./connectivity.js";
+import { isNetworkError, offlineActionError } from "./network.js";
+import { offlineCache } from "./offline-cache.js";
+
 export interface CurrentUser {
   id: string;
   name: string;
@@ -12,12 +17,12 @@ export interface CurrentUser {
   allowed_checklist_steps: number[];
   flags: {
     admin_can_perform_staff_tasks: boolean;
+    allow_offline_dispatch_override: boolean;
   };
   landing_path: "/shop" | "/orders";
 }
 
-export const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+export { apiBaseUrl };
 
 export type SignInPortal = "customer" | "staff";
 export type SignInMode = "sign-in" | "sign-up";
@@ -37,13 +42,36 @@ export function buildOidcSignInUrl(
   return url.toString();
 }
 
+/**
+ * The signed-in user. Staff accounts are remembered on the device (name, roles,
+ * permissions, flags; no phone or email) so the app can reopen offline. A
+ * network failure falls back to that copy while it is under 12 hours old; an
+ * API answer such as 401 never does.
+ */
 export async function getCurrentUser(): Promise<CurrentUser> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/me`, {
-    credentials: "include"
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/api/v1/me`, {
+      credentials: "include"
+    });
+  } catch (error) {
+    if (isNetworkError(error)) {
+      const remembered = await offlineCache()
+        .lastKnownUser()
+        .catch(() => undefined);
+      if (remembered) return remembered;
+    }
+    throw error;
+  }
   if (!response.ok) throw await createApiError(response);
   const payload: unknown = await response.json();
-  return CurrentUserSchema.parse(payload);
+  const user = CurrentUserSchema.parse(payload);
+  if (user.permissions.includes("orders.read")) {
+    await offlineCache()
+      .begin(user)
+      .catch(() => undefined);
+  }
+  return user;
 }
 
 export async function signOut(): Promise<void> {
@@ -90,6 +118,9 @@ export async function sendWithCsrf(
   body: BodyInit,
   json: boolean
 ): Promise<unknown> {
+  // While offline no state-changing request is sent. Checklist actions use
+  // the offline queue instead of this function.
+  if (!connectivity.isOnline()) throw offlineActionError();
   const tokenResponse = await fetch(`${apiBaseUrl}/api/v1/auth/csrf`, {
     credentials: "include"
   });

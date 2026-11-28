@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  OfflineConflictQuerySchema,
   CreateProductBodySchema,
   UpdateProductBodySchema,
   UpdateProductImageBodySchema
@@ -10,6 +11,10 @@ import { requirePermission } from "../middleware/require-permission.js";
 import { requireSession } from "../middleware/require-session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
 import { listEmailOutbox } from "../../modules/email/index.js";
+import {
+  listOfflineConflicts,
+  reviewOfflineConflict
+} from "../../modules/offline-sync/index.js";
 import {
   addProductImages,
   createProduct,
@@ -56,6 +61,43 @@ export function createAdminRouter(): Router {
         page_size: paging.page_size,
         total
       });
+    }
+  );
+
+  // Offline sync issues (FR-07): rejected queued actions awaiting review.
+  router.get(
+    "/admin/offline-conflicts",
+    requireSession,
+    requirePermission("system.manage"),
+    async (request, response) => {
+      const query = OfflineConflictQuerySchema.parse(request.query);
+      const { items, total } = await listOfflineConflicts(
+        query.status,
+        query.page,
+        query.page_size
+      );
+      response.json({
+        items,
+        page: query.page,
+        page_size: query.page_size,
+        total
+      });
+    }
+  );
+
+  router.post(
+    "/admin/offline-conflicts/:id/review",
+    requireSession,
+    requireCsrf,
+    requirePermission("system.manage"),
+    async (request, response) => {
+      response.json(
+        await reviewOfflineConflict(
+          actorOf(response),
+          String(request.params.id),
+          response.locals.correlationId
+        )
+      );
     }
   );
 

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useSignOut } from "../controller/auth.js";
 import type { CurrentUser } from "../model/api-client.js";
+import { OfflineStatus } from "./offline-status.js";
 import { OperationsNav } from "./operations-nav.js";
 
 export type FrameVariant = "customer" | "operations";
@@ -38,6 +39,7 @@ export function PageFrame({ variant, user, children }: PageFrameProps) {
         </div>
       </header>
       {variant === "operations" && user && <OperationsNav user={user} />}
+      {variant === "operations" && user && <OfflineStatus user={user} />}
       <div className="frame-body">{children}</div>
       {variant === "customer" && (
         <footer className="site-footer">

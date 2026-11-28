@@ -69,3 +69,6 @@ GRANT UPDATE (is_completed, completed_at, completed_by) ON checklist_steps TO or
 -- or deleted; the read-only role has no access to the table.
 GRANT SELECT, INSERT ON dispatches TO orderflow_app;
 GRANT UPDATE (dispatched_at, delivered_at, delivered_by, tracking_number) ON orders TO orderflow_app;
+
+-- Slice 2C (0009_offline). Reviews of offline sync problems are insert-only.
+GRANT SELECT, INSERT ON offline_conflict_reviews TO orderflow_app;

@@ -9,6 +9,8 @@ import {
   type StaffOrderRow
 } from "@orderflow/shared";
 import { apiBaseUrl, createApiError, sendWithCsrf } from "./api-client.js";
+import { isNetworkError } from "./network.js";
+import { offlineCache, toQueueRow } from "./offline-cache.js";
 
 export interface QueueParams {
   view: QueueView;
@@ -27,7 +29,7 @@ export interface QueuePage {
 
 export const QUEUE_PAGE_SIZE = 25;
 
-export async function fetchStaffOrders(
+export async function fetchStaffOrdersOnline(
   params: QueueParams
 ): Promise<QueuePage> {
   const query = new URLSearchParams({
@@ -47,7 +49,7 @@ export async function fetchStaffOrders(
   return StaffOrderListSchema.parse(await response.json());
 }
 
-export async function fetchStaffOrder(id: string): Promise<StaffOrder> {
+export async function fetchStaffOrderOnline(id: string): Promise<StaffOrder> {
   const response = await fetch(
     `${apiBaseUrl}/api/v1/orders/${encodeURIComponent(id)}`,
     { credentials: "include" }
@@ -74,4 +76,83 @@ export async function submitManualOrder(
   return ManualOrderCreatedSchema.parse(
     await sendWithCsrf("POST", "/api/v1/orders", JSON.stringify(body), true)
   );
+}
+
+const OFFLINE_VIEWS: Partial<
+  Record<QueueView, (order: StaffOrder) => boolean>
+> = {
+  pending: (order) =>
+    order.lifecycle_status === "PAID" || order.lifecycle_status === "PREPARING",
+  dispatched: (order) => order.lifecycle_status === "DISPATCHED",
+  completed: (order) => order.lifecycle_status === "DELIVERED"
+};
+
+/** The queue from the device's own copy: the views that offline work needs. */
+async function queueFromCache(params: QueueParams): Promise<QueuePage> {
+  if (params.phone) {
+    throw Object.assign(new Error("Phone search is not available offline."), {
+      code: "OFFLINE"
+    });
+  }
+  const text = params.q.trim().toLowerCase();
+  const inView = OFFLINE_VIEWS[params.view];
+  const matches = (await offlineCache().listOrders()).filter((order) => {
+    if (params.reason) return order.attention_reasons.includes(params.reason);
+    if (!inView?.(order)) return false;
+    return (
+      !text ||
+      order.order_number.toLowerCase().startsWith(text) ||
+      order.customer_name.toLowerCase().includes(text)
+    );
+  });
+  const key = (order: StaffOrder): string =>
+    params.view === "dispatched"
+      ? (order.dispatched_at ?? "")
+      : params.view === "completed"
+        ? (order.delivered_at ?? "")
+        : (order.payment_verified_at ?? "");
+  matches.sort((left, right) =>
+    params.view === "pending"
+      ? key(left) < key(right)
+        ? -1
+        : 1
+      : key(left) < key(right)
+        ? 1
+        : -1
+  );
+  const start = (params.page - 1) * QUEUE_PAGE_SIZE;
+  return {
+    items: matches.slice(start, start + QUEUE_PAGE_SIZE).map(toQueueRow),
+    total: matches.length,
+    page: params.page,
+    page_size: QUEUE_PAGE_SIZE
+  };
+}
+
+/** Online first; with no connection, the cached copy (FR-07). */
+export async function fetchStaffOrders(
+  params: QueueParams
+): Promise<QueuePage> {
+  try {
+    return await fetchStaffOrdersOnline(params);
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    return queueFromCache(params);
+  }
+}
+
+/** Online first (and remembered for offline); with no connection, the copy. */
+export async function fetchStaffOrder(id: string): Promise<StaffOrder> {
+  try {
+    const order = await fetchStaffOrderOnline(id);
+    await offlineCache()
+      .saveOrder(order)
+      .catch(() => undefined);
+    return order;
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    const cached = await offlineCache().getOrder(id);
+    if (cached) return cached;
+    throw error;
+  }
 }

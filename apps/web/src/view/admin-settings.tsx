@@ -2,14 +2,17 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   useSettings,
   useUpdateAdminStaffMode,
+  useUpdateOfflineOverride,
   useUpdateSettings
 } from "../controller/admin.js";
 import { useCurrentUser } from "../controller/auth.js";
+import { OfflineNote, useIsOnline } from "./offline-note.js";
 
 /** Operations settings. Later slices add their switches to this page. */
 export function SettingsSection() {
   const settings = useSettings();
   const update = useUpdateSettings();
+  const online = useIsOnline();
   const [charge, setCharge] = useState("");
   const [sla, setSla] = useState("");
   const [reason, setReason] = useState("");
@@ -95,10 +98,11 @@ export function SettingsSection() {
             <button
               className="button button-primary"
               type="submit"
-              disabled={update.isPending}
+              disabled={!online || update.isPending}
             >
               {update.isPending ? "Saving…" : "Save settings"}
             </button>
+            <OfflineNote what="Changing settings" />
             {update.isError && (
               <span className="form-error" role="alert">
                 {update.error.message}
@@ -111,6 +115,9 @@ export function SettingsSection() {
       {data && (
         <AdminStaffModeSwitch enabled={data.admin_can_perform_staff_tasks} />
       )}
+      {data && (
+        <OfflineOverrideSwitch enabled={data.allow_offline_dispatch_override} />
+      )}
     </section>
   );
 }
@@ -122,6 +129,7 @@ export function SettingsSection() {
 function AdminStaffModeSwitch({ enabled }: { enabled: boolean }) {
   const isOwner = useCurrentUser().data?.permissions.includes("settings.owner");
   const change = useUpdateAdminStaffMode();
+  const online = useIsOnline();
   const [reason, setReason] = useState("");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -156,12 +164,13 @@ function AdminStaffModeSwitch({ enabled }: { enabled: boolean }) {
             <button
               className="button button-outline"
               type="submit"
-              disabled={change.isPending || reason.trim() === ""}
+              disabled={!online || change.isPending || reason.trim() === ""}
             >
               {enabled
                 ? "Turn off Admin staff mode"
                 : "Turn on Admin staff mode"}
             </button>
+            <OfflineNote what="Changing this switch" />
             {change.isError && (
               <span className="form-error" role="alert">
                 {change.error.message}
@@ -172,6 +181,71 @@ function AdminStaffModeSwitch({ enabled }: { enabled: boolean }) {
       ) : (
         <p className="hint">Only the Owner can change this.</p>
       )}
+    </form>
+  );
+}
+
+/**
+ * Owner-only switch (settings.owner), online only. Admin does not see it.
+ * When on, Owner and Admin may queue a dispatch while offline; the server
+ * checks the switch again when the queue is sent.
+ */
+function OfflineOverrideSwitch({ enabled }: { enabled: boolean }) {
+  const isOwner = useCurrentUser().data?.permissions.includes("settings.owner");
+  const change = useUpdateOfflineOverride();
+  const online = useIsOnline();
+  const [reason, setReason] = useState("");
+  if (!isOwner) return null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    change.mutate(
+      { enabled: !enabled, reason: reason.trim() },
+      { onSuccess: () => setReason("") }
+    );
+  };
+  return (
+    <form
+      className="admin-form offline-override"
+      onSubmit={submit}
+      aria-label="Offline dispatch override"
+    >
+      <h3>Offline dispatch override</h3>
+      <p className="hint" role="status">
+        Owner and Admin can queue a dispatch while offline:{" "}
+        {enabled ? "On" : "Off"}.
+      </p>
+      <p className="hint" data-testid="override-warning">
+        Warning: if two devices both dispatch the same order offline, the first
+        to synchronise wins and the second is rejected, but a second physical
+        parcel may already have left.
+      </p>
+      <label htmlFor="override-reason">
+        Reason for changing the offline dispatch override
+        <input
+          id="override-reason"
+          value={reason}
+          maxLength={200}
+          required
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </label>
+      <div className="admin-actions">
+        <button
+          className="button button-outline"
+          type="submit"
+          disabled={!online || change.isPending || reason.trim() === ""}
+        >
+          {enabled
+            ? "Turn off offline dispatch override"
+            : "Turn on offline dispatch override"}
+        </button>
+        <OfflineNote what="Changing the override" />
+        {change.isError && (
+          <span className="form-error" role="alert">
+            {change.error.message}
+          </span>
+        )}
+      </div>
     </form>
   );
 }

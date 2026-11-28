@@ -72,3 +72,19 @@ Found by the AI agent while building Slice 2B. Nothing below has been applied to
 | Delivery repeat | A repeat on a delivered order returns the existing result even with a stale `expected_version`, because the PRD says repeats are harmless. Decision needed: confirm. |
 | Extra database guard | The database also refuses any checklist change once an order is dispatched, delivered or cancelled. The PRD asks for the lock in the service only. Decision needed: confirm, or drop the trigger. |
 | Dispatch capability without queue access | `cap_dispatch` carries only `dispatch.create`. A user holding only that capability cannot open the queue, so the capability is meant to be added to a staff profile. Decision needed: confirm how capability profiles are assigned in the Phase 1 demo. |
+
+
+## 2026-11-28: Slice 2C gaps found while implementing offline mode
+
+Found by the AI agent while building Slice 2C. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Packages not used | `plan.md` lists `@tanstack/react-query-persist-client` and `@tanstack/query-async-storage-persister` for 2C. They were installed and removed again: the offline cache stores order records in its own IndexedDB database with the PRD rules (200 orders, no phone or email, 12 hours), which the generic query-cache persister cannot enforce. Only `vite-plugin-pwa` and `idb-keyval` remain. Decision needed: confirm, or amend the approved package list. |
+| Alert wording and the ASCII rule | The PRD alert contains an em dash. The UI text keeps it (written as a Unicode escape in the source), while agent-written Markdown describes it in words. Decision needed: confirm the exact UI text. |
+| Admin navigation | Admin & Health gained an "Offline sync issues" tab (and Products, Settings and Email outbox tabs are kept). The plan names the page but not its place. Decision needed: confirm. |
+| Override flag visibility | The override flag is returned by `/me` and `/settings` only to Owner and Admin; staff always receive false. Decision needed: confirm that Admin may see the flag but not change it. |
+| Cache scope | The cache holds the 200 most recently created orders the user may see (pending first, then dispatched), refreshed at start, on reconnect and every 5 minutes. The PRD gives the number but not the selection rule. Decision needed: confirm. |
+| Stale queued checklist items | A queued step whose `expected_version` is stale is skipped as "already done" (and reported to the user), not failed. A queued item from before a checklist reset is rejected as `CHECKLIST_RESET`. Both are written to the audit log as `OFFLINE_ACTION_REJECTED` and shown to Owner and Admin. Decision needed: confirm which of these should create an Offline sync issue. |
+| Review marker table | The audit log is immutable, so "reviewed" is recorded in the new insert-only table `offline_conflict_reviews` with an `OFFLINE_CONFLICT_REVIEWED` audit event. Decision needed: confirm. |
+| Order creation limit and tests | The order creation limit (10 an hour per user) slows repeated browser test runs. Tests work around it; the limit itself is unchanged. Decision needed: none, noted for the human running the tests repeatedly (restart the API to reset it). |

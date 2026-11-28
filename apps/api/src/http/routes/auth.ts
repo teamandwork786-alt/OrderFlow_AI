@@ -20,7 +20,10 @@ import {
   sessionStore
 } from "../../modules/auth/session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
-import { getAdminStaffMode } from "../../modules/settings/index.js";
+import {
+  getAdminStaffMode,
+  getOfflineDispatchOverride
+} from "../../modules/settings/index.js";
 import {
   getUserIdentity,
   provisionUserFromOidcClaims
@@ -222,7 +225,14 @@ export function createAuthRouter({ config }: AuthDependencies): Router {
       roles: identity.roles,
       permissions,
       allowed_checklist_steps: allowedChecklistSteps,
-      flags: { admin_can_perform_staff_tasks: adminCanPerformStaffTasks },
+      flags: {
+        admin_can_perform_staff_tasks: adminCanPerformStaffTasks,
+        // Owner and Admin only. A stale true grants nothing: sync decides.
+        allow_offline_dispatch_override:
+          (identity.roles.includes("owner") ||
+            identity.roles.includes("admin")) &&
+          (await getOfflineDispatchOverride())
+      },
       landing_path: landingPathForRoles(identity.roles)
     });
   });

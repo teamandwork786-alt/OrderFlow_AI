@@ -1,3 +1,4 @@
+import { OfflineNote, useIsOnline } from "./offline-note.js";
 import { useState, type FormEvent } from "react";
 import type { PaymentMethod, StaffOrder } from "@orderflow/shared";
 import {
@@ -64,6 +65,7 @@ export function PaymentSection({
 }
 
 function ConfirmPaymentForm({ order }: { order: StaffOrder }) {
+  const online = useIsOnline();
   const confirm = useConfirmPayment(order.id);
   const [method, setMethod] = useState<PaymentMethod>("BANK_TRANSFER");
   const [reference, setReference] = useState("");
@@ -122,10 +124,11 @@ function ConfirmPaymentForm({ order }: { order: StaffOrder }) {
       <button
         className="button button-primary"
         type="submit"
-        disabled={confirm.isPending || reference.trim() === ""}
+        disabled={!online || confirm.isPending || reference.trim() === ""}
       >
         {confirm.isPending ? "Confirming…" : "Confirm payment"}
       </button>
+      <OfflineNote what="Confirming a payment" />
     </form>
   );
 }
