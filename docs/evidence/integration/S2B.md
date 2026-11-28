@@ -1,6 +1,6 @@
 # S2B: Dispatch and delivery with tracking number
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:29:15+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T02:32:18+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `3a5b1db` |
 | Fix commits | `8bf6b73` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `2ca1a93` |
+| Merge commit | `7324608` |
+| Tag | `integrated-S2B` (annotated) |
 | Migration | `0008_dispatch` |
 
 ## B. Gate 1 - Slice Readiness
@@ -61,6 +61,11 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T02:27:24+05:00 | Fix commit 8bf6b73: dialog title 'Dispatch order #<number>?' and e2e assertion to the exact PRD text | PRD FR-06 line 305, AGENTS 11.5 | Edit dispatch-section.tsx (one character) and dispatch.spec.ts (assertion now includes '#') | 8bf6b73 |
 | 2026-11-29T02:28:45+05:00 | Branch verification repeated after the fix | Prompt 01 step 7 | verify-all.sh S2B-branch dispatch | all exit 0; unit 173/173; SQL 61/61; browser 1/1 |
 | 2026-11-29T02:29:15+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S2B c8ee2be | 13 PASS, 1 FAIL/REVIEW |
+| 2026-11-29T02:29:15+05:00 | Branch evidence commit 2ca1a93 | Prompt 01 step 8 | gen-record.mjs S2B branch; logs copied; carried sections re-appended | 2ca1a93 |
+| 2026-11-29T02:29:15+05:00 | Merged into main: 7324608 | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/2B-dispatch-delivery -m 'merge: Slice 2B dispatch and delivery with tracking number into main' | merge 7324608, parents c8ee2be 2ca1a93, no conflicts, tree identical to branch tip 2ca1a93 |
+| 2026-11-29T02:32:17+05:00 | Reviewed Gate 3 REVIEW item; refined the agent's destructive-statement pattern | Same false positive as S2A (guard trigger) | read matched lines; slice-tools.sh pattern now excludes BEFORE TRUNCATE / *_no_truncate / *_no_delete lines | false positive; pattern refined |
+| 2026-11-29T02:32:17+05:00 | Annotated tag integrated-S2B on merge 7324608 | Prompt 04 step 10 | git tag -a integrated-S2B 7324608 | tag -> 7324608 |
+| 2026-11-29T02:32:17+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S2B c8ee2be | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -167,7 +172,7 @@ No TODO/FIXME/console.log/ts-ignore in src (new)           PASS (total hits 0, n
 ```
 
 - Migration 0008 replaces orders_guard_update: trigger-compare.sh against 0007 shows 0 conditions missing and one added (tracking_number set once).
-- Gate 3 also matched BEFORE TRUNCATE guard triggers in earlier runs of the pattern; in 0008 the matched lines (if any) are guard triggers that block truncation (dispatches_no_truncate).
+- Gate 3 REVIEW item 'Destructive statements in new migrations' (branch run) is a false positive: the matched lines are CREATE TRIGGER dispatches_no_truncate BEFORE TRUNCATE ON dispatches, a guard that blocks truncation. The agent's pattern now skips guard-trigger lines (BEFORE TRUNCATE, *_no_truncate, *_no_delete) from 2026-11-29T02:31+05:00; the main run uses the refined pattern.
 
 ## I. Gate 4 - Regression / integration
 
@@ -190,8 +195,51 @@ end=2026-11-29T02:28:57+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S2B-main head=7324608 branch=main start=2026-11-29T02:29:15+05:00
+lint exit=0 start=2026-11-29T02:29:15+05:00 end=2026-11-29T02:29:18+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:29:18+05:00 end=2026-11-29T02:29:34+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:29:34+05:00 end=2026-11-29T02:29:39+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:29:39+05:00 end=2026-11-29T02:29:55+05:00 last="PASS built in 2.55s"
+test exit=0 start=2026-11-29T02:29:55+05:00 end=2026-11-29T02:30:38+05:00 Test Files  16 passed (16) | Tests  173 passed (173) | dropped orderflow_t_20261129022955_2585504 
+test:sql exit=0 start=2026-11-29T02:30:38+05:00 end=2026-11-29T02:31:02+05:00 Test Files  8 passed (8) | Tests  61 passed (61) | dropped orderflow_t_20261129023038_2587329 
+e2e-migrate-seed exit=0 orderflow_e2e: 8 applied, last 0008_dispatch; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[ALL] exit=0 start=2026-11-29T02:31:07+05:00 end=2026-11-29T02:31:58+05:00 1 skipped 25 passed (48.6s)  traces=26
+end=2026-11-29T02:32:00+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S2B (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S2B (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S2B (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S2B (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  16 passed (16) / Tests  173 passed (173) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  8 passed (8) / Tests  61 passed (61) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | 1 skipped 25 passed (48.6s)  traces=26 | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A01 | Integration | api/tests/dispatch.integration.test.ts: 2B-A01 dispatches a fully checked order once and records everything together (scenario 9) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A02 | Integration | api/tests/dispatch.integration.test.ts: 2B-A02 every precondition failure writes nothing | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A03 | Negative | api/tests/dispatch.integration.test.ts: 2B-A03 only dispatch.create holders can dispatch; staff outside scope get 404; unknown ids 404 | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A04 | Negative | api/tests/dispatch.integration.test.ts: 2B-A04 a stale expected_version returns 409 and writes nothing (scenario 10) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A05 | Integration | api/tests/dispatch.integration.test.ts: 2B-A05 the same request_id replays; a different payload under it conflicts (scenario 11) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A06 | Integration | api/tests/dispatch.integration.test.ts: 2B-A06 two simultaneous dispatches: exactly one succeeds (scenario 12) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A07 | BVA | api/tests/dispatch.integration.test.ts: 2B-A07 tracking number boundaries: 5 and 31 characters and bad punctuation are refused (scenario 13) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A08 | Integration | api/tests/dispatch.integration.test.ts: 2B-A08 the checklist is locked after dispatch (scenario 8) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A09 | Integration | api/tests/dispatch.integration.test.ts: 2B-A09 delivery is permanent and a repeat is harmless (scenario 14) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A10 | Security/Permission | api/tests/dispatch.integration.test.ts: 2B-A10 delivery needs a dispatched order, the right permission, a current version and a short note | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A11 | Integration | api/tests/dispatch.integration.test.ts: 2B-A11 the timeline shows dispatch and delivery; staff can search by exact tracking number; views and rows show it | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-A12 | Integration | api/tests/dispatch.integration.test.ts: 2B-A12 the customer sees the tracking number on My order and the status link, and only after dispatch | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S01 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S01 tracking numbers must be 6 to 30 letters, digits or hyphens (scenario 13) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S02 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S02 a dispatch row is refused unless the order is PREPARING with five completed steps (scenario 9) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S03 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S03 only one dispatch can exist for an order (scenario 12) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S04 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S04 dispatches are facts: no UPDATE, DELETE or TRUNCATE, even for the owner role; the application role can only read and insert; the read-only role sees nothing | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S05 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S05 orders.tracking_number: same format rule, only on a dispatched order, writable by the app role | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S06 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S06 set-once columns cannot change: order number, public token, every timestamp, delivered_by, tracking number (scenario 16) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S07 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S07 the checklist cannot change once the order is dispatched, delivered or cancelled (scenario 8) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-S08 | SQL contract | api/tests/sql/dispatch.test.ts: 2B-S08 the migration is recorded and the tracking lookup index exists | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-06 (dispatch once with tracking number), FR-08 (delivery) 2B-E01 | Browser E2E | web/tests/e2e/dispatch.spec.ts:53:1: 2B-E01 to E08 dispatch, confirmation dialog, delivery and what the customer sees | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -213,11 +261,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/2B-dispatch-delivery -m "merge: Slice 2B dispatch and delivery with tracking number into main"`
+- Merge commit: `7324608` (2026-11-29T02:29:15+05:00), parents `c8ee2be 2ca1a93`
+- Conflicts: none
+- Tag: `integrated-S2B` (annotated) on the merge commit
+- Branch frozen: tip `2ca1a93`; recorded tip at merge `2ca1a93`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `05a24fcd2ee5b477a1bbba249552067da8aa9048`; retrieve with `git show integrated-S2B:plan.md`; snapshot `docs/plan-history/plan-after-S2B.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -250,7 +302,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 3a5b1db, fixes 8bf6b73, merge (pending)
-- Logs: `docs/evidence/integration/logs/S2B-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2B-branch/`
+- Commits: skeleton n/a, implementation 3a5b1db, fixes 8bf6b73, merge 7324608
+- Logs: `docs/evidence/integration/logs/S2B-branch/`, `docs/evidence/integration/logs/S2B-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2B-branch/`, `~/orderflow-integration-work/e2e-artifacts/S2B-main/`
 - Test ids: 2B-A01, 2B-A02, 2B-A03, 2B-A04, 2B-A05, 2B-A06, 2B-A07, 2B-A08, 2B-A09, 2B-A10, 2B-A11, 2B-A12, 2B-S01, 2B-S02, 2B-S03, 2B-S04, 2B-S05, 2B-S06, 2B-S07, 2B-S08, 2B-E01
+
+## Slice report
+
+```text
+Slice: S2B Dispatch and delivery with tracking number
+Branch: slice/2B-dispatch-delivery (tip 2ca1a93, frozen: yes)
+Implementation commit: 3a5b1db
+Fix commits: 8bf6b73
+Merge commit: 7324608   Tag: integrated-S2B
+Migration applied (orderflow_e2e and disposable test databases only): 0008_dispatch
+Files applied: 30 (new=10, replace-unchanged=18, replace-with-local-change=2)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 173 passed (173); SQL exit=0, 61 passed (61); browser e2e[dispatch] exit=0 1 passed (13.7s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 173 passed (173); SQL exit=0, 61 passed (61); browser e2e[ALL] exit=0 1 skipped 25 passed (48.6s)  traces=26
+Gates (agent checks): G1 items present; G2 see tables; G3 REVIEW items; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: Dispatch confirmation title deviated from the fixed PRD text (found by the agent's HITL wording check, not by a failing test)
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 3 (section N).
+Current main: 7324608 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```

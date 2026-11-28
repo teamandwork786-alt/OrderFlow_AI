@@ -25,3 +25,4 @@
 | `plan-after-S1E.md` | `38d064c` (`integrated-S1E`) | `95b277801db9ba74d4a7e96d106febec91dfa2d9` (v03.3) |
 | `plan-after-S1F.md` | `964f64f` (`integrated-S1F`) | `faf41703e555711d855a9c29b0759f23c7c6d574` (v03.3) |
 | `plan-after-S2A.md` | `c3ff711` (`integrated-S2A`) | `f10317c8142953a10ac6ff2bf8e08703619b978f` (v03.3) |
+| `plan-after-S2B.md` | `7324608` (`integrated-S2B`) | `05a24fcd2ee5b477a1bbba249552067da8aa9048` (v03.3) |
