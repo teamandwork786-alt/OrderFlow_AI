@@ -1,0 +1,80 @@
+All migrations have been successfully applied.
+GRANT
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A01 staff never receive an unpaid order, by list or by search (scenario 6) 462ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A02 staff cannot ask for the Awaiting payment or Cancelled views 45ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A03 Owner and Admin see unpaid and cancelled orders in their own views 68ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A04 the default view is Pending and each view holds the right lifecycle states 71ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A05 each row carries the fields the queue shows 28ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A06 Pending is oldest payment first and paging reports the total (scenario 45 paging) 61ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A07 search matches order number prefixes and names, case-insensitively, never address or email 67ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A08 phone search matches only the full normalized number (scenario 45) 70ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A09 the typed phone number is never logged 33ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A10 phone search is limited to 30 per minute per user 245ms
+ × apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A11 order detail honours the scope and shows items, steps and the address with permission 28ms
+   → expected [] to have a length of 1 but got +0
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A12 customers, anonymous callers and capability-only roles cannot read the queue 99ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A13 Owner, Admin and Intake create a manual PENDING_PAYMENT order with source MANUAL (scenario 67) 118ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A14 the server prices the order and a stale total gives PRICE_CHANGED 30ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A15 a repeated request_id returns the same order; a different payload conflicts 41ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A16 staff profiles and anonymous callers cannot create manual orders; CSRF is required 22ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A17 manual orders validate input like customer orders and refuse unavailable products 69ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A18 an email is optional: none gives no outbox row, one gives exactly one 38ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A19 a manual order is visible to Owner/Admin as Awaiting payment and hidden from staff until paid 38ms
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E manual orders > 1E-A20 the existing customer branch is unchanged 27ms
+stdout | apps/api/tests/staff-orders.integration.test.ts > Slice 1E performance (NFR-02, scenario 67) > 1E-A21 queue API p95 stays under 1 second with 100 active orders
+1E-A21 queue API: 40 requests, median 6 ms, p95 13 ms, max 13 ms
+
+ ✓ apps/api/tests/staff-orders.integration.test.ts > Slice 1E performance (NFR-02, scenario 67) > 1E-A21 queue API p95 stays under 1 second with 100 active orders 1288ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A11 order detail honours the scope and shows items, steps and the address with permission
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ apps/api/tests/staff-orders.integration.test.ts:406:26
+    404|     expect(detail.delivery_address).toContain("Gulberg");
+    405|     expect(detail.recipient_phone).toBe("+923001234567");
+    406|     expect(detail.items).toHaveLength(1);
+       |                          ^
+    407|     expect(detail.items[0]).toMatchObject({
+    408|       quantity: 2,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+   Start at  02:12:46
+   Duration  4.82s (tests 95%, import 4%, transform 1%)
+

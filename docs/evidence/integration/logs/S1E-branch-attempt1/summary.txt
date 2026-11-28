@@ -1,0 +1,13 @@
+label=S1E-branch head=2d9103a branch=slice/1E-staff-queue start=2026-11-29T02:10:45+05:00
+lint exit=0 start=2026-11-29T02:10:45+05:00 end=2026-11-29T02:10:48+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T02:10:48+05:00 end=2026-11-29T02:10:58+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T02:10:58+05:00 end=2026-11-29T02:11:01+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T02:11:01+05:00 end=2026-11-29T02:11:12+05:00 last="✓ built in 1.93s"
+test exit=1 start=2026-11-29T02:11:12+05:00 end=2026-11-29T02:11:28+05:00 Test Files  1 failed | 11 passed (12) | Tests  1 failed | 125 passed (126) | dropped orderflow_t_20261129021112_2524827 
+     × apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A11 order detail honours the scope and shows items, steps and the address with permission 23ms
+     FAIL  apps/api/tests/staff-orders.integration.test.ts > Slice 1E staff queue and search > 1E-A11 order detail honours the scope and shows items, steps and the address with permission
+test:sql exit=0 start=2026-11-29T02:11:28+05:00 end=2026-11-29T02:11:40+05:00 Test Files  5 passed (5) | Tests  39 passed (39) | dropped orderflow_t_20261129021128_2525952 
+e2e-migrate-seed exit=0 orderflow_e2e: 5 applied, last 0005_order_search; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[orders-queue] exit=0 start=2026-11-29T02:11:45+05:00 end=2026-11-29T02:11:53+05:00 1 skipped 1 passed (7.6s)  traces=2
+end=2026-11-29T02:11:56+05:00 tree=36 changed paths

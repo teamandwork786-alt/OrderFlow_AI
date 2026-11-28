@@ -7,14 +7,11 @@ import {
 } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useCurrentUser } from "../controller/auth.js";
-import {
-  NoAccessPage,
-  OrdersPlaceholder,
-  RootLanding
-} from "./landing-pages.js";
+import { NoAccessPage, RootLanding } from "./landing-pages.js";
 import { CartPage } from "./cart-page.js";
 import { CheckoutPage } from "./checkout-page.js";
 import { OrderDetailPage, MyOrdersPage } from "./my-orders-pages.js";
+import { OrdersPage } from "./orders-page.js";
 import { ShopPage } from "./shop-page.js";
 import { AdminHealthPage } from "./admin-pages.js";
 import { TrackPage } from "./track-page.js";
@@ -119,10 +116,10 @@ function RoutedApp() {
           }
         />
         <Route
-          path="/orders"
+          path="/orders/*"
           element={
             <AuthenticatedRoute signInPath="/admin/sign-in">
-              {(user) => <OrdersPlaceholder user={user} />}
+              {(user) => <OrdersPage user={user} />}
             </AuthenticatedRoute>
           }
         />

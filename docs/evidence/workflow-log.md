@@ -91,6 +91,30 @@ Human follow-up:
 - Take a photo on a phone from Admin & Health; review product text.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
+---
+
+# Slice 1E workflow log
+
+Date: 2026-11-28
+Branch: `slice/1E-staff-queue` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first: OpenAPI and shared schemas, `0005_order_search`, `staffOrderScope`, the queue and detail queries, the phone-search guard, one shared order-creation path with the manual branch, the queue and detail panes, and the manual order form.
+
+Notable points:
+- Order creation was refactored into one internal path used by both sources, so the storefront branch and the manual branch cannot drift. The 1B and 1D order tests passed unchanged.
+- `PAYMENT_ISSUE`, payment method, tracking number and the Needs attention groups cannot exist yet; the row fields are present with empty values and are filled by 1F, 2B and 4B.
+- Five gaps were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Use the queue and the manual order form by eye on a desktop and a phone.
+- Decide the proposed changes dated 2026-11-28.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -101,3 +125,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 |---|---|---|---|
 | S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
 | S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
+| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |

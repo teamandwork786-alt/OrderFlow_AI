@@ -177,19 +177,78 @@ paths:
           $ref: "#/components/responses/ApiError"
   /api/v1/orders:
     get:
-      operationId: getStaffOrdersPlaceholder
+      operationId: listStaffOrders
+      summary: Staff order queue and search (Slice 1E)
+      description: >-
+        Requires `orders.read`. Authorization is part of the query: Owner and
+        Admin receive every order; staff profiles receive paid orders and
+        later only, never `PENDING_PAYMENT`. `view` defaults to `pending`
+        (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and
+        `cancelled` need Owner or Admin (403 otherwise). `q` matches an order
+        number prefix or part of the customer name, case-insensitively; it
+        never searches address or email. `phone` matches the full normalized
+        number exactly, needs `order.address.read`, is limited to 30 per
+        minute per user and is never logged. Tracking-number search arrives
+        with Slice 2B.
       security:
         - sessionCookie: []
+      parameters:
+        - in: query
+          name: view
+          schema:
+            enum: [pending, dispatched, completed, awaiting_payment, cancelled]
+            default: pending
+        - in: query
+          name: q
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: query
+          name: phone
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 30
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
       responses:
+        "200":
+          description: A page of orders the caller may open
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrderList"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
         "403":
+          $ref: "#/components/responses/ApiError"
+        "429":
           $ref: "#/components/responses/ApiError"
     post:
       operationId: createOrder
-      summary: Customer places an order (Slice 1B)
+      summary: Customer places an order, or staff enter a manual order (Slices 1B, 1E)
       description: >-
-        Requires a signed-in customer (`customer.order.create`), the
-        `X-CSRF-Token` header, and is limited per user (default 10 per hour).
-        Prices and totals are always computed by the server; any price or
+        Customers (`customer.order.create`) place storefront orders; the body
+        is `CreateOrderRequest` and the response is `CustomerOrder`. Staff with
+        `orders.create` (Owner, Admin, Intake) enter manual phone or WhatsApp
+        orders; the body is `ManualOrderRequest` (email optional, optional
+        `external_reference`) and the response is `ManualOrderCreated`. Both
+        need the `X-CSRF-Token` header and are limited per user (default 10 per
+        hour). Prices and totals are always computed by the server; any price or
         total fields in the body are ignored. `expected_total` is only a
         consent check. Only successful creates are stored for idempotency.
       security:
@@ -205,14 +264,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateOrderRequest"
+              oneOf:
+                - $ref: "#/components/schemas/CreateOrderRequest"
+                - $ref: "#/components/schemas/ManualOrderRequest"
       responses:
         "201":
           description: Order created (or the stored result of an identical earlier request)
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CustomerOrder"
+                oneOf:
+                  - $ref: "#/components/schemas/CustomerOrder"
+                  - $ref: "#/components/schemas/ManualOrderCreated"
         "400":
           $ref: "#/components/responses/ApiError"
         "401":
@@ -236,6 +299,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "429":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}:
+    get:
+      operationId: getStaffOrder
+      summary: Staff order detail (Slice 1E)
+      description: >-
+        Requires `orders.read`. An order outside the caller's scope, an unknown
+        id and a malformed id all return the same 404. The delivery address and
+        phone are included only with `order.address.read`. The customer email
+        and public token are never included.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
           $ref: "#/components/responses/ApiError"
   /api/v1/storefront/products:
     get:
@@ -884,6 +977,211 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustomerOrderItem"
+    ManualOrderRequest:
+      type: object
+      description: >-
+        Manual order entered by staff. Same rules as `CreateOrderRequest`, but
+        `email` is optional and `external_reference` may record the phone or
+        WhatsApp conversation. The order has `source = MANUAL` and no customer
+        account. A confirmation email is stored only when an email is given.
+      required:
+        [
+          request_id,
+          expected_total,
+          recipient_name,
+          phone,
+          delivery_address,
+          items
+        ]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        expected_total:
+          type: string
+          pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$"
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          pattern: "^\\+?[0-9]{10,15}$"
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        delivery_address:
+          type: string
+          minLength: 8
+          maxLength: 500
+        note:
+          type: string
+          maxLength: 500
+        external_reference:
+          type: string
+          maxLength: 100
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            required: [product_id, quantity]
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 20
+    ManualOrderCreated:
+      type: object
+      required: [id, order_number, lifecycle_status, total_pkr]
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        lifecycle_status:
+          enum:
+            [PENDING_PAYMENT, PAID, PREPARING, DISPATCHED, DELIVERED, CANCELLED]
+        total_pkr:
+          $ref: "#/components/schemas/Money"
+    StaffOrderRow:
+      type: object
+      description: >-
+        One queue row. `payment_method`, `tracking_number` and
+        `attention_reasons` are filled by later slices (1F, 2B, 4B) and are
+        `null`, `null` and `[]` until then.
+      required:
+        [
+          id,
+          order_number,
+          source,
+          customer_name,
+          payment_status,
+          payment_method,
+          lifecycle_status,
+          completed_steps,
+          tracking_number,
+          attention_reasons,
+          total_pkr,
+          created_at,
+          payment_verified_at
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        source:
+          enum: [STOREFRONT, MANUAL]
+        customer_name:
+          type: string
+        payment_status:
+          enum: [AWAITING_PAYMENT, VERIFIED, PAYMENT_ISSUE]
+        payment_method:
+          type: [string, "null"]
+        lifecycle_status:
+          enum:
+            [PENDING_PAYMENT, PAID, PREPARING, DISPATCHED, DELIVERED, CANCELLED]
+        completed_steps:
+          type: integer
+          minimum: 0
+          maximum: 5
+        tracking_number:
+          type: [string, "null"]
+        attention_reasons:
+          type: array
+          items:
+            type: string
+        total_pkr:
+          $ref: "#/components/schemas/Money"
+        created_at:
+          type: string
+          format: date-time
+        payment_verified_at:
+          type: [string, "null"]
+          format: date-time
+    StaffOrderList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffOrderRow"
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+    StaffOrder:
+      description: Queue row fields plus the detail fields below.
+      allOf:
+        - $ref: "#/components/schemas/StaffOrderRow"
+        - type: object
+          required:
+            [
+              external_reference,
+              order_version,
+              recipient_phone,
+              delivery_address,
+              note,
+              subtotal_pkr,
+              delivery_charge_pkr,
+              dispatched_at,
+              delivered_at,
+              items,
+              checklist
+            ]
+          properties:
+            external_reference:
+              type: [string, "null"]
+            order_version:
+              type: integer
+            recipient_phone:
+              type: [string, "null"]
+              description: Present only with `order.address.read`.
+            delivery_address:
+              type: [string, "null"]
+              description: Present only with `order.address.read`.
+            note:
+              type: [string, "null"]
+            subtotal_pkr:
+              $ref: "#/components/schemas/Money"
+            delivery_charge_pkr:
+              $ref: "#/components/schemas/Money"
+            dispatched_at:
+              type: [string, "null"]
+              format: date-time
+            delivered_at:
+              type: [string, "null"]
+              format: date-time
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CustomerOrderItem"
+            checklist:
+              type: array
+              items:
+                type: object
+                required: [step_number, is_completed, completed_at]
+                properties:
+                  step_number:
+                    type: integer
+                    minimum: 1
+                    maximum: 5
+                  is_completed:
+                    type: boolean
+                  completed_at:
+                    type: [string, "null"]
+                    format: date-time
     TrackingStatus:
       type: object
       required:

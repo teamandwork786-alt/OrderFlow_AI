@@ -69,6 +69,8 @@ docker compose down         # stop
 
 **Slice 1D (catalogue, product photos, delivery charge), pending human review.** Owner and Admin manage products and photos under Admin & Health (`/admin/products`) and the delivery charge under `/admin/settings`. Photos can be taken with the phone camera or chosen from the gallery (JPEG, PNG or WebP, up to 5 MB, five per upload, ten active per product); they are re-encoded and stored under `UPLOAD_DIR` and served read only at `/api/v1/uploads/:name`. `npm run db:migrate` applies `0004_product_images_settings`. New settings in `.env.example`: `UPLOAD_DIR` and `AUTH_RATE_LIMIT_PER_15_MIN`; `DELIVERY_CHARGE_PKR` is gone (use Admin > Settings). Details: `docs/slices/SLICE_1D_CONTEXT.md`.
 
+**Slice 1E (staff queue and manual orders), pending human review.** `/orders` is now the queue (left) and order detail (right); `/orders/new` is the manual order form for Owner, Admin and Intake. `GET /api/v1/orders` filters by view and searches by order-number prefix, customer name and (with `order.address.read`) exact phone number; `GET /api/v1/orders/:id` is scoped, and staff never see unpaid orders. `npm run db:migrate` applies `0005_order_search`. New setting in `.env.example`: `PHONE_SEARCH_LIMIT_PER_MINUTE`. Details: `docs/slices/SLICE_1E_CONTEXT.md`.
+
 Commands (`AGENTS.md` section 12): `npm run db:migrate`, `db:seed`, `db:reset`, `npm test`, `npm run test:sql`, `npm run test:e2e`, `npm run lint`, `npm run typecheck`, `npm run format:check`. Some of these are added by the slices that need them.
 
 ## Roles and access control (RBAC)

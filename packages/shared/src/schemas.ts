@@ -292,6 +292,111 @@ export const UpdateOperationsSettingsBodySchema = z
 export type AdminProduct = z.infer<typeof AdminProductSchema>;
 export type ProductImage = z.infer<typeof ProductImageSchema>;
 export type OperationsSettings = z.infer<typeof OperationsSettingsSchema>;
+/** Staff order queue (Slice 1E, FR-03). */
+export const QueueViewSchema = z.enum([
+  "pending",
+  "dispatched",
+  "completed",
+  "awaiting_payment",
+  "cancelled"
+]);
+
+export const PaymentStatusSchema = z.enum([
+  "AWAITING_PAYMENT",
+  "VERIFIED",
+  "PAYMENT_ISSUE"
+]);
+
+export const StaffOrderQuerySchema = z.object({
+  view: QueueViewSchema.default("pending"),
+  q: z.string().trim().min(1).max(100).optional(),
+  phone: z.string().trim().min(1).max(30).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export const StaffOrderRowSchema = z.object({
+  id: z.uuid(),
+  order_number: z.string(),
+  source: z.enum(["STOREFRONT", "MANUAL"]),
+  customer_name: z.string(),
+  payment_status: PaymentStatusSchema,
+  payment_method: z.string().nullable(),
+  lifecycle_status: OrderStatusSchema,
+  completed_steps: z.int().min(0).max(5),
+  tracking_number: z.string().nullable(),
+  attention_reasons: z.array(z.string()),
+  total_pkr: MoneySchema,
+  created_at: z.iso.datetime(),
+  payment_verified_at: z.iso.datetime().nullable()
+});
+
+export const StaffOrderListSchema = z.object({
+  items: z.array(StaffOrderRowSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export const StaffOrderSchema = StaffOrderRowSchema.extend({
+  external_reference: z.string().nullable(),
+  order_version: z.int(),
+  recipient_phone: z.string().nullable(),
+  delivery_address: z.string().nullable(),
+  note: z.string().nullable(),
+  subtotal_pkr: MoneySchema,
+  delivery_charge_pkr: MoneySchema,
+  dispatched_at: z.iso.datetime().nullable(),
+  delivered_at: z.iso.datetime().nullable(),
+  items: z.array(
+    z.object({
+      product_title: z.string(),
+      product_sku: z.string(),
+      quantity: z.int(),
+      unit_price: MoneySchema,
+      line_total: MoneySchema
+    })
+  ),
+  checklist: z.array(
+    z.object({
+      step_number: z.int().min(1).max(5),
+      is_completed: z.boolean(),
+      completed_at: z.iso.datetime().nullable()
+    })
+  )
+});
+
+/** Manual phone or WhatsApp order entered by staff with `orders.create`. */
+export const ManualOrderBodySchema = CreateOrderBodySchema.extend({
+  email: z
+    .string()
+    .trim()
+    .max(320)
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.email().optional()),
+  external_reference: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((value) => (value ? value : undefined))
+});
+
+export const ManualOrderCreatedSchema = z.object({
+  id: z.uuid(),
+  order_number: z.string(),
+  lifecycle_status: OrderStatusSchema,
+  total_pkr: MoneySchema
+});
+
+export type QueueView = z.infer<typeof QueueViewSchema>;
+export type StaffOrderQuery = z.infer<typeof StaffOrderQuerySchema>;
+export type StaffOrderRow = z.infer<typeof StaffOrderRowSchema>;
+export type StaffOrder = z.infer<typeof StaffOrderSchema>;
+export type ManualOrderBody = z.infer<typeof ManualOrderBodySchema>;
+export type ManualOrderCreated = z.infer<typeof ManualOrderCreatedSchema>;
+
 export type TrackingStatus = z.infer<typeof TrackingStatusSchema>;
 export type EmailOutboxItem = z.infer<typeof EmailOutboxItemSchema>;
 export type CreateOrderBody = z.infer<typeof CreateOrderBodySchema>;

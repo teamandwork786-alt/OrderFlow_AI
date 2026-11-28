@@ -31,8 +31,9 @@ for (const account of demoAccounts) {
       new RegExp(`${account.path.replace("/", "\\/")}$`)
     );
     if (account.path === "/orders") {
+      // Slice 1E replaced the placeholder with the staff queue.
       await expect(
-        page.getByText("Workspace arrives in a later slice")
+        page.getByRole("heading", { name: "Orders", exact: true })
       ).toBeVisible();
     } else {
       await expect(

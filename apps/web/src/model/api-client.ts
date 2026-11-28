@@ -79,3 +79,31 @@ export async function createApiError(response: Response): Promise<Error> {
     productIds: parsed.success ? parsed.data.error.product_ids : undefined
   });
 }
+
+/**
+ * Sends a state-changing request with the session's CSRF token. `json` is
+ * false for multipart bodies, where the browser sets the content type.
+ */
+export async function sendWithCsrf(
+  method: "POST" | "PATCH",
+  path: string,
+  body: BodyInit,
+  json: boolean
+): Promise<unknown> {
+  const tokenResponse = await fetch(`${apiBaseUrl}/api/v1/auth/csrf`, {
+    credentials: "include"
+  });
+  if (!tokenResponse.ok) throw await createApiError(tokenResponse);
+  const { csrf_token } = CsrfTokenSchema.parse(await tokenResponse.json());
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method,
+    credentials: "include",
+    headers: {
+      "X-CSRF-Token": csrf_token,
+      ...(json ? { "Content-Type": "application/json" } : {})
+    },
+    body
+  });
+  if (!response.ok) throw await createApiError(response);
+  return response.json();
+}
