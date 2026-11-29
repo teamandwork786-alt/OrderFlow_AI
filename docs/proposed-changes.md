@@ -226,3 +226,10 @@ Found by the Claude Code agent during the local integration of the delivered sli
 - Rule (gap in the request resolved by the agent): To Pick = `PAID`, or `PREPARING` with fewer than 2 steps done; Picked = `PREPARING` with 2 to 4 steps; Inspected = `PREPARING` with 5 steps; Dispatched = `DISPATCHED`; Delivered = `DELIVERED`. One rule in `packages/shared/src/order-stage.ts`; the SQL in `apps/api/src/modules/orders/stages.ts` is checked against it by test STG-A04.
 - Affected: PRD FR-03 view names; plan.md (no slice owns this change; only the planner may add one). Test `dispatch.spec.ts` now opens the "Delivered" tab instead of "Completed" (label change only).
 - Options: (1) accept and amend PRD FR-03 and plan.md; (2) keep the tabs but restore the PRD labels; (3) revert the merge.
+
+### Stage tabs, second pass (agent, 2026-11-29) - PENDING human decision
+
+- At the user's request the "All active" tab (API view `pending`) was removed from the UI: the primary tabs are exactly To Pick, Picked, Inspected, Dispatched, Delivered, each with a live count ("To Pick: 3"); To Pick is the default; Awaiting payment and Cancelled stay in a second row for Owner/Admin; `/orders?view=pending` opens To Pick.
+- Rule unchanged from the first pass: an order with only step 1 done stays in To Pick (picking not complete). The request says To Pick is "0 picking steps completed" and Picked is "picking steps completed", which leaves 1 step done in no tab; the agent kept it in To Pick so the tabs stay mutually exclusive.
+- A text or phone search typed on To Pick, Picked or Inspected searches all three (API view `pending`, as the former Pending tab did), and the queue says so; on the other tabs a search stays within the tab. Without this a search would miss an order in another work stage, and every browser test that opens an order by search from `/orders` would break.
+- Each queue row carries its stage as text and colour. API and database unchanged in this pass.

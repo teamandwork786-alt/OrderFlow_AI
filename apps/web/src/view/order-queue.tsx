@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   AttentionReasonSchema,
   QueueViewSchema,
+  orderStage,
   type OrderStage,
   type QueueView
 } from "@orderflow/shared";
@@ -40,14 +41,25 @@ const VIEW_STAGE: Partial<Record<QueueView, OrderStage>> = {
   completed: "delivered"
 };
 
+/** Primary stage tabs (mutually exclusive), for everyone who reads orders. */
 const EVERYONE: QueueView[] = [
-  "pending",
   "to_pick",
   "picked",
   "inspected",
   "dispatched",
   "completed"
 ];
+
+/** Stages of work not yet dispatched. A search from one of them spans all three. */
+const WORK_STAGES: QueueView[] = ["to_pick", "picked", "inspected"];
+
+const STAGE_CUE: Record<OrderStage, string> = {
+  to_pick: "To Pick",
+  picked: "Picked",
+  inspected: "Inspected",
+  dispatched: "Dispatched",
+  delivered: "Delivered"
+};
 const OWNER_ADMIN_ONLY: QueueView[] = ["awaiting_payment", "cancelled"];
 
 /**
@@ -62,11 +74,15 @@ export function OrderQueue({
   selectedId: string | undefined;
 }) {
   const [params, setParams] = useSearchParams();
-  const parsedView = QueueViewSchema.safeParse(params.get("view") ?? "pending");
+  const parsedView = QueueViewSchema.safeParse(params.get("view") ?? "to_pick");
   const canViewAll = user.permissions.includes("payment.confirm");
-  const requested = parsedView.success ? parsedView.data : "pending";
+  // "pending" (the former default) now opens To Pick.
+  const requested =
+    parsedView.success && parsedView.data !== "pending"
+      ? parsedView.data
+      : "to_pick";
   const view =
-    OWNER_ADMIN_ONLY.includes(requested) && !canViewAll ? "pending" : requested;
+    OWNER_ADMIN_ONLY.includes(requested) && !canViewAll ? "to_pick" : requested;
   const parsedReason = AttentionReasonSchema.safeParse(params.get("reason"));
   const reason = parsedReason.success ? parsedReason.data : null;
   const q = params.get("q") ?? "";
@@ -81,7 +97,17 @@ export function OrderQueue({
     user.permissions.includes("order.address.read") && online;
   const canCreate = user.permissions.includes("orders.create");
 
-  const orders = useStaffOrders({ view, reason, q, phone, page });
+  const searching = Boolean(q || phone);
+  // Staff search for an order without knowing its stage, so a search from a
+  // work-stage tab covers every order not yet dispatched (the "pending" view).
+  const searchAcrossStages = searching && WORK_STAGES.includes(view);
+  const orders = useStaffOrders({
+    view: searchAcrossStages ? "pending" : view,
+    reason,
+    q,
+    phone,
+    page
+  });
   const stageCounts = useStageCounts();
   const data = orders.data;
   const lastPage = data
@@ -115,7 +141,39 @@ export function OrderQueue({
     update({ q: null, page: null });
   };
 
-  const views = canViewAll ? [...EVERYONE, ...OWNER_ADMIN_ONLY] : EVERYONE;
+  const renderTab = (entry: QueueView) => {
+    const stage = VIEW_STAGE[entry];
+    const count = stage ? stageCounts.data?.[stage] : undefined;
+    const active = entry === view && !reason;
+    return (
+      <button
+        key={entry}
+        type="button"
+        className={active ? "chip chip-active" : "chip"}
+        aria-pressed={active}
+        aria-describedby={
+          count === undefined ? undefined : `stage-count-${entry}`
+        }
+        data-testid={`view-${entry}`}
+        data-stage={stage}
+        onClick={() => update({ view: entry, reason: null, page: null })}
+      >
+        <span className="chip-label">
+          {VIEW_LABEL[entry]}
+          {count !== undefined && (
+            <span className="chip-count" aria-hidden="true">
+              : {count}
+            </span>
+          )}
+        </span>
+        {count !== undefined && (
+          <span id={`stage-count-${entry}`} hidden>
+            {count === 1 ? "1 order" : `${count} orders`}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <section className="queue-pane" aria-labelledby="queue-heading">
@@ -128,39 +186,22 @@ export function OrderQueue({
         )}
       </header>
 
-      <div className="queue-filters" role="group" aria-label="Order views">
-        {views.map((entry) => {
-          const stage = VIEW_STAGE[entry];
-          const count = stage ? stageCounts.data?.[stage] : undefined;
-          return (
-            <button
-              key={entry}
-              type="button"
-              className={
-                entry === view && !reason ? "chip chip-active" : "chip"
-              }
-              aria-pressed={entry === view && !reason}
-              aria-describedby={
-                count === undefined ? undefined : `stage-count-${entry}`
-              }
-              data-testid={`view-${entry}`}
-              onClick={() => update({ view: entry, reason: null, page: null })}
-            >
-              {VIEW_LABEL[entry]}
-              {count !== undefined && (
-                <>
-                  <span className="chip-count" aria-hidden="true">
-                    {count}
-                  </span>
-                  <span id={`stage-count-${entry}`} hidden>
-                    {count === 1 ? "1 order" : `${count} orders`}
-                  </span>
-                </>
-              )}
-            </button>
-          );
-        })}
+      <div
+        className="queue-filters stage-tabs"
+        role="group"
+        aria-label="Order views"
+      >
+        {EVERYONE.map(renderTab)}
       </div>
+      {canViewAll && (
+        <div
+          className="queue-filters queue-filters-secondary"
+          role="group"
+          aria-label="Payment and cancellation views"
+        >
+          {OWNER_ADMIN_ONLY.map(renderTab)}
+        </div>
+      )}
 
       <NeedsAttention
         selected={reason}
@@ -208,9 +249,11 @@ export function OrderQueue({
         </form>
       )}
 
-      {(q || phone) && (
+      {searching && (
         <p className="hint">
-          Showing search results.{" "}
+          {searchAcrossStages
+            ? "Showing search results from To Pick, Picked and Inspected. "
+            : "Showing search results. "}
           <button className="link-button" type="button" onClick={clearSearch}>
             Clear search
           </button>
@@ -250,12 +293,24 @@ export function OrderQueue({
                     }
                     aria-current={row.id === selectedId ? "true" : undefined}
                     data-testid="queue-row"
+                    data-stage={
+                      orderStage(row.lifecycle_status, row.completed_steps) ??
+                      undefined
+                    }
                   >
                     <span className="queue-row-top">
                       <strong>{row.order_number}</strong>
-                      {row.source === "MANUAL" && (
-                        <span className="pill pill-quiet">Manual</span>
-                      )}
+                      <span className="queue-row-tags">
+                        <StageCue
+                          stage={orderStage(
+                            row.lifecycle_status,
+                            row.completed_steps
+                          )}
+                        />
+                        {row.source === "MANUAL" && (
+                          <span className="pill pill-quiet">Manual</span>
+                        )}
+                      </span>
                     </span>
                     <span className="queue-row-name">{row.customer_name}</span>
                     <ProgressBar done={row.completed_steps} />
@@ -319,5 +374,13 @@ export function OrderQueue({
         </>
       )}
     </section>
+  );
+}
+
+/** The order's work stage as text and colour (the row's tab at a glance). */
+function StageCue({ stage }: { stage: OrderStage | null }) {
+  if (!stage) return null;
+  return (
+    <span className={`pill stage-pill stage-${stage}`}>{STAGE_CUE[stage]}</span>
   );
 }

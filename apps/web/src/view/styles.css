@@ -1859,23 +1859,133 @@ h1 {
   }
 }
 
-/* Stage tabs: live count beside each label. */
+/* Stage tabs: five equal tabs with a live count ("To Pick: 3"). */
+.frame-operations .stage-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.frame-operations .stage-tabs .chip {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.55rem;
+  white-space: nowrap;
+}
+
+.frame-operations .stage-tabs .chip-active {
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 -3px 0 var(--stage-colour, var(--accent));
+}
+
 .chip-count {
-  display: inline-block;
-  min-width: 1.5rem;
-  margin-left: 0.4rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--line);
-  color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4rem;
-  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .chip-active .chip-count {
-  background: var(--accent);
-  color: #fff;
+  color: var(--accent-strong);
+}
+
+.frame-operations .queue-filters-secondary {
+  margin-top: -0.2rem;
+  padding: 0;
+  background: transparent;
+}
+
+.frame-operations .queue-filters-secondary .chip {
+  padding: 0.3rem 0.75rem;
+  border: 1px dashed var(--line);
+  font-size: 0.82rem;
+}
+
+.frame-operations .queue-filters-secondary .chip-active {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+/* One colour per stage: tab underline, row edge and row cue. */
+[data-stage="to_pick"] {
+  --stage-colour: #b7791f;
+  --stage-tint: #fdf3e1;
+}
+
+[data-stage="picked"] {
+  --stage-colour: #2b6cb0;
+  --stage-tint: #e8f1fb;
+}
+
+[data-stage="inspected"] {
+  --stage-colour: #6b46c1;
+  --stage-tint: #f1ecfb;
+}
+
+[data-stage="dispatched"] {
+  --stage-colour: #0e6a85;
+  --stage-tint: #e4f2f7;
+}
+
+[data-stage="delivered"] {
+  --stage-colour: #1f7a4d;
+  --stage-tint: #e5f4ec;
+}
+
+.frame-operations .queue-row[data-stage] {
+  border-left: 4px solid var(--stage-colour);
+}
+
+.frame-operations .queue-row-selected[data-stage],
+.frame-operations .queue-row-selected[data-stage]:hover {
+  border-color: var(--stage-colour);
+  box-shadow: var(--shadow-md);
+}
+
+.queue-row-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.stage-pill {
+  border: 1px solid var(--stage-colour);
+  background: var(--stage-tint);
+  color: var(--stage-colour);
+  font-weight: 700;
+}
+
+.stage-to_pick {
+  --stage-colour: #8a5a12;
+  --stage-tint: #fdf3e1;
+}
+
+.stage-picked {
+  --stage-colour: #245a93;
+  --stage-tint: #e8f1fb;
+}
+
+.stage-inspected {
+  --stage-colour: #5a3aa6;
+  --stage-tint: #f1ecfb;
+}
+
+.stage-dispatched {
+  --stage-colour: #0a4f64;
+  --stage-tint: #e4f2f7;
+}
+
+.stage-delivered {
+  --stage-colour: #1a6641;
+  --stage-tint: #e5f4ec;
+}
+
+@media (max-width: 420px) {
+  .frame-operations .stage-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
