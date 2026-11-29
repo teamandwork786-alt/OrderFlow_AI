@@ -151,6 +151,57 @@ describe("Slice 5C SQL contracts (0015_role_revocation)", () => {
     expect(await rolesOf(keeper)).toEqual(["owner"]);
   });
 
+  it("5C-S08 Owner revocations are serialized: a second one waits for the first, so two Owners cannot remove each other at once", async () => {
+    // Added during the local integration (agent): the migration comment says
+    // "one Owner change at a time"; this checks the advisory lock behind it.
+    const first = await insertUser(["owner"]);
+    const second = await insertUser(["owner"]);
+    const a = await app.connect();
+    const b = await app.connect();
+    try {
+      await a.query("BEGIN");
+      await b.query("BEGIN");
+      await a.query(`SELECT revoke_user_role($1::uuid, 'owner')`, [first]);
+      let finished = false;
+      const pending = b
+        .query(`SELECT revoke_user_role($1::uuid, 'owner') AS revoked`, [
+          second
+        ])
+        .then((result) => {
+          finished = true;
+          return result;
+        });
+      // The second call is blocked on the advisory lock the first one holds.
+      await expect
+        .poll(
+          async () =>
+            must(
+              (
+                await owner.query<{ waiting: number }>(
+                  `SELECT count(*)::int AS waiting FROM pg_locks
+                    WHERE locktype = 'advisory' AND NOT granted`
+                )
+              ).rows[0]
+            ).waiting,
+          { timeout: 5000 }
+        )
+        .toBe(1);
+      expect(finished).toBe(false);
+      await a.query("ROLLBACK");
+      const done = await pending;
+      expect(must(done.rows[0]).revoked).toBe(true);
+      await b.query("ROLLBACK");
+    } finally {
+      // Never hand a connection with an open transaction back to the pool.
+      await a.query("ROLLBACK").catch(() => undefined);
+      await b.query("ROLLBACK").catch(() => undefined);
+      a.release();
+      b.release();
+    }
+    expect(await rolesOf(first)).toEqual(["owner"]);
+    expect(await rolesOf(second)).toEqual(["owner"]);
+  });
+
   it("5C-S06 customer and staff roles still cannot be combined, also after a revoke", async () => {
     const staff = await insertUser(["staff_full"]);
     await expect(
