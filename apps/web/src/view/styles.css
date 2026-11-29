@@ -2321,6 +2321,16 @@ h1 {
   text-align: center;
 }
 
+/* A stage holding this user's own next actions: a lime edge on the left. */
+.frame-operations .stage-card.is-mine {
+  border-left: 0.35rem solid var(--lime-strong);
+}
+
+.frame-operations .stage-card.is-mine .stage-card-hint {
+  color: var(--charcoal, #1f2326);
+  font-weight: 650;
+}
+
 /* The selected stage card is ringed in lime, like every selection here. */
 .frame-operations .stage-card.is-active:not(.flags-card) {
   border-color: var(--lime-strong);

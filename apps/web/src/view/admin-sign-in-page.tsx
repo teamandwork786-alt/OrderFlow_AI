@@ -1,6 +1,7 @@
 import { buildOidcSignInUrl } from "../model/api-client.js";
 import { useNoIndex, usePageTitle } from "../controller/page.js";
 import { PageFrame } from "./page-frame.js";
+import { SignInError } from "./sign-in-error.js";
 import { SignOutNotice } from "./sign-out-notice.js";
 
 /**
@@ -24,6 +25,7 @@ export function AdminSignInPage() {
           />
           <div className="auth-card">
             <SignOutNotice />
+            <SignInError />
             <p className="eyebrow">Internal use</p>
             <h1>OrderFlow Operations — Staff &amp; Admin Sign-In</h1>
             <p className="lead">

@@ -44,8 +44,29 @@ const themes = {
     buttonInk: "#1f2326",
     focus: "#4d7c0f",
     brandFont: "inherit"
+  },
+  // Pages shown before the portal is known (an expired sign-in page). They
+  // name no brand and no internal workspace, so any visitor may see them.
+  neutral: {
+    title: "Account sign-in",
+    brand: "Account sign-in",
+    mark: "•",
+    page: "#f6f7f9",
+    accent: "#1f2933",
+    accentStrong: "#111827",
+    tint: "#e5e7eb",
+    line: "#e4e7eb",
+    header: "#ffffff",
+    headerInk: "#1f2933",
+    markBg: "#1f2933",
+    markInk: "#ffffff",
+    buttonInk: "#ffffff",
+    focus: "#1d4ed8",
+    brandFont: "inherit"
   }
 } as const;
+
+type Theme = (typeof themes)[keyof typeof themes];
 
 /**
  * The customer page must never contain staff account names or wording, so the
@@ -103,13 +124,49 @@ export function renderLoginPage({
         </form>`
     : "";
 
+  return renderDocument(
+    theme,
+    pageTitle,
+    `<h1>${escapeHtml(pageTitle)}</h1>
+        <p>${escapeHtml(intro)}</p>
+        ${errorMessage}
+        ${signInForm}${createAccount}`
+  );
+}
+
+export interface NoticePageOptions {
+  title: string;
+  message: string;
+  /** Correlation reference shown so a log line can be found; never a secret. */
+  reference: string;
+  backUrl: string;
+}
+
+/** A neutral page for an expired or failed sign-in, with a way back. */
+export function renderNoticePage({
+  title,
+  message,
+  reference,
+  backUrl
+}: NoticePageOptions): string {
+  return renderDocument(
+    themes.neutral,
+    title,
+    `<h1>${escapeHtml(title)}</h1>
+        <p role="alert">${escapeHtml(message)}</p>
+        <p><a class="button" href="${escapeHtml(backUrl)}">Back to OrderFlow</a></p>
+        <p class="reference">Reference: ${escapeHtml(reference)}</p>`
+  );
+}
+
+function renderDocument(theme: Theme, title: string, inner: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>${escapeHtml(pageTitle)}</title>
+    <title>${escapeHtml(title)}</title>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; min-height: 100vh; color: #1f2933; background: ${theme.page};
@@ -138,6 +195,9 @@ export function renderLoginPage({
       input:focus { border-color: ${theme.accentStrong}; box-shadow: 0 0 0 3px ${theme.tint}; }
       .section { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid ${theme.line}; }
       .error { padding: 0.75rem 1rem; border-left: 0.3rem solid #b42318; border-radius: 0.25rem; color: #7a271a; background: #fef3f2; }
+      a.button { display: block; min-height: 2.75rem; padding: 0.7rem 1.25rem; border-radius: 0.6rem;
+        color: ${theme.buttonInk}; background: ${theme.accent}; font-weight: 650; text-align: center; text-decoration: none; }
+      .reference { margin: 0; font-size: 0.85rem; color: #616e7c; }
       :focus-visible { outline: 3px solid ${theme.focus}; outline-offset: 2px; }
     </style>
   </head>
@@ -145,10 +205,7 @@ export function renderLoginPage({
     <header><div class="bar"><span class="mark" aria-hidden="true">${escapeHtml(theme.mark)}</span><span>${escapeHtml(theme.brand)}</span></div></header>
     <main>
       <div class="card">
-        <h1>${escapeHtml(pageTitle)}</h1>
-        <p>${escapeHtml(intro)}</p>
-        ${errorMessage}
-        ${signInForm}${createAccount}
+        ${inner}
       </div>
     </main>
   </body>

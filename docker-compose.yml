@@ -49,6 +49,13 @@ services:
       OIDC_COOKIE_SECRET: ${OIDC_COOKIE_SECRET:?Set OIDC_COOKIE_SECRET in .env}
       OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-http://localhost:3000/api/v1/auth/oidc/callback}
       BOOTSTRAP_OWNER_SUBJECT: ${BOOTSTRAP_OWNER_SUBJECT:-demo-owner}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      SIGN_IN_TIMEOUT_MINUTES: ${SIGN_IN_TIMEOUT_MINUTES:-10}
+      # Customer accounts created on the sign-in page live on this volume, so
+      # restarts and `up --build` keep them (`down -v` deletes them).
+      MOCK_OIDC_ACCOUNT_STORE: /data/accounts.json
+    volumes:
+      - mock-oidc-data:/data
     ports:
       - "${MOCK_OIDC_PORT:-4000}:4000"
     healthcheck:
@@ -117,6 +124,8 @@ services:
       OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-orderflow_session}
+      SIGN_IN_TIMEOUT_MINUTES: ${SIGN_IN_TIMEOUT_MINUTES:-10}
       ANALYTICS_URL: http://analytics:4100
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
     ports:
@@ -172,6 +181,7 @@ services:
 volumes:
   pgdata:
   uploads:
+  mock-oidc-data:
 
 networks:
   orderflow:

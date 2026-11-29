@@ -64,30 +64,57 @@ paths:
             enum: [google, apple]
       responses:
         "302":
-          description: Redirect to the configured OpenID Connect issuer
+          description: >-
+            Redirect to the configured OpenID Connect issuer. Sets a state
+            cookie for this attempt only (named after the session cookie, one
+            per attempt, so parallel sign-in tabs do not invalidate each
+            other). The attempt expires after `SIGN_IN_TIMEOUT_MINUTES`.
+        "303":
+          $ref: "#/components/responses/SignInFailureRedirect"
         "400":
+          $ref: "#/components/responses/ApiError"
+        "503":
           $ref: "#/components/responses/ApiError"
   /api/v1/auth/oidc/callback:
     get:
       operationId: completeOidcSignIn
       security: []
+      description: >-
+        The issuer redirects the browser here with either `code` and `state`,
+        or an OAuth `error` (and usually `state`). A state is good for one
+        callback, whatever the outcome.
       parameters:
         - in: query
           name: code
-          required: true
+          description: Authorization code. Required unless `error` is present.
           schema:
             type: string
+            maxLength: 4096
         - in: query
           name: state
-          required: true
+          description: Required with `code`.
           schema:
             type: string
+            maxLength: 512
+        - in: query
+          name: error
+          description: >-
+            OAuth error code sent by the issuer instead of a code. It is
+            audited as `SIGN_IN_FAILED` with reason `ISSUER_ERROR` and answered
+            with `OIDC_SIGN_IN_NOT_COMPLETED`.
+          schema:
+            type: string
+            pattern: "^[a-z_]{1,64}$"
       responses:
         "302":
           description: Set the session cookie and redirect to the validated local path
+        "303":
+          $ref: "#/components/responses/SignInFailureRedirect"
         "400":
           $ref: "#/components/responses/ApiError"
         "401":
+          $ref: "#/components/responses/ApiError"
+        "503":
           $ref: "#/components/responses/ApiError"
   /api/v1/auth/csrf:
     get:
@@ -2288,6 +2315,9 @@ components:
       type: apiKey
       in: cookie
       name: orderflow_session
+      description: >-
+        Default name. `SESSION_COOKIE_NAME` may change it per stack, because
+        browsers share cookies between ports of one host.
   schemas:
     ApiError:
       type: object
@@ -3879,6 +3909,20 @@ components:
         payment_adapter: { type: string, enum: [mock, none] }
         email_adapter: { type: string, enum: [mock] }
   responses:
+    SignInFailureRedirect:
+      description: >-
+        A failed sign-in requested by a browser (`Accept` prefers
+        `text/html`). Instead of a JSON body the browser is sent to
+        `/admin/sign-in` (staff portal) or `/sign-in` (customer portal) on the
+        web origin with `sign_in_error=<error code>` and `ref=<correlation
+        id>`; the customer page also keeps a non-root `return_to`. The page
+        shows a fixed message per code; no detail is exposed. Other clients
+        get the `ApiError` body with the same code and status as listed.
+      headers:
+        Location:
+          schema:
+            type: string
+            format: uri
     ApiError:
       description: Request failed
       content:

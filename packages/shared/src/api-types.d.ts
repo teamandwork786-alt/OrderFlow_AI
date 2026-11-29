@@ -43,6 +43,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description The issuer redirects the browser here with either `code` and `state`, or an OAuth `error` (and usually `state`). A state is good for one callback, whatever the outcome. */
     get: operations["completeOidcSignIn"];
     put?: never;
     post?: never;
@@ -1974,6 +1975,14 @@ export interface components {
     };
   };
   responses: {
+    /** @description A failed sign-in requested by a browser (`Accept` prefers `text/html`). Instead of a JSON body the browser is sent to `/admin/sign-in` (staff portal) or `/sign-in` (customer portal) on the web origin with `sign_in_error=<error code>` and `ref=<correlation id>`; the customer page also keeps a non-root `return_to`. The page shows a fixed message per code; no detail is exposed. Other clients get the `ApiError` body with the same code and status as listed. */
+    SignInFailureRedirect: {
+      headers: {
+        Location?: string;
+        [name: string]: unknown;
+      };
+      content?: never;
+    };
     /** @description Request failed */
     ApiError: {
       headers: {
@@ -2034,21 +2043,27 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Redirect to the configured OpenID Connect issuer */
+      /** @description Redirect to the configured OpenID Connect issuer. Sets a state cookie for this attempt only (named after the session cookie, one per attempt, so parallel sign-in tabs do not invalidate each other). The attempt expires after `SIGN_IN_TIMEOUT_MINUTES`. */
       302: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
+      303: components["responses"]["SignInFailureRedirect"];
       400: components["responses"]["ApiError"];
+      503: components["responses"]["ApiError"];
     };
   };
   completeOidcSignIn: {
     parameters: {
-      query: {
-        code: string;
-        state: string;
+      query?: {
+        /** @description Authorization code. Required unless `error` is present. */
+        code?: string;
+        /** @description Required with `code`. */
+        state?: string;
+        /** @description OAuth error code sent by the issuer instead of a code. It is audited as `SIGN_IN_FAILED` with reason `ISSUER_ERROR` and answered with `OIDC_SIGN_IN_NOT_COMPLETED`. */
+        error?: string;
       };
       header?: never;
       path?: never;
@@ -2063,8 +2078,10 @@ export interface operations {
         };
         content?: never;
       };
+      303: components["responses"]["SignInFailureRedirect"];
       400: components["responses"]["ApiError"];
       401: components["responses"]["ApiError"];
+      503: components["responses"]["ApiError"];
     };
   };
   getCsrfToken: {

@@ -65,8 +65,6 @@ export function csrfTokensMatch(
   );
 }
 
-export const sessionCookieName = "orderflow_session";
-
 function signSessionId(nonce: string, secret: string): string {
   return createHmac("sha256", secret).update(nonce).digest("base64url");
 }

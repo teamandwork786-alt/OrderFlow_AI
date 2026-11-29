@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Values in `.env.example` start with this; they are not real secrets. */
+export const PLACEHOLDER_PREFIX = "replace-";
+
 const EnvironmentSchema = z
   .object({
     NODE_ENV: z
@@ -15,6 +18,15 @@ const EnvironmentSchema = z
     OIDC_REDIRECT_URI: z.url(),
     OIDC_SCOPES: z.string().default("openid profile email"),
     SESSION_SECRET: z.string().min(32),
+    // Two stacks on one host (Docker and a second local stack) share browser
+    // cookies, which are scoped by host, not port. A distinct name per stack
+    // keeps signing in to one from signing the browser out of the other.
+    SESSION_COOKIE_NAME: z
+      .string()
+      .regex(/^[A-Za-z0-9_]{1,48}$/)
+      .default("orderflow_session"),
+    // How long a started sign-in may take. The mock issuer uses the same value.
+    SIGN_IN_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
     SESSION_COOKIE_SECURE: z
       .enum(["true", "false"])
       .default("true")
@@ -49,6 +61,15 @@ const EnvironmentSchema = z
     )
   })
   .superRefine((config, context) => {
+    if (config.NODE_ENV === "production") {
+      for (const key of placeholderSettings(config)) {
+        context.addIssue({
+          code: "custom",
+          path: [key],
+          message: "A placeholder from .env.example is not allowed here."
+        });
+      }
+    }
     if (config.PAYMENT_ADAPTER === "mock" && !config.PAYMENT_WEBHOOK_SECRET) {
       context.addIssue({
         code: "custom",
@@ -73,13 +94,29 @@ const EnvironmentSchema = z
 
 export type AppConfig = z.infer<typeof EnvironmentSchema>;
 
+const SECRET_SETTINGS = [
+  "SESSION_SECRET",
+  "OIDC_CLIENT_SECRET",
+  "PAYMENT_WEBHOOK_SECRET",
+  "INTERNAL_SERVICE_SECRET"
+] as const;
+
+/** Names (never values) of secrets still on an `.env.example` placeholder. */
+export function placeholderSettings(
+  config: Partial<Record<(typeof SECRET_SETTINGS)[number], string | undefined>>
+): string[] {
+  return SECRET_SETTINGS.filter((key) =>
+    config[key]?.startsWith(PLACEHOLDER_PREFIX)
+  );
+}
+
 export function loadConfig(
   environment: NodeJS.ProcessEnv = process.env
 ): AppConfig {
   const parsed = EnvironmentSchema.safeParse(environment);
   if (!parsed.success) {
     throw new Error(
-      `Invalid API configuration: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}`
+      `Invalid API configuration: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "environment"}: ${issue.message}`).join("; ")}`
     );
   }
   return parsed.data;

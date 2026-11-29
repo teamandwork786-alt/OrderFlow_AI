@@ -1,7 +1,12 @@
 import { useSearchParams } from "react-router-dom";
 import { AttentionReasonSchema } from "@orderflow/shared";
 import type { CurrentUser } from "../model/api-client.js";
-import { OWNER_ADMIN_VIEWS, resolveView } from "../model/queue-view.js";
+import {
+  defaultViewFor,
+  OWNER_ADMIN_VIEWS,
+  resolveView,
+  workViewsFor
+} from "../model/queue-view.js";
 
 /**
  * The queue's view, attention filter, whether the Flags tab is open, and an
@@ -11,7 +16,12 @@ import { OWNER_ADMIN_VIEWS, resolveView } from "../model/queue-view.js";
 export function useQueueView(user: CurrentUser) {
   const [params, setParams] = useSearchParams();
   const canViewAll = user.permissions.includes("payment.confirm");
-  const view = resolveView(params.get("view"), canViewAll);
+  const view = resolveView(
+    params.get("view"),
+    canViewAll,
+    defaultViewFor(user)
+  );
+  const workViews = workViewsFor(user);
   const parsedReason = AttentionReasonSchema.safeParse(params.get("reason"));
   const reason = parsedReason.success ? parsedReason.data : null;
   // Flags: Awaiting payment, Cancelled and the Needs attention groups.
@@ -27,5 +37,5 @@ export function useQueueView(user: CurrentUser) {
     }
     setParams(copy, { replace: true });
   };
-  return { params, view, reason, flags, canViewAll, update };
+  return { params, view, reason, flags, canViewAll, workViews, update };
 }

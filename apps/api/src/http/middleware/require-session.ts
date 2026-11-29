@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { getUserIdentity } from "../../modules/users/service.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
-import { sessionCookieName, sessionStore } from "../../modules/auth/session.js";
+import { sessionStore } from "../../modules/auth/session.js";
 import type { UserIdentity } from "../../modules/users/service.js";
 import type { SessionRecord } from "../../modules/auth/session.js";
 import { config } from "../../config.js";
@@ -17,7 +17,7 @@ export async function requireSession(
   response: Response,
   next: NextFunction
 ): Promise<void> {
-  const sessionId: unknown = request.cookies?.[sessionCookieName];
+  const sessionId: unknown = request.cookies?.[config.SESSION_COOKIE_NAME];
   if (typeof sessionId !== "string") {
     next(new DomainError("UNAUTHENTICATED", "Sign-in is required.", 401));
     return;

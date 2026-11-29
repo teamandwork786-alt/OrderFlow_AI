@@ -12,6 +12,12 @@ export const errorHandler: ErrorRequestHandler = (
   void _next;
   const correlationId = response.locals.correlationId ?? "unknown";
   if (error instanceof DomainError) {
+    if (error.status >= 500) {
+      logger.warn(
+        { correlation_id: correlationId, code: error.code },
+        "request failed"
+      );
+    }
     response.status(error.status).json({
       error: {
         code: error.code,
