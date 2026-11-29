@@ -1,0 +1,11 @@
+label=S4B-branch head=ca29d02 branch=slice/4B-cancellation start=2026-11-29T07:16:34+05:00
+lint exit=0 start=2026-11-29T07:16:34+05:00 end=2026-11-29T07:16:39+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:16:39+05:00 end=2026-11-29T07:16:58+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:16:58+05:00 end=2026-11-29T07:17:04+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:17:04+05:00 end=2026-11-29T07:17:24+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:17:24+05:00 end=2026-11-29T07:18:25+05:00 Test Files  24 passed (24) | Tests  254 passed (254) | dropped orderflow_t_20261129071724_2719331 
+test:sql exit=0 start=2026-11-29T07:18:25+05:00 end=2026-11-29T07:18:51+05:00 Test Files  12 passed (12) | Tests  84 passed (84) | dropped orderflow_t_20261129071825_2721659 
+e2e-migrate-seed exit=0 orderflow_e2e: 12 applied, last 0012_cancellation; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[cancellation] exit=0 start=2026-11-29T07:18:57+05:00 end=2026-11-29T07:19:24+05:00 1 passed (25.2s)  traces=1
+end=2026-11-29T07:19:26+05:00 tree=0 changed paths
