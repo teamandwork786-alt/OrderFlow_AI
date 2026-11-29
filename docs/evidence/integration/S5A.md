@@ -1,6 +1,6 @@
 # S5A: Manual refund applications with Owner/Admin review and a paid-outside record
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:35:21+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:43:39+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `6f3fa91` |
 | Fix commits | `ea50eb1`, `72ccaf3` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `20ff288` |
+| Merge commit | `75e8c4c` |
+| Tag | `integrated-S5A` (annotated) |
 | Migration | `0013_refunds` |
 
 ## B. Gate 1 - Slice Readiness
@@ -61,6 +61,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T07:31:59+05:00 | Root cause and fix commit 72ccaf3 | Prompt 01 step 7 | read refunds.test.ts lines 1-75: file-level SELECT id FROM products LIMIT 1; same class as 1E-A11; fix inserts its own product; prettier, eslint; file alone on a fresh database | 6 passed (6); commit 72ccaf3 |
 | 2026-11-29T07:34:40+05:00 | Branch verification repeated after the fix | Prompt 01 step 7 | verify-all.sh S5A-branch refunds | all exit 0; unit 268/268; SQL 90/90; orderflow_e2e at 0013; browser 1/1 |
 | 2026-11-29T07:35:21+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S5A 62e46d5 | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T07:35:22+05:00 | Branch evidence commit 20ff288 | Prompt 01 step 8 | gen-record.mjs S5A branch; logs copied; carried sections re-appended | 20ff288 |
+| 2026-11-29T07:35:22+05:00 | Merged into main: 75e8c4c | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/5A-refunds -m 'merge: Slice 5A manual refund applications with review and paid-outside record into main' | merge 75e8c4c, parents 62e46d5 20ff288, no conflicts, tree identical to branch tip 20ff288 |
+| 2026-11-29T07:43:38+05:00 | Annotated tag integrated-S5A on merge 75e8c4c | Prompt 04 step 10 | git tag -a integrated-S5A 75e8c4c | tag -> 75e8c4c |
+| 2026-11-29T07:43:39+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S5A 62e46d5 | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -198,8 +202,51 @@ end=2026-11-29T07:35:07+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S5A-main head=75e8c4c branch=main start=2026-11-29T07:35:22+05:00
+lint exit=0 start=2026-11-29T07:35:22+05:00 end=2026-11-29T07:35:27+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:35:27+05:00 end=2026-11-29T07:35:46+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:35:46+05:00 end=2026-11-29T07:35:55+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:35:55+05:00 end=2026-11-29T07:36:16+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:36:16+05:00 end=2026-11-29T07:37:33+05:00 Test Files  26 passed (26) | Tests  268 passed (268) | dropped orderflow_t_20261129073616_2762197 
+test:sql exit=0 start=2026-11-29T07:37:33+05:00 end=2026-11-29T07:38:03+05:00 Test Files  13 passed (13) | Tests  90 passed (90) | dropped orderflow_t_20261129073733_2765041 
+e2e-migrate-seed exit=0 orderflow_e2e: 13 applied, last 0013_refunds; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:38:09+05:00 end=2026-11-29T07:43:25+05:00 1 skipped 30 passed (5.2m)  traces=31
+end=2026-11-29T07:43:27+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S5A (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S5A (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S5A (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S5A (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  26 passed (26) / Tests  268 passed (268) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  13 passed (13) / Tests  90 passed (90) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:38:09+05:00 end=2026-11-29T07:43:25+05:00 1 skipped 30 passed (5.2m)  traces=31 | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A01 | Negative | api/tests/refunds.integration.test.ts: 5A-A01 staff submit for a dispatched, delivered or paid-then-cancelled order; the order does not change; replay makes no duplicate (scenario 25) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A02 | Integration | api/tests/refunds.integration.test.ts: 5A-A02 only a paid order that was dispatched, delivered or cancelled, and only for staff who may see it | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A03 | Security/Permission | api/tests/refunds.integration.test.ts: 5A-A03 who may submit and read: refund.apply and refund.read holders, with CSRF; customers and visitors cannot | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A04 | Integration | api/tests/refunds.integration.test.ts: 5A-A04 the request is validated: reason, lines, duplicates, extra fields, quantities and lines of another order | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A05 | Integration | api/tests/refunds.integration.test.ts: 5A-A05 one open application per order, even when two arrive together; a decline frees the order | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A06 | Integration | api/tests/refunds.integration.test.ts: 5A-A06 the list: views, order filter and paging; lines are included | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A07 | Security/Permission | api/tests/refunds.integration.test.ts: 5A-A07 review: only Owner and Admin, the status graph, notes, typed amounts and replay (scenario 25) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A08 | Integration | api/tests/refunds.integration.test.ts: 5A-A08 paid outside OrderFlow: only after APPROVED_MANUALLY, once, up to the order total, labelled, no status change (scenario 61) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A09 | Negative | api/tests/refunds.integration.test.ts: 5A-A09 a declined application never takes a paid-outside record; two at once make one record | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A10 | Integration | api/tests/refunds.integration.test.ts: 5A-A10 the order timeline lists refund events without amounts, and order lines carry their ids | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-A11 | Negative | api/tests/refunds.integration.test.ts: 5A-A11 no money-moving code path exists: the module never writes orders or payments, the payment adapter has no refund method, and only four refund routes exist (scenario 25) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-U01 | Integration | web/tests/unit/refunds.test.ts: 5A-U01 a submission needs a reason and 1 to 50 unique lines with positive quantities, and nothing extra | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-U02 | Negative | web/tests/unit/refunds.test.ts: 5A-U02 a review needs a note to decline, takes amounts only with an approval, and the reference refuses account numbers | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-U03 | Integration | web/tests/unit/refunds.test.ts: 5A-U03 the form helpers agree with the server; the fixed wording is exact and no status reads as a completed refund | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S01 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S01 only a paid order that was dispatched, delivered or cancelled can have an application, and it names the order's customer (D-06) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S02 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S02 CHECKs: status list, blank reason, review fields, decline note, amounts belong to an approval, one open per order | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S03 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S03 the status graph, the set-once columns and the amount limits | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S04 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S04 the paid-outside record: only while APPROVED_MANUALLY, once, all fields together, at most the order total, no account numbers (scenario 61) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S05 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S05 lines belong to the order, never exceed the quantity ordered, are written once, and nothing is deleted or truncated | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-S06 | SQL contract | api/tests/sql/refunds.test.ts: 5A-S06 grants: the app role inserts and changes only review columns; the read-only role cannot read these tables; migration recorded | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-11 (manual refund applications, review, paid-outside record; no money moves) 5A-E01 | Browser E2E | web/tests/e2e/refunds.spec.ts:53:1: 5A-E01 to E08 staff record, Owner reviews, approves, records paid outside, declines; nothing changes the order; customers see nothing | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -221,11 +268,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/5A-refunds -m "merge: Slice 5A manual refund applications with review and paid-outside record into main"`
+- Merge commit: `75e8c4c` (2026-11-29T07:35:22+05:00), parents `62e46d5 20ff288`
+- Conflicts: none
+- Tag: `integrated-S5A` (annotated) on the merge commit
+- Branch frozen: tip `20ff288`; recorded tip at merge `20ff288`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `af9971d41ddb71bef91ffefa1aee1d9e81553f9c`; retrieve with `git show integrated-S5A:plan.md`; snapshot `docs/plan-history/plan-after-S5A.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -265,7 +316,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 6f3fa91, fixes ea50eb1 72ccaf3, merge (pending)
-- Logs: `docs/evidence/integration/logs/S5A-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S5A-branch/`
+- Commits: skeleton n/a, implementation 6f3fa91, fixes ea50eb1 72ccaf3, merge 75e8c4c
+- Logs: `docs/evidence/integration/logs/S5A-branch/`, `docs/evidence/integration/logs/S5A-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S5A-branch/`, `~/orderflow-integration-work/e2e-artifacts/S5A-main/`
 - Test ids: 5A-A01, 5A-A02, 5A-A03, 5A-A04, 5A-A05, 5A-A06, 5A-A07, 5A-A08, 5A-A09, 5A-A10, 5A-A11, 5A-U01, 5A-U02, 5A-U03, 5A-S01, 5A-S02, 5A-S03, 5A-S04, 5A-S05, 5A-S06, 5A-E01
+
+## Slice report
+
+```text
+Slice: S5A Manual refund applications with Owner/Admin review and a paid-outside record
+Branch: slice/5A-refunds (tip 20ff288, frozen: yes)
+Implementation commit: 6f3fa91
+Fix commits: ea50eb1 72ccaf3
+Merge commit: 75e8c4c   Tag: integrated-S5A
+Migration applied (orderflow_e2e and disposable test databases only): 0013_refunds
+Files applied: 31 (new=13, replace-unchanged=14, replace-with-local-change=4)
+Local fixes re-applied: 395d61d (offline test isolation) re-applied as ea50eb1 on the S5A copy of offline.integration.test.ts
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 268 passed (268); SQL exit=0, 90 passed (90); browser e2e[refunds] exit=0 1 passed (30.5s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 268 passed (268); SQL exit=0, 90 passed (90); browser e2e[ALL](--workers=1) exit=0 1 skipped 30 passed (5.2m)  traces=31
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: SQL test file refunds.test.ts failed at load on a fresh test database (fixture depended on other files' data)
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 4 (section N).
+Current main: 75e8c4c (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
