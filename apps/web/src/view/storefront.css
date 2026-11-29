@@ -710,3 +710,24 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* Address change card on the customer's order page (Slice 4A) */
+.sf-address-change {
+  margin: 1.5rem 0;
+}
+
+.sf-address-change h2 {
+  font-size: 1.125rem;
+}
+
+.sf-address-change label {
+  display: block;
+  font-weight: 600;
+}
+
+.sf-address-change textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font: inherit;
+}

@@ -23,6 +23,7 @@ interface LockedOrder {
   lifecycle_status: string;
   order_version: number;
   checklist_epoch: number;
+  has_pending_address_request: boolean;
 }
 
 /**
@@ -49,7 +50,8 @@ const UUID_PATTERN =
  * lock is held across I/O. There is no undo.
  *
  * The caller holds `dispatch.create`. An order outside the caller's scope is
- * a 404 like an unknown id. Slice 4A adds the open address request check.
+ * a 404 like an unknown id; an open address change request refuses it with
+ * ADDRESS_REQUEST_PENDING.
  *
  * With `offline` set (the sync endpoint only) the caller must be Owner or
  * Admin now and the Owner override must be on now, both read inside the
@@ -112,12 +114,19 @@ export async function dispatchOrder(
 
     const locked = await transaction.$queryRaw<LockedOrder[]>(Prisma.sql`
       SELECT o.id, o.order_number, o.lifecycle_status, o.order_version,
-             o.checklist_epoch
+             o.checklist_epoch, o.has_pending_address_request
         FROM orders o
-       WHERE o.id = ${orderId}::uuid AND ${staffOrderScope(actor)}
+       WHERE o.id = ${orderId}::uuid AND ${staffOrderScope(actor, { includeHeld: true })}
        FOR UPDATE OF o`);
     const order = locked[0];
     if (!order) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
+    if (order.has_pending_address_request) {
+      throw new DomainError(
+        "ADDRESS_REQUEST_PENDING",
+        "On hold: the customer asked to change the address. An Owner or Admin must decide it first.",
+        409
+      );
+    }
     if (offline && order.checklist_epoch !== offline.checklistEpoch) {
       throw new DomainError(
         "CHECKLIST_RESET",
@@ -192,7 +201,9 @@ export async function dispatchOrder(
       responseBody: { order_id: order.id }
     });
   });
-  const detail = await getStaffOrder(actor, orderId);
+  const detail = await getStaffOrder(actor, orderId, {
+    includeHeld: true
+  });
   if (!detail) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
   return detail;
 }

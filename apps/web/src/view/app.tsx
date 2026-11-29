@@ -10,7 +10,11 @@ import { useCurrentUser } from "../controller/auth.js";
 import { NoAccessPage, RootLanding } from "./landing-pages.js";
 import { CartPage } from "./cart-page.js";
 import { CheckoutPage } from "./checkout-page.js";
-import { OrderDetailPage, MyOrdersPage } from "./my-orders-pages.js";
+import {
+  AddressHelpPage,
+  OrderDetailPage,
+  MyOrdersPage
+} from "./my-orders-pages.js";
 import { OrdersPage } from "./orders-page.js";
 import { PayPage } from "./pay-page.js";
 import { ShopPage } from "./shop-page.js";
@@ -113,6 +117,14 @@ function RoutedApp() {
           element={
             <CustomerRoute>
               <OrderDetailPage />
+            </CustomerRoute>
+          }
+        />
+        <Route
+          path="/help/address-change"
+          element={
+            <CustomerRoute>
+              <AddressHelpPage />
             </CustomerRoute>
           }
         />

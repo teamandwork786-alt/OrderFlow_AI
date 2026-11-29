@@ -105,6 +105,23 @@ Found by the AI agent while building Slice 3. Nothing below has been applied to 
 | `STOCK_ISSUE` and cancelled orders | The group holds only `PAID` and `PREPARING` orders, as the PRD says. Cancellation (Slice 4B) removes an order from it. Decision needed: none, noted. |
 | Review needs no `request_id` | Approve and decline use the request's own status for repeat safety (a second call is `REQUEST_NOT_PENDING`) and take no `request_id`. Decision needed: confirm. |
 
+
+## 2026-11-28: Slice 4A gaps found while implementing address change requests
+
+Found by the AI agent while building Slice 4A. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Two scopes for the same order | AGENTS 5.4 gives one staff order scope. Hiding a held order from staff needs the scope to exclude it, yet the checklist, dispatch and offline sync paths must still find it to refuse with `ADDRESS_REQUEST_PENDING`. Taken for now: `staffOrderScope(actor, { includeHeld })`; reads exclude held orders, those three write paths include them and then refuse. Decision needed: confirm, or name another way. |
+| Held order detail for staff | A held order opened by staff is 404, like any hidden order; the web shows "On hold" when a page that was already open meets the refusal. The PRD says the order "disappears". Decision needed: confirm the wording of the hold message. |
+| Error codes | New codes: `ADDRESS_REQUEST_EXISTS` (409), `ADDRESS_REQUEST_WINDOW_CLOSED` (409), `NO_OPEN_ADDRESS_REQUEST` (409), `ADDRESS_UNCHANGED` (422), `INVALID_LIFECYCLE` (409) and `ADDRESS_REQUEST_PENDING` (409). `ORDER_VERSION_CONFLICT` and `IDEMPOTENCY_CONFLICT` already existed. Decision needed: confirm the codes. |
+| `address_change_window_hours` range | The PRD gives the default (4) but no range. Taken for now: whole hours from 1 to 72, changeable by Owner and Admin with a reason. Decision needed: confirm the range. |
+| Idempotency on apply and decline | Both take a `request_id` in the body as well as the request id in the path, for repeat safety and to match the other mutations. Stock review (Slice 3) uses the request status instead. Decision needed: confirm one approach for all review actions. |
+| `VOID` status | The status exists in the table and is used by no code in this slice. Slice 4B sets it when an order is cancelled with an open request. Decision needed: none, noted. |
+| Needs attention order | The group order now follows the PRD (payment issue, offline conflict, SLA overdue, address change, stock issue). Earlier slices listed stock issue before SLA overdue. Decision needed: none, noted; flagged because it changes the order of chips and reasons shown to staff. |
+| `/help/address-change` | The plan names this route. It is a short page that lists the customer's orders that can still be corrected and links to each; the form itself lives on the order page because a request needs an order. Decision needed: confirm, or specify a different page. |
+| Earlier tests changed | Three earlier tests changed because of legitimate 4A behaviour (reasons in `docs/evidence/test-evidence.md`). Decision needed: none, noted. |
+
 ---
 
 ## Local integration findings (agent)

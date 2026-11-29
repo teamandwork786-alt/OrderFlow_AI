@@ -24,6 +24,7 @@ interface LockedOrder {
   order_number: string;
   lifecycle_status: string;
   checklist_epoch: number;
+  has_pending_address_request: boolean;
 }
 
 const UUID_PATTERN =
@@ -86,12 +87,20 @@ export async function changeChecklistStep(
 
     // The scope is part of the lock query: an order the actor may not see is a 404.
     const locked = await transaction.$queryRaw<LockedOrder[]>(Prisma.sql`
-      SELECT o.id, o.order_number, o.lifecycle_status, o.checklist_epoch
+      SELECT o.id, o.order_number, o.lifecycle_status, o.checklist_epoch,
+             o.has_pending_address_request
         FROM orders o
-       WHERE o.id = ${orderId}::uuid AND ${staffOrderScope(actor)}
+       WHERE o.id = ${orderId}::uuid AND ${staffOrderScope(actor, { includeHeld: true })}
        FOR UPDATE OF o`);
     const order = locked[0];
     if (!order) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
+    if (order.has_pending_address_request) {
+      throw new DomainError(
+        "ADDRESS_REQUEST_PENDING",
+        "On hold: the customer asked to change the address. An Owner or Admin must decide it first.",
+        409
+      );
+    }
     if (
       order.lifecycle_status !== "PAID" &&
       order.lifecycle_status !== "PREPARING"
@@ -180,7 +189,9 @@ export async function changeChecklistStep(
       responseBody: { order_id: order.id }
     });
   });
-  const detail = await getStaffOrder(actor, orderId);
+  const detail = await getStaffOrder(actor, orderId, {
+    includeHeld: true
+  });
   if (!detail) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
   return detail;
 }

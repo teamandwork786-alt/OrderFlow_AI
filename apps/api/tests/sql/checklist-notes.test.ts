@@ -110,7 +110,7 @@ describe("Slice 2A SQL contracts (0007_checklist_notes)", () => {
     await expectRejected(add("ok", orderId, randomUUID()), /foreign key/i);
   });
 
-  it("2A-S03 the checklist epoch starts at 0, only increases, and the app role cannot write it", async () => {
+  it("2A-S03 the checklist epoch starts at 0 and only increases (Slice 4A gives the app role the grant; the guard still refuses a decrease)", async () => {
     const orderId = await insertOrder();
     const read = async () =>
       Number(
@@ -143,11 +143,17 @@ describe("Slice 2A SQL contracts (0007_checklist_notes)", () => {
       ]),
       /orders_checklist_epoch|checklist_epoch/i
     );
+    // Slice 4A grants the app role UPDATE on the epoch (the apply path is its
+    // only writer); the trigger still refuses any decrease.
+    await app.query(`UPDATE orders SET checklist_epoch = 2 WHERE id = $1`, [
+      orderId
+    ]);
+    expect(await read()).toBe(2);
     await expectRejected(
-      app.query(`UPDATE orders SET checklist_epoch = 2 WHERE id = $1`, [
+      app.query(`UPDATE orders SET checklist_epoch = 1 WHERE id = $1`, [
         orderId
       ]),
-      /permission denied/i
+      /checklist_epoch/i
     );
   });
 

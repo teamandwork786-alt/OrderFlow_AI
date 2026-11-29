@@ -13,17 +13,28 @@ export interface StaffActor {
  * open.
  *
  * - Owner and Admin: every order.
- * - Staff profiles: paid orders and later. Never `PENDING_PAYMENT`; a
- *   cancelled order only when the actor completed a checklist step on it.
+ * - Staff profiles: paid orders and later. Never `PENDING_PAYMENT`, never an
+ *   order with an open address change request (D-37), and a cancelled order
+ *   only when the actor completed a checklist step on it.
  *
- * Slice 4A adds the open-address-request exclusion to the staff branch.
+ * `includeHeld` is for the write paths that must answer a staff user who still
+ * has the order open (checklist, dispatch, offline sync): they find the order,
+ * then refuse it with ADDRESS_REQUEST_PENDING instead of a misleading 404.
+ * Reads (queue, search, detail, timeline) never set it.
  */
-export function staffOrderScope(actor: StaffActor): Prisma.Sql {
+export function staffOrderScope(
+  actor: StaffActor,
+  options: { includeHeld?: boolean } = {}
+): Prisma.Sql {
   if (canViewAllOrders(actor.permissions)) {
     return Prisma.sql`TRUE`;
   }
+  const held = options.includeHeld
+    ? Prisma.sql`TRUE`
+    : Prisma.sql`NOT o.has_pending_address_request`;
   return Prisma.sql`(
     o.lifecycle_status <> 'PENDING_PAYMENT'
+    AND ${held}
     AND (
       o.lifecycle_status <> 'CANCELLED'
       OR EXISTS (

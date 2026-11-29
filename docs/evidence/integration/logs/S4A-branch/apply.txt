@@ -1,0 +1,37 @@
+2026-11-29T07:05:35+05:00 slice-tools.sh preview S4A (before apply, HEAD bbce862)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S3/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S3/docs/evidence/workflow-log.md)
+LOCAL-CHANGE docs/proposed-changes.md (HEAD differs from last delivered copy S3/docs/proposed-changes.md)
+preview S4A: 43 files; new=12; replace-unchanged=28; replace-with-local-change=3
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/app.ts apps/api/src/http/routes/my-orders.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/checklist/index.ts apps/api/src/modules/customers/index.ts apps/api/src/modules/dispatch/index.ts apps/api/src/modules/lifecycle/index.ts apps/api/src/modules/orders/scope.ts apps/api/src/modules/orders/staff.ts apps/api/src/modules/settings/index.ts apps/api/tests/catalogue.integration.test.ts apps/api/tests/sql/checklist-notes.test.ts apps/api/tests/sql/payments-constraints.test.ts apps/web/src/controller/checklist.ts apps/web/src/controller/dispatch.ts apps/web/src/model/offline-sync.ts apps/web/src/view/app.tsx apps/web/src/view/my-orders-pages.tsx apps/web/src/view/order-detail-panel.tsx apps/web/src/view/storefront.css apps/web/src/view/styles.css docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0011_address_requests statements:
+7:ALTER TABLE orders
+10:CREATE TABLE address_change_requests (
+38:CREATE UNIQUE INDEX address_change_requests_one_open
+40:CREATE INDEX address_change_requests_order_idx
+42:CREATE INDEX address_change_requests_status_created_idx
+46:CREATE FUNCTION address_change_requests_guard() RETURNS trigger
+63:CREATE TRIGGER address_change_requests_guard_update
+66:CREATE TRIGGER address_change_requests_no_delete
+69:CREATE TRIGGER address_change_requests_no_truncate
+76:CREATE FUNCTION address_change_requests_check_insert() RETURNS trigger
+103:CREATE TRIGGER address_change_requests_check_insert_trigger
+110:CREATE FUNCTION address_change_requests_sync_flag() RETURNS trigger
+113: UPDATE orders
+122:CREATE TRIGGER address_change_requests_sync_flag_trigger
+127:CREATE TABLE order_address_revisions (
+136:CREATE INDEX order_address_revisions_order_idx
+139:CREATE TRIGGER order_address_revisions_append_only
+142:CREATE TRIGGER order_address_revisions_no_truncate
+149:CREATE OR REPLACE FUNCTION orders_guard_update() RETURNS trigger
+204:CREATE OR REPLACE FUNCTION dispatches_check_preconditions() RETURNS trigger
+229:INSERT INTO system_settings (key, value)
+2026-11-29T07:05:36+05:00 apply-slice.sh S4A .
+applied S4A to .
+2026-11-29T07:05:36+05:00 slice-tools.sh postapply S4A
+postapply S4A: delivered files identical in working tree: yes
+changed paths: 43; manifest lines: 43; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: clean
+ 31 files changed, 1440 insertions(+), 128 deletions(-)
+package files changed: none

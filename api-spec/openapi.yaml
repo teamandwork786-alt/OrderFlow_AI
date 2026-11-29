@@ -812,6 +812,46 @@ paths:
           $ref: "#/components/responses/ApiError"
         "403":
           $ref: "#/components/responses/ApiError"
+  /api/v1/my/address-change-requests:
+    post:
+      operationId: createAddressChangeRequest
+      summary: A customer reports a wrong address (Slice 4A, FR-04)
+      description: >-
+        Requires `customer.address_request.create` and `X-CSRF-Token`. The
+        order must be the caller's own (a foreign or unknown order number is
+        404 `ORDER_NOT_FOUND`), not yet dispatched, and inside the
+        `address_change_window_hours` window. The delivery address does not
+        change until an Owner or Admin applies the request. While it is open
+        the order is held from staff work. One open request per order: 409
+        `ADDRESS_REQUEST_EXISTS`. Outside the window or after dispatch: 409
+        `ADDRESS_REQUEST_WINDOW_CLOSED` or `INVALID_LIFECYCLE`. A repeated
+        `request_id` returns the stored result; reuse with a different body is
+        409 `IDEMPOTENCY_CONFLICT`.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAddressChangeRequest"
+      responses:
+        "201":
+          description: The open request, customer view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerAddressRequest"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
   /api/v1/my/orders/{orderNumber}:
     get:
       operationId: getMyOrder
@@ -1157,8 +1197,8 @@ paths:
         Requires `system.manage` and `X-CSRF-Token`. A reason is required and
         each changed key writes a `SETTING_CHANGED` audit event with the old
         value, new value and reason. Slice 1D accepts `delivery_charge_pkr` and
-        `sla_unstarted_hours`, and from Slice 3 `stock_hold_hours` (1 to 72);
-        later slices add their keys.
+        `sla_unstarted_hours`, and from Slice 3 `stock_hold_hours` (1 to 72), and from Slice 4A
+        `address_change_window_hours` (1 to 72); later slices add their keys.
       security:
         - sessionCookie: []
       requestBody:
@@ -1176,6 +1216,10 @@ paths:
                   minimum: 1
                   maximum: 720
                 stock_hold_hours:
+                  type: integer
+                  minimum: 1
+                  maximum: 72
+                address_change_window_hours:
                   type: integer
                   minimum: 1
                   maximum: 72
@@ -1537,6 +1581,172 @@ paths:
           $ref: "#/components/responses/ApiError"
         "409":
           $ref: "#/components/responses/ApiError"
+  /api/v1/address-change-requests:
+    get:
+      operationId: listAddressChangeRequests
+      summary: Address change requests (Slice 4A, FR-04)
+      description: >-
+        Requires `order.address.update` (Owner and Admin). `status=OPEN`
+        (default) lists open requests, oldest first; `ALL` also lists decided
+        ones, newest first.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            enum: [OPEN, ALL]
+            default: OPEN
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: A page of requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressChangeRequestList"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/address-change-requests:
+    get:
+      operationId: listOrderAddressChangeRequests
+      summary: Address change requests of one order, newest first (Slice 4A)
+      description: >-
+        Requires `order.address.update`. The order may be on hold. 404 for an
+        unknown order.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order's requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderAddressChangeRequests"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/address-change-requests/{requestId}/apply:
+    post:
+      operationId: applyAddressChangeRequest
+      summary: Apply a customer address change (Slice 4A, FR-04)
+      description: >-
+        Requires `order.address.update` and `X-CSRF-Token`. Writes the new
+        delivery address, keeps the previous one in an append-only revision
+        row and, when checklist steps were done, resets them, increments
+        `checklist_epoch`, records `CHECKLIST_RESET` and returns a
+        `PREPARING` order to `PAID`. 409 `ORDER_VERSION_CONFLICT` when
+        `expected_version` is stale; 409 `NO_OPEN_ADDRESS_REQUEST` when the
+        request was already decided; 409 `INVALID_LIFECYCLE`; 422
+        `ADDRESS_UNCHANGED` when the proposal equals the current address.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyAddressChangeRequest"
+      responses:
+        "200":
+          description: The applied request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressChangeRequest"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+        "422":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/address-change-requests/{requestId}/decline:
+    post:
+      operationId: declineAddressChangeRequest
+      summary: Decline a customer address change (Slice 4A, FR-04)
+      description: >-
+        Requires `order.address.update` and `X-CSRF-Token`. A reason (1 to 200
+        characters) is required and is shown to the customer. The address and
+        the checklist progress are kept and the order returns to the staff
+        queue. 409 `NO_OPEN_ADDRESS_REQUEST` when already decided.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeclineAddressChangeRequest"
+      responses:
+        "200":
+          description: The declined request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressChangeRequest"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -1711,6 +1921,8 @@ components:
           delivery_address,
           checkout_url,
           tracking_number,
+          address_request,
+          address_change_allowed,
           items
         ]
       properties:
@@ -1744,6 +1956,16 @@ components:
         tracking_number:
           type: [string, "null"]
           description: The courier tracking number once dispatched (Slice 2B); otherwise `null`.
+        address_request:
+          description: The latest address change request on this order (Slice 4A), or null.
+          oneOf:
+            - $ref: "#/components/schemas/CustomerAddressRequest"
+            - type: "null"
+        address_change_allowed:
+          type: boolean
+          description: >-
+            True while the customer may report a wrong address: own order, not
+            dispatched, inside the window, no open request (Slice 4A).
         items:
           type: array
           items:
@@ -1988,9 +2210,17 @@ components:
               dispatched_at,
               delivered_at,
               items,
-              checklist
+              checklist,
+              address_request
             ]
           properties:
+            address_request:
+              description: >-
+                The open address change request (Slice 4A). Owner and Admin
+                only (`order.address.update`); null for everyone else.
+              oneOf:
+                - $ref: "#/components/schemas/AddressChangeRequest"
+                - type: "null"
             checklist_epoch:
               type: integer
               minimum: 0
@@ -2227,7 +2457,8 @@ components:
           sla_unstarted_hours,
           admin_can_perform_staff_tasks,
           allow_offline_dispatch_override,
-          stock_hold_hours
+          stock_hold_hours,
+          address_change_window_hours
         ]
       properties:
         delivery_charge_pkr:
@@ -2236,6 +2467,7 @@ components:
         admin_can_perform_staff_tasks: { type: boolean }
         allow_offline_dispatch_override: { type: boolean }
         stock_hold_hours: { type: integer }
+        address_change_window_hours: { type: integer }
     OfflineDispatchOverrideRequest:
       type: object
       additionalProperties: false
@@ -2323,6 +2555,111 @@ components:
           $ref: "#/components/schemas/Money"
         stock_state:
           enum: [OK, HELD, OUT_OF_STOCK]
+    AddressChangeStatus:
+      enum: [OPEN, APPLIED, DECLINED, VOID]
+    CreateAddressChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, order_number, proposed_address]
+      properties:
+        request_id: { type: string, format: uuid }
+        order_number: { type: string, pattern: "^OF-[0-9]{6,}$" }
+        proposed_address: { type: string, minLength: 8, maxLength: 500 }
+    ApplyAddressChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, expected_version]
+      properties:
+        request_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+    DeclineAddressChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, reason]
+      properties:
+        request_id: { type: string, format: uuid }
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    CustomerAddressRequest:
+      type: object
+      description: What the customer sees on their own order.
+      required:
+        [status, proposed_address, decision_reason, created_at, decided_at]
+      properties:
+        status:
+          $ref: "#/components/schemas/AddressChangeStatus"
+        proposed_address: { type: string }
+        decision_reason: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: [string, "null"], format: date-time }
+    AddressChangeRequest:
+      type: object
+      description: Owner and Admin review view (side by side).
+      required:
+        [
+          id,
+          order_id,
+          order_number,
+          customer_name,
+          lifecycle_status,
+          order_version,
+          status,
+          current_address,
+          proposed_address,
+          previous_address,
+          steps_done,
+          requested_by_name,
+          decision_reason,
+          decided_by_name,
+          created_at,
+          decided_at
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        order_id: { type: string, format: uuid }
+        order_number: { type: string }
+        customer_name: { type: string }
+        lifecycle_status:
+          enum:
+            [PENDING_PAYMENT, PAID, PREPARING, DISPATCHED, DELIVERED, CANCELLED]
+        order_version: { type: integer }
+        status:
+          $ref: "#/components/schemas/AddressChangeStatus"
+        current_address:
+          type: string
+          description: The order's address now; for an applied request, the new one.
+        proposed_address: { type: string }
+        previous_address:
+          type: [string, "null"]
+          description: Set only for an applied request.
+        steps_done:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: Checklist steps done now; Apply resets them.
+        requested_by_name: { type: string }
+        decision_reason: { type: [string, "null"] }
+        decided_by_name: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: [string, "null"], format: date-time }
+    AddressChangeRequestList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AddressChangeRequest"
+        page: { type: integer }
+        page_size: { type: integer }
+        total: { type: integer }
+    OrderAddressChangeRequests:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AddressChangeRequest"
     ReportOutOfStockRequest:
       type: object
       additionalProperties: false

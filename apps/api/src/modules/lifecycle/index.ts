@@ -85,6 +85,28 @@ export function revertToPaid(
   return transition(transaction, orderId, "PREPARING", "PAID");
 }
 
+/**
+ * Applying an address change request bumps the version even when the status
+ * stays put (PRD section 8.4). A PREPARING order goes back to PAID through
+ * `revertToPaid`, which bumps the version itself.
+ */
+export async function bumpOrderVersion(
+  transaction: Prisma.TransactionClient,
+  orderId: string
+): Promise<void> {
+  const changed = await transaction.$executeRaw`
+    UPDATE orders SET order_version = order_version + 1
+     WHERE id = ${orderId}::uuid
+       AND lifecycle_status IN ('PENDING_PAYMENT', 'PAID')`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "INVALID_LIFECYCLE",
+      "The order is not in a state that allows this.",
+      409
+    );
+  }
+}
+
 /** Dispatch: PREPARING to DISPATCHED. The server clock sets `dispatched_at`, once. */
 export async function markDispatched(
   transaction: Prisma.TransactionClient,

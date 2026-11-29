@@ -1,6 +1,74 @@
-import type { Prisma } from "@prisma/client";
-import type { CustomerOrder } from "@orderflow/shared";
+import { Prisma } from "@prisma/client";
+import type { CustomerAddressRequest, CustomerOrder } from "@orderflow/shared";
 import { paymentCheckoutUrl } from "../../integrations/payment/index.js";
+import { getAddressChangeWindowHours } from "../settings/index.js";
+
+export interface CustomerRequestRow {
+  status: CustomerAddressRequest["status"];
+  proposed_address: string;
+  decision_reason: string | null;
+  created_at: Date;
+  decided_at: Date | null;
+}
+
+export function toCustomerAddressRequest(
+  row: CustomerRequestRow
+): CustomerAddressRequest {
+  return {
+    status: row.status,
+    proposed_address: row.proposed_address,
+    decision_reason: row.decision_reason,
+    created_at: row.created_at.toISOString(),
+    decided_at: row.decided_at?.toISOString() ?? null
+  };
+}
+
+type AddressState = Map<
+  string,
+  { request: CustomerAddressRequest | null; allowed: boolean }
+>;
+
+/**
+ * The latest address change request per order and whether a new one may be
+ * filed now (before dispatch, inside the window, none open). The caller has
+ * already limited the order numbers to the customer's own orders.
+ */
+async function addressStateForOrders(
+  transaction: Prisma.TransactionClient,
+  orderNumbers: readonly string[]
+): Promise<AddressState> {
+  const result: AddressState = new Map();
+  if (orderNumbers.length === 0) return result;
+  const hours = await getAddressChangeWindowHours(transaction);
+  const rows = await transaction.$queryRaw<
+    Array<
+      CustomerRequestRow & {
+        order_number: string;
+        has_request: boolean;
+        allowed: boolean;
+      }
+    >
+  >(Prisma.sql`
+    SELECT o.order_number,
+           (o.lifecycle_status IN ('PENDING_PAYMENT', 'PAID', 'PREPARING')
+             AND NOT o.has_pending_address_request
+             AND now() < o.created_at + make_interval(hours => ${hours}::int)) AS allowed,
+           (r.id IS NOT NULL) AS has_request,
+           r.status, r.proposed_address, r.decision_reason, r.created_at, r.decided_at
+      FROM orders o
+      LEFT JOIN LATERAL (
+        SELECT * FROM address_change_requests x
+         WHERE x.order_id = o.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1
+      ) r ON TRUE
+     WHERE o.order_number IN (${Prisma.join(orderNumbers)})`);
+  for (const row of rows) {
+    result.set(row.order_number, {
+      allowed: row.allowed,
+      request: row.has_request ? toCustomerAddressRequest(row) : null
+    });
+  }
+  return result;
+}
 
 /**
  * Customer reads (AGENTS 5.9): every query filters customer_user_id = actor
@@ -33,7 +101,8 @@ const orderSelect = {
 
 type OrderRow = Prisma.OrderGetPayload<{ select: typeof orderSelect }>;
 
-function toDto(row: OrderRow): CustomerOrder {
+function toDto(row: OrderRow, addresses: AddressState): CustomerOrder {
+  const address = addresses.get(row.orderNumber);
   return {
     order_number: row.orderNumber,
     lifecycle_status: row.lifecycleStatus as CustomerOrder["lifecycle_status"],
@@ -46,6 +115,8 @@ function toDto(row: OrderRow): CustomerOrder {
     delivery_address: row.deliveryAddress,
     note: row.orderNote,
     tracking_number: row.trackingNumber,
+    address_request: address?.request ?? null,
+    address_change_allowed: address?.allowed ?? false,
     checkout_url:
       row.lifecycleStatus === "PENDING_PAYMENT"
         ? paymentCheckoutUrl(row.orderNumber)
@@ -69,7 +140,9 @@ export async function getOwnOrderById(
     where: { id: orderId, customerUserId: customerId },
     select: orderSelect
   });
-  return row ? toDto(row) : null;
+  return row
+    ? toDto(row, await addressStateForOrders(transaction, [row.orderNumber]))
+    : null;
 }
 
 export async function getOwnOrderByNumber(
@@ -81,7 +154,9 @@ export async function getOwnOrderByNumber(
     where: { orderNumber, customerUserId: customerId },
     select: orderSelect
   });
-  return row ? toDto(row) : null;
+  return row
+    ? toDto(row, await addressStateForOrders(transaction, [row.orderNumber]))
+    : null;
 }
 
 export async function listOwnOrders(
@@ -101,5 +176,9 @@ export async function listOwnOrders(
     }),
     transaction.order.count({ where })
   ]);
-  return { items: rows.map(toDto), total };
+  const addresses = await addressStateForOrders(
+    transaction,
+    rows.map((row) => row.orderNumber)
+  );
+  return { items: rows.map((row) => toDto(row, addresses)), total };
 }

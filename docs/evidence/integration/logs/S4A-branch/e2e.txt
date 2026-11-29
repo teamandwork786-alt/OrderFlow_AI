@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test address-requests --output /home/pasha/orderflow-integration-work/e2e-artifacts/S4A-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/address-requests.spec.ts:80:1 › 4A-E01 to E07 customer asks, staff are held out, Owner declines then applies (21.1s)
+
+  1 passed (23.7s)

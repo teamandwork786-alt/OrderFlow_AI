@@ -1,0 +1,14 @@
+Protected docs unchanged since pre-delivery-main           PASS
+plan.md sections 9 and 10 unchanged                        PASS
+Existing migrations untouched (only additions)             PASS
+Migrations numbered contiguously                           PASS (0011)
+No destructive DDL/DML in new migrations                   PASS
+No DELETE/TRUNCATE granted to orderflow_app                PASS
+No .env or secret files committed                          PASS
+Changed Markdown is ASCII                                  PASS
+Modules use other modules only via index.ts (new)          PASS (total hits 0, none new)
+http layer uses modules only via index.ts (new)            PASS (total hits 8, none new)
+Audit events written only by audit module (new)            PASS (total hits 0, none new)
+No float money handling (new)                              PASS (total hits 0, none new)
+No out-of-scope terms, AGENTS 3.2 (new)                    PASS (total hits 0, none new)
+No TODO/FIXME/console.log/ts-ignore in src (new)           PASS (total hits 0, none new)

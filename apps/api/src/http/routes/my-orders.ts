@@ -1,5 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
+import { CreateAddressChangeRequestBodySchema } from "@orderflow/shared";
+import { createAddressChangeRequest } from "../../modules/address-requests/index.js";
+import { requireCsrf } from "../middleware/require-csrf.js";
 import { prisma } from "../../db/prisma.js";
 import {
   getOwnOrderByNumber,
@@ -47,5 +50,27 @@ export function createMyOrdersRouter(): Router {
     if (!order) throw notFound();
     response.json(order);
   });
+
+  // A customer reports a wrong address (PRD FR-04). The order is theirs or a 404.
+  router.post(
+    "/my/address-change-requests",
+    requireSession,
+    requireCsrf,
+    requirePermission("customer.address_request.create"),
+    async (request, response) => {
+      const customerId = response.locals.authenticated?.actor.id;
+      if (!customerId) throw notFound();
+      const body = CreateAddressChangeRequestBodySchema.parse(request.body);
+      response
+        .status(201)
+        .json(
+          await createAddressChangeRequest(
+            { id: customerId },
+            body,
+            response.locals.correlationId
+          )
+        );
+    }
+  );
   return router;
 }

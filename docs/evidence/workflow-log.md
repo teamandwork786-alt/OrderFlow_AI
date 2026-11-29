@@ -244,6 +244,34 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 3 section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
+---
+
+# Slice 4A workflow log
+
+Date: 2026-11-28
+Branch: `slice/4A-address-requests` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0011_address_requests`, the address-requests module and routes, the open-request exclusion in `staffOrderScope`, the `ADDRESS_REQUEST_PENDING` refusal in checklist, dispatch and offline sync, the `ADDRESS_CHANGE_REQUEST` group, the `address_change_window_hours` setting, the customer form and help page, the Owner and Admin review section, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- The held state is a derived flag maintained by a database trigger; the application role cannot write it, and the orders guard refuses direct writes.
+- Staff reads exclude a held order; write paths look it up with `includeHeld` so they can give a precise refusal. A concurrency defect found by test 4A-A11 was fixed in product code.
+- Apply writes only the proposed address, keeps the old one in an append-only revision, and resets the checklist (epoch up, `CHECKLIST_RESET` audited, `PREPARING` back to `PAID`) when steps were done.
+- The Needs attention order was corrected to follow the PRD.
+- Three earlier tests had to change because of legitimate 4A behaviour; the reasons are in the evidence file.
+- The sandbox database was rebuilt once after the environment lost its data; this is recorded in the evidence file.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Check the review screen by hand with a real-looking Pakistani address, on a desktop and a phone.
+- Decide the proposed changes dated 2026-11-28 (Slice 4A section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -260,3 +288,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
 | S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |
 | S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |
+| S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |

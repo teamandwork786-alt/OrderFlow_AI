@@ -649,7 +649,8 @@ describe("Slice 1D catalogue, photos and delivery charge", () => {
       { sla_unstarted_hours: 0, reason: "bad" },
       { sla_unstarted_hours: 100000, reason: "bad" },
       { reason: "nothing to change" },
-      { address_change_window_hours: 4, reason: "later slice" }
+      // Slice 4A made address_change_window_hours a real setting; this key is not one.
+      { refund_window_days: 4, reason: "not a setting yet" }
     ]) {
       const response = await asUser(
         app,

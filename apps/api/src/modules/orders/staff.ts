@@ -41,6 +41,7 @@ interface Row {
   sla_overdue: boolean;
   offline_conflict: boolean;
   stock_issue: boolean;
+  address_request_open: boolean;
   checklist_epoch: number;
 }
 
@@ -100,6 +101,12 @@ function stockIssueSql(actor: StaffActor): Prisma.Sql {
     : Prisma.sql`FALSE`;
 }
 
+function addressRequestSql(actor: StaffActor): Prisma.Sql {
+  return canViewAllOrders(actor.permissions)
+    ? Prisma.sql`o.has_pending_address_request`
+    : Prisma.sql`FALSE`;
+}
+
 function paymentIssueSql(actor: StaffActor): Prisma.Sql {
   return canViewAllOrders(actor.permissions)
     ? PAYMENT_ISSUE_SQL
@@ -107,9 +114,8 @@ function paymentIssueSql(actor: StaffActor): Prisma.Sql {
 }
 
 /**
- * The Needs attention groups as data (PRD FR-03). A group is listed when the
- * actor may see it. Later slices add their group here:
- * ADDRESS_CHANGE_REQUEST (4A) and STOCK_ISSUE (3).
+ * The Needs attention groups as data (PRD FR-03), in the PRD's order. A group
+ * is listed when the actor may see it. Cancellation (4B) adds no group.
  */
 interface AttentionDefinition {
   reason: AttentionReason;
@@ -129,14 +135,19 @@ const ATTENTION_GROUPS: readonly AttentionDefinition[] = [
     condition: () => OFFLINE_CONFLICT_SQL
   },
   {
-    reason: "STOCK_ISSUE",
-    ownerAdminOnly: true,
-    condition: () => STOCK_ISSUE_SQL
-  },
-  {
     reason: "SLA_OVERDUE",
     ownerAdminOnly: false,
     condition: (_actor, slaHours) => slaOverdueSql(slaHours)
+  },
+  {
+    reason: "ADDRESS_CHANGE_REQUEST",
+    ownerAdminOnly: true,
+    condition: () => Prisma.sql`o.has_pending_address_request`
+  },
+  {
+    reason: "STOCK_ISSUE",
+    ownerAdminOnly: true,
+    condition: () => STOCK_ISSUE_SQL
   }
 ];
 
@@ -155,6 +166,7 @@ function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   ${paymentIssueSql(actor)} AS payment_issue,
   ${offlineConflictSql(actor)} AS offline_conflict,
   ${stockIssueSql(actor)} AS stock_issue,
+  ${addressRequestSql(actor)} AS address_request_open,
   ${slaOverdueSql(slaHours)} AS sla_overdue,
   (SELECT count(*)::int FROM checklist_steps c
     WHERE c.order_id = o.id AND c.is_completed) AS completed_steps`;
@@ -222,8 +234,11 @@ function toRow(row: Row): StaffOrderRow {
     attention_reasons: [
       ...(row.payment_issue ? (["PAYMENT_ISSUE"] as const) : []),
       ...(row.offline_conflict ? (["OFFLINE_CONFLICT"] as const) : []),
-      ...(row.stock_issue ? (["STOCK_ISSUE"] as const) : []),
-      ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : [])
+      ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : []),
+      ...(row.address_request_open
+        ? (["ADDRESS_CHANGE_REQUEST"] as const)
+        : []),
+      ...(row.stock_issue ? (["STOCK_ISSUE"] as const) : [])
     ],
     total_pkr: row.total_pkr.toFixed(2),
     created_at: row.created_at.toISOString(),
@@ -303,16 +318,73 @@ export async function listStaffOrders(
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Null when the order does not exist or is outside the actor's scope. */
+/**
+ * The open address change request on an order, for the Owner and Admin detail
+ * (`order.address.update`). The side-by-side review reads it from here.
+ */
+async function openAddressRequest(
+  orderId: string
+): Promise<StaffOrder["address_request"]> {
+  const rows = await prisma.$queryRaw<
+    Array<{
+      id: string;
+      order_number: string;
+      customer_name: string;
+      lifecycle_status: StaffOrderRow["lifecycle_status"];
+      order_version: number;
+      current_address: string;
+      proposed_address: string;
+      steps_done: number;
+      requested_by_name: string;
+      created_at: Date;
+    }>
+  >`SELECT r.id, o.order_number, o.recipient_name AS customer_name,
+           o.lifecycle_status, o.order_version, o.delivery_address AS current_address,
+           r.proposed_address,
+           (SELECT count(*)::int FROM checklist_steps c
+             WHERE c.order_id = o.id AND c.is_completed) AS steps_done,
+           u.name AS requested_by_name, r.created_at
+      FROM address_change_requests r
+      JOIN orders o ON o.id = r.order_id
+      JOIN users u ON u.id = r.requested_by
+     WHERE r.order_id = ${orderId}::uuid AND r.status = 'OPEN'`;
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    order_id: orderId,
+    order_number: row.order_number,
+    customer_name: row.customer_name,
+    lifecycle_status: row.lifecycle_status,
+    order_version: row.order_version,
+    status: "OPEN",
+    current_address: row.current_address,
+    proposed_address: row.proposed_address,
+    previous_address: null,
+    steps_done: row.steps_done,
+    requested_by_name: row.requested_by_name,
+    decision_reason: null,
+    decided_by_name: null,
+    created_at: row.created_at.toISOString(),
+    decided_at: null
+  };
+}
+
+/**
+ * Null when the order does not exist or is outside the actor's scope.
+ * `includeHeld` is for the response to a checklist or dispatch action that
+ * committed just before a customer's address request put the order on hold.
+ */
 export async function getStaffOrder(
   actor: StaffActor,
-  id: string
+  id: string,
+  options: { includeHeld?: boolean } = {}
 ): Promise<StaffOrder | null> {
   if (!UUID_PATTERN.test(id)) return null;
   const sla = (await getOperationsSettings()).sla_unstarted_hours;
   const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
     SELECT ${columns(actor, sla)} FROM orders o
-     WHERE o.id = ${id}::uuid AND ${staffOrderScope(actor)}`);
+     WHERE o.id = ${id}::uuid AND ${staffOrderScope(actor, options)}`);
   const row = rows[0];
   if (!row) return null;
   const canViewAll = canViewAllOrders(actor.permissions);
@@ -354,6 +426,12 @@ export async function getStaffOrder(
        WHERE n.order_id = ${row.id}::uuid ORDER BY n.created_at, n.id`
   ]);
   const canReadAddress = hasPermission(actor.permissions, "order.address.read");
+  const addressRequest = hasPermission(
+    actor.permissions,
+    "order.address.update"
+  )
+    ? await openAddressRequest(row.id)
+    : null;
   const states = await stockStates(
     prisma,
     items.map((item) => item.productId)
@@ -361,6 +439,7 @@ export async function getStaffOrder(
   return {
     ...toRow(row),
     checklist_epoch: row.checklist_epoch,
+    address_request: addressRequest,
     exception_notes: notes.map((note) => ({
       id: note.id,
       author_name: note.author_name,
@@ -435,12 +514,18 @@ const TIMELINE_LABELS: Record<string, string> = {
   ORDER_NOTE_ADDED: "Note added",
   ORDER_DISPATCHED: "Dispatched",
   ORDER_DELIVERED: "Delivered",
-  OFFLINE_ACTION_REJECTED: "Offline action rejected"
+  OFFLINE_ACTION_REJECTED: "Offline action rejected",
+  ADDRESS_CHANGE_REQUESTED: "Customer asked to change the address",
+  ADDRESS_CHANGE_APPLIED: "Address change applied",
+  ADDRESS_CHANGE_DECLINED: "Address change declined",
+  CHECKLIST_RESET: "Checklist reset by the address change"
 };
 const OWNER_ADMIN_EVENTS = new Set([
   "PAYMENT_REJECTED",
   "PAYMENT_EVENT_REVIEWED",
-  "OFFLINE_ACTION_REJECTED"
+  "OFFLINE_ACTION_REJECTED",
+  "ADDRESS_CHANGE_REQUESTED",
+  "ADDRESS_CHANGE_DECLINED"
 ]);
 
 /** What happened to an order, oldest first. Null when it is outside the scope. */

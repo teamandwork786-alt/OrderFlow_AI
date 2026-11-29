@@ -78,3 +78,12 @@ GRANT SELECT, INSERT ON offline_conflict_reviews TO orderflow_app;
 -- read-only role has no access.
 GRANT SELECT, INSERT ON product_stock_requests TO orderflow_app;
 GRANT UPDATE (status, reviewed_by, reviewed_at, decision_note) ON product_stock_requests TO orderflow_app;
+
+-- Slice 4A (0011_address_requests). The app role files and decides address
+-- requests (insert, then close once) and keeps the revision history. It writes
+-- the delivery address and the checklist epoch only in the apply path; the
+-- address guard trigger independently refuses any other change. The pending
+-- flag has no grant: a trigger derives it. No DELETE or TRUNCATE.
+GRANT SELECT, INSERT ON address_change_requests, order_address_revisions TO orderflow_app;
+GRANT UPDATE (status, decision_reason, decided_by, decided_at) ON address_change_requests TO orderflow_app;
+GRANT UPDATE (delivery_address, checklist_epoch) ON orders TO orderflow_app;

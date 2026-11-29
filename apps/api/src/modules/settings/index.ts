@@ -19,6 +19,7 @@ const SLA_KEY = "sla_unstarted_hours";
 const ADMIN_STAFF_MODE_KEY = "admin_can_perform_staff_tasks";
 const OFFLINE_OVERRIDE_KEY = "allow_offline_dispatch_override";
 const STOCK_HOLD_KEY = "stock_hold_hours";
+const ADDRESS_WINDOW_KEY = "address_change_window_hours";
 
 interface Actor {
   id: string;
@@ -28,6 +29,7 @@ export interface OperationsChange {
   delivery_charge_pkr?: string | undefined;
   sla_unstarted_hours?: number | undefined;
   stock_hold_hours?: number | undefined;
+  address_change_window_hours?: number | undefined;
   reason: string;
 }
 
@@ -82,7 +84,8 @@ export async function getOperationsSettings(
     admin_can_perform_staff_tasks: await getAdminStaffMode(transaction),
     allow_offline_dispatch_override:
       await getOfflineDispatchOverride(transaction),
-    stock_hold_hours: await getStockHoldHours(transaction)
+    stock_hold_hours: await getStockHoldHours(transaction),
+    address_change_window_hours: await getAddressChangeWindowHours(transaction)
   };
 }
 
@@ -95,6 +98,21 @@ export async function getStockHoldHours(
     throw new DomainError(
       "SETTING_INVALID",
       "The stock hold setting is invalid.",
+      500
+    );
+  }
+  return value;
+}
+
+/** How long after an order is placed a customer may still file an address request (PRD FR-04). */
+export async function getAddressChangeWindowHours(
+  transaction: Prisma.TransactionClient = prisma
+): Promise<number> {
+  const value = await readValue(transaction, ADDRESS_WINDOW_KEY);
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new DomainError(
+      "SETTING_INVALID",
+      "The address change window setting is invalid.",
       500
     );
   }
@@ -262,6 +280,20 @@ export async function updateOperationsSettings(
         STOCK_HOLD_KEY,
         before.stock_hold_hours,
         input.stock_hold_hours,
+        input.reason,
+        correlationId
+      );
+    }
+    if (
+      input.address_change_window_hours !== undefined &&
+      input.address_change_window_hours !== before.address_change_window_hours
+    ) {
+      await change(
+        transaction,
+        actor,
+        ADDRESS_WINDOW_KEY,
+        before.address_change_window_hours,
+        input.address_change_window_hours,
         input.reason,
         correlationId
       );

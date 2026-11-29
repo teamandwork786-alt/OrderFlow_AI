@@ -4,6 +4,7 @@ import type { CustomerOrder } from "@orderflow/shared";
 import { usePageTitle } from "../controller/page.js";
 import { useMyOrder, useMyOrders } from "../controller/storefront.js";
 import { formatPkr, parseMoney } from "../model/money.js";
+import { AddressChangeCard } from "./address-change-form.js";
 import { StorefrontShell } from "./storefront-shell.js";
 
 const STATUS_LABEL: Record<CustomerOrder["lifecycle_status"], string> = {
@@ -202,9 +203,62 @@ function OrderBody({ order }: { order: CustomerOrder }) {
         <p>{order.delivery_address}</p>
         {order.note && <p className="sf-muted">Note: {order.note}</p>}
       </section>
+      {order.lifecycle_status !== "DISPATCHED" &&
+        order.lifecycle_status !== "DELIVERED" &&
+        order.lifecycle_status !== "CANCELLED" && (
+          <AddressChangeCard order={order} />
+        )}
       <Link className="sf-button sf-button-outline" to="/my-orders">
         Back to my orders
       </Link>
     </>
+  );
+}
+
+/** Help page for a wrong address: lists the orders that can still be corrected. */
+export function AddressHelpPage() {
+  usePageTitle("Report a wrong address · Ghar ki Ronak");
+  const orders = useMyOrders(1);
+  const open = orders.data?.items.filter(
+    (order) => order.address_change_allowed
+  );
+  return (
+    <StorefrontShell>
+      <main className="sf-wrap sf-narrow">
+        <h1 className="sf-page-title">Report a wrong address</h1>
+        <p className="sf-muted">
+          You can ask for a corrected delivery address until your order is on
+          its way. Choose the order below, then press Report a wrong address.
+        </p>
+        {orders.isPending && (
+          <p className="sf-muted" role="status">
+            Loading your orders…
+          </p>
+        )}
+        {orders.isError && (
+          <p className="form-error" role="alert">
+            Your orders could not be loaded. Refresh to try again.
+          </p>
+        )}
+        {open && open.length === 0 && (
+          <section className="sf-empty" data-testid="address-help-empty">
+            <p>None of your orders can have its address changed right now.</p>
+            <Link className="sf-button" to="/my-orders">
+              See my orders
+            </Link>
+          </section>
+        )}
+        <ul className="sf-order-list" data-testid="address-help-orders">
+          {open?.map((order) => (
+            <li key={order.order_number} className="sf-order-row">
+              <Link to={`/my-orders/${order.order_number}`}>
+                {order.order_number}
+              </Link>
+              <StatusBadge status={order.lifecycle_status} />
+            </li>
+          ))}
+        </ul>
+      </main>
+    </StorefrontShell>
   );
 }

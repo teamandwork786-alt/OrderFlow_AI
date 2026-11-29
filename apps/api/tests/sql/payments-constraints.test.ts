@@ -236,7 +236,7 @@ describe("Slice 1F SQL contracts (0006_payments)", () => {
     );
   });
 
-  it("1F-S07 the app role can move an order to PAID and set payment fields, and nothing else on orders", async () => {
+  it("1F-S07 the app role can move an order to PAID and set payment fields; other order columns are refused (the address only through an open request)", async () => {
     const confirmer = await insertUser();
     const orderId = await insertOrder();
     await expect(
@@ -250,7 +250,6 @@ describe("Slice 1F SQL contracts (0006_payments)", () => {
     for (const column of [
       "total_pkr = 1",
       "recipient_name = 'x'",
-      "delivery_address = 'x'",
       "source = 'MANUAL'"
     ]) {
       await expectRejected(
@@ -258,6 +257,14 @@ describe("Slice 1F SQL contracts (0006_payments)", () => {
         /permission denied/i
       );
     }
+    // Slice 4A grants UPDATE on the delivery address; the guard trigger still
+    // refuses every change that is not the proposal of an open request.
+    await expectRejected(
+      app.query(`UPDATE orders SET delivery_address = 'x' WHERE id = $1`, [
+        orderId
+      ]),
+      /only by applying an open address change request/i
+    );
     await expectRejected(
       app.query(`DELETE FROM orders WHERE id = $1`, [orderId]),
       /permission denied/i
