@@ -636,6 +636,16 @@ describe("Slice 2C offline conflicts", () => {
       return summary.groups.find((group) => group.reason === "OFFLINE_CONFLICT")
         ?.count;
     };
+    // Rejected items left unreviewed by earlier runs of this shared database
+    // would push the new order past the first page of the list below.
+    await owner.query(
+      `INSERT INTO offline_conflict_reviews (audit_event_id, reviewed_by)
+       SELECT a.id, (SELECT id FROM users ORDER BY created_at LIMIT 1)
+         FROM audit_events a
+        WHERE a.event_type = 'OFFLINE_ACTION_REJECTED'
+          AND NOT EXISTS (
+            SELECT 1 FROM offline_conflict_reviews r WHERE r.audit_event_id = a.id)`
+    );
     const before = await count(ownerSession);
     expect(before).toBeTypeOf("number");
 

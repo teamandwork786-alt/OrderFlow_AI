@@ -1,0 +1,60 @@
+    └─ migration.sql
+  └─ 0013_refunds/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+GRANT
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S01 only a paid order that was dispatched, delivered or cancelled can have an application, and it names the order's customer (D-06) 131ms
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S02 CHECKs: status list, blank reason, review fields, decline note, amounts belong to an approval, one open per order 288ms
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S03 the status graph, the set-once columns and the amount limits 445ms
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S04 the paid-outside record: only while APPROVED_MANUALLY, once, all fields together, at most the order total, no account numbers (scenario 61) 285ms
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S05 lines belong to the order, never exceed the quantity ordered, are written once, and nothing is deleted or truncated 109ms
+ ✓ apps/api/tests/sql/refunds.test.ts > Slice 5A SQL contracts (0013_refunds) > 5A-S06 grants: the app role inserts and changes only review columns; the read-only role cannot read these tables; migration recorded 265ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  07:31:38
+   Duration  4.42s (tests 91%, import 5%, transform 4%)
+

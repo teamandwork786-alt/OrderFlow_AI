@@ -396,6 +396,7 @@ export async function getStaffOrder(
       where: { orderId: row.id },
       orderBy: { productTitle: "asc" },
       select: {
+        id: true,
         productId: true,
         productTitle: true,
         productSku: true,
@@ -473,6 +474,7 @@ export async function getStaffOrder(
     cancelled_at: row.cancelled_at?.toISOString() ?? null,
     cancellation_reason: row.cancellation_reason,
     items: items.map((item) => ({
+      id: item.id,
       product_id: item.productId,
       stock_state: states.get(item.productId) ?? "OK",
       product_title: item.productTitle,
@@ -525,7 +527,16 @@ const TIMELINE_LABELS: Record<string, string> = {
   ADDRESS_CHANGE_REQUESTED: "Customer asked to change the address",
   ADDRESS_CHANGE_APPLIED: "Address change applied",
   ADDRESS_CHANGE_DECLINED: "Address change declined",
-  CHECKLIST_RESET: "Checklist reset by the address change"
+  CHECKLIST_RESET: "Checklist reset by the address change",
+  REFUND_SUBMITTED: "Refund application submitted",
+  REFUND_REVIEWED: "Refund application reviewed",
+  REFUND_PAID_OUTSIDE_RECORDED: "Recorded as paid outside OrderFlow"
+};
+const REFUND_REVIEW_LABELS: Record<string, string> = {
+  UNDER_REVIEW: "Refund application under review",
+  APPROVED_MANUALLY: "Refund application approved manually",
+  DECLINED: "Refund application declined",
+  CLOSED: "Refund application closed"
 };
 const OWNER_ADMIN_EVENTS = new Set([
   "PAYMENT_REJECTED",
@@ -560,7 +571,11 @@ export async function getOrderTimeline(
     Array<{
       created_at: Date;
       event_type: string;
-      details: { step_number?: number; tracking_number?: string } | null;
+      details: {
+        step_number?: number;
+        tracking_number?: string;
+        to_status?: string;
+      } | null;
       actor_name: string | null;
       note_body: string | null;
     }>
@@ -575,7 +590,11 @@ export async function getOrderTimeline(
      ORDER BY a.created_at, a.id`);
   return {
     items: rows.map((row) => {
-      const base = TIMELINE_LABELS[row.event_type] ?? row.event_type;
+      const base =
+        row.event_type === "REFUND_REVIEWED" && row.details?.to_status
+          ? (REFUND_REVIEW_LABELS[row.details.to_status] ??
+            "Refund application reviewed")
+          : (TIMELINE_LABELS[row.event_type] ?? row.event_type);
       const step = row.details?.step_number;
       const tracking = row.details?.tracking_number;
       const label =

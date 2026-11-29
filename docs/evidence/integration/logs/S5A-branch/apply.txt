@@ -1,0 +1,34 @@
+2026-11-29T07:27:27+05:00 slice-tools.sh preview S5A (before apply, HEAD 62e46d5)
+LOCAL-CHANGE apps/api/tests/offline.integration.test.ts (HEAD differs from last delivered copy S4B/apps/api/tests/offline.integration.test.ts)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S4B/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S4B/docs/evidence/workflow-log.md)
+LOCAL-CHANGE docs/proposed-changes.md (HEAD differs from last delivered copy S4B/docs/proposed-changes.md)
+preview S5A: 31 files; new=13; replace-unchanged=14; replace-with-local-change=4
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/app.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/orders/staff.ts apps/api/tests/offline.integration.test.ts apps/web/src/view/app.tsx apps/web/src/view/operations-nav.tsx apps/web/src/view/order-detail-panel.tsx apps/web/src/view/styles.css docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0013_refunds statements:
+8:CREATE SEQUENCE refund_application_number_seq START WITH 1 INCREMENT BY 1;
+10:CREATE TABLE refund_applications (
+73:CREATE UNIQUE INDEX refund_applications_one_open
+75:CREATE INDEX refund_applications_status_created_idx
+77:CREATE INDEX refund_applications_order_idx ON refund_applications (order_id);
+80:CREATE TABLE refund_application_items (
+93:CREATE FUNCTION refund_applications_check_insert() RETURNS trigger
+113:CREATE TRIGGER refund_applications_check_insert
+118:CREATE FUNCTION refund_applications_guard() RETURNS trigger
+184:CREATE TRIGGER refund_applications_guard_update
+187:CREATE TRIGGER refund_applications_append_only
+190:CREATE TRIGGER refund_applications_no_truncate
+196:CREATE FUNCTION refund_application_items_check() RETURNS trigger
+216:CREATE TRIGGER refund_application_items_check
+219:CREATE TRIGGER refund_application_items_append_only
+222:CREATE TRIGGER refund_application_items_no_truncate
+2026-11-29T07:27:27+05:00 apply-slice.sh S5A .
+applied S5A to .
+2026-11-29T07:27:27+05:00 slice-tools.sh postapply S5A
+postapply S5A: delivered files identical in working tree: yes
+changed paths: 31; manifest lines: 31; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: ISSUES
+docs/evidence/workflow-log.md:324: new blank line at EOF.
+ 18 files changed, 1072 insertions(+), 68 deletions(-)
+package files changed: none

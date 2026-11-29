@@ -192,6 +192,45 @@ const eventDetails = {
       from_status: z.enum(["PENDING_PAYMENT", "PAID", "PREPARING"])
     })
     .strict(),
+  // Refund applications (Slice 5A). Reasons, notes and references are free text
+  // and stay on the application; the paid-outside amount is a number, not PII.
+  REFUND_SUBMITTED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      application_id: z.string().uuid(),
+      application_number: z.string().regex(/^RF-[0-9]{6,}$/)
+    })
+    .strict(),
+  REFUND_REVIEWED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      application_id: z.string().uuid(),
+      application_number: z.string().regex(/^RF-[0-9]{6,}$/),
+      from_status: z.enum([
+        "SUBMITTED",
+        "UNDER_REVIEW",
+        "APPROVED_MANUALLY",
+        "DECLINED"
+      ]),
+      to_status: z.enum([
+        "UNDER_REVIEW",
+        "APPROVED_MANUALLY",
+        "DECLINED",
+        "CLOSED"
+      ])
+    })
+    .strict(),
+  REFUND_PAID_OUTSIDE_RECORDED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      application_id: z.string().uuid(),
+      application_number: z.string().regex(/^RF-[0-9]{6,}$/),
+      amount_pkr: z.string().regex(/^[0-9]{1,10}\.[0-9]{2}$/)
+    })
+    .strict(),
   ADDRESS_CHANGE_VOIDED: z
     .object({
       order_id: z.string().uuid(),

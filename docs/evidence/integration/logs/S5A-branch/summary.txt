@@ -1,0 +1,11 @@
+label=S5A-branch head=72ccaf3 branch=slice/5A-refunds start=2026-11-29T07:31:59+05:00
+lint exit=0 start=2026-11-29T07:31:59+05:00 end=2026-11-29T07:32:04+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:32:04+05:00 end=2026-11-29T07:32:23+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:32:23+05:00 end=2026-11-29T07:32:30+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:32:30+05:00 end=2026-11-29T07:32:49+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:32:49+05:00 end=2026-11-29T07:34:00+05:00 Test Files  26 passed (26) | Tests  268 passed (268) | dropped orderflow_t_20261129073249_2753720 
+test:sql exit=0 start=2026-11-29T07:34:00+05:00 end=2026-11-29T07:34:28+05:00 Test Files  13 passed (13) | Tests  90 passed (90) | dropped orderflow_t_20261129073400_2756304 
+e2e-migrate-seed exit=0 orderflow_e2e: 13 applied, last 0013_refunds; 2 guard passes
+servers: oidc api web ready=1 after 2s
+e2e[refunds] exit=0 start=2026-11-29T07:34:33+05:00 end=2026-11-29T07:35:04+05:00 1 passed (30.5s)  traces=1
+end=2026-11-29T07:35:07+05:00 tree=0 changed paths

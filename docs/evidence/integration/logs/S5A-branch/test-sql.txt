@@ -1,0 +1,60 @@
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S03 the proposed address never changes, only an OPEN request can be decided, and rows are never deleted 146ms
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S04 filing is refused after the window and for an order that is dispatched, delivered or cancelled (scenario 48) 123ms
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S05 the pending flag follows the requests, leaves order_version alone, and cannot be written directly 60ms
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S06 the delivery address changes only to the proposed address of an open request, before dispatch (scenario 39) 190ms
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S07 dispatch is refused while a request is OPEN and allowed again once it is decided (scenario 40) 124ms
+ ✓ apps/api/tests/sql/address-requests.test.ts > Slice 4A SQL contracts (0011_address_requests) > 4A-S08 revisions are append-only, one per request; grants; setting and migration recorded 229ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S01 only one PENDING request per product; a closed one does not block a new one (scenario 55) 75ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S02 the CHECK rules: reason length, expiry after creation, status and review fields agree 70ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S03 status moves only from PENDING and never back; the other columns are set once (scenario 56) 140ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S04 requests cannot be deleted or truncated, even by the owner role 68ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S05 grants: the app role reads, inserts and updates only the review columns; the read-only role is denied 90ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S06 the request keeps an order when one is named and allows none 20ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S07 stock_hold_hours is seeded as 4 and the app role can change it but not add settings; the migration is recorded 28ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S01 CANCELLED, the reason and the time always come together (scenario 15) 81ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S02 the reason and the time are set once, and CANCELLED has no way out (scenario 15) 233ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S03 the app role may cancel and nothing more; the read-only role may not write (scenario 15) 143ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S04 cancelling together with voiding an open address request clears the flag (scenario 52); migration recorded 41ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S01 limits content type to JPEG, PNG and WebP 58ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S02 limits byte size to 1 through 5242880 34ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S03 file names are unique and only server style names are allowed 133ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S04 the app role can insert and change only sort_order and is_active 178ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S05 the owner role cannot rewrite immutable image columns either 8ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S06 at most ten active images per product, including on reactivation 54ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S07 concurrent inserts cannot exceed ten active images 59ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S08 the read-only role cannot read images or settings 31ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S09 settings are seeded; the app role can change values only and cannot add or delete keys 25ms
+ ✓ apps/api/tests/sql/catalogue-constraints.test.ts > Slice 1D product_images and system_settings constraints > 1D-S10 the app role can insert products and edit only catalogue columns 44ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S01 one event per provider and provider event id 38ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S02 status, reason and order link stay consistent 70ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S03 amount and currency are well formed 31ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S04 review fields are set together, once, and nothing else can change 73ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S05 the app role may insert and review events but never delete or truncate them 34ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S06 payment columns on orders are all set or all empty, and only with a verified payment 100ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S07 the app role can move an order to PAID and set payment fields; other order columns are refused (the address only through an open request) 182ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S08 the migration ships and its deploy is idempotent 25ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S01 dispatches: online by default; a device time is allowed only on an offline dispatch 121ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S02 the offline dispatch override is seeded off; the app role can change its value but not add or remove settings 24ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S03 conflict reviews: one per audit event, insert-only, immutable even for the owner role, hidden from the read-only role 174ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S04 the migration is recorded 24ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S01 allows one row per order and refuses a second 21ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S02 requires an existing order 14ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S03 limits status to STORED or FAILED and requires an error code for FAILED 39ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S04 lets the app role update only status and error_code 78ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S05 never lets the app role delete or truncate 48ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S06 gives the read-only analytics role no access 25ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S07 refuses a FAILED row going back to STORED 20ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S01 phone_normalized is generated from the phone, digits only 52ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S02 indexes serve phone lookup, the pending queue and order-number prefixes 14ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S03 external_reference is only for manual orders and at most 100 characters 18ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S04 the app role cannot rewrite the search columns afterwards 15ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S05 the read-only role still has no access to orders 10ms
+
+ Test Files  13 passed (13)
+      Tests  90 passed (90)
+   Start at  07:34:03
+   Duration  23.89s (tests 96%, import 3%)
+
+    Isolate  13 workers spawned · ~199ms startup each (spawn + environment, per file)
+             at least ~2.39s faster with isolate: false — reuses workers across files instead of one per file
+

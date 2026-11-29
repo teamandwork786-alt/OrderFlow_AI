@@ -15,6 +15,7 @@ import { ChecklistSection } from "./checklist-section.js";
 import { DispatchSection } from "./dispatch-section.js";
 import { NotesSection } from "./notes-section.js";
 import { PaymentSection } from "./payment-section.js";
+import { RefundSection } from "./refund-section.js";
 import { StockReport } from "./stock-report.js";
 import { TimelineSection } from "./timeline-section.js";
 
@@ -180,6 +181,9 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
           />
           {hasPermission(permissions, "order.cancel") && (
             <CancelSection order={data} />
+          )}
+          {hasPermission(permissions, "refund.read") && (
+            <RefundSection order={data} />
           )}
           <NotesSection
             order={data}

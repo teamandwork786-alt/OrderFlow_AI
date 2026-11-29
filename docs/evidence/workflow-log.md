@@ -298,6 +298,31 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 4B section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+# Slice 5A workflow log
+
+Date: 2026-11-28
+Branch: `slice/5A-refunds` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0013_refunds` (two tables, status graph, set-once and amount triggers, account-number CHECK), the refunds module and four routes, the audit events and timeline labels, the order line id on the staff order detail, the Refund Applications screen, the order-level section and form, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- The module only reads orders. A test reads its source and the payment adapter source, and lists the refund routes, to show there is no money-moving path (scenario 25).
+- The paid-outside record is guarded in three places that agree: the request schema and the form (no card or account numbers), the module (status, once, amount), and the database (CHECK and trigger).
+- Closing an application keeps the reviewer's typed amounts and note; the update uses COALESCE so a later status change cannot clear them, and the set-once trigger would refuse it anyway.
+- Two older tests broke on leftover data in the shared test database, not on this slice's code: `2C-A14` (more than one page of unreviewed offline rejections) and, in the full browser run before this slice, `1D-E05b` (the catalogue spec left a visible product behind because its cleanup step did not wait for the save). Both tests were fixed; reasons are in the evidence file.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Record an application from a delivered order and review it as Owner by hand, on a desktop and a phone; read the wording and the fixed label.
+- Decide the proposed changes dated 2026-11-28 (Slice 5A section).
+- Docker only: migration 0013 was not run in containers.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
+
 ---
 
 ## Local integration (agent)
@@ -316,3 +341,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |
 | S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |
 | S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |
+| S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
