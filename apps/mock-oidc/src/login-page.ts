@@ -22,20 +22,27 @@ const themes = {
     header: "#ffffff",
     headerInk: "#8f3f1d",
     markBg: "#b4532a",
+    markInk: "#ffffff",
+    buttonInk: "#ffffff",
+    focus: "#1d4ed8",
     brandFont: 'Georgia, "Times New Roman", serif'
   },
   staff: {
     title: "OrderFlow Operations — Internal Identity Sign-In",
     brand: "OrderFlow Operations",
     mark: "O",
-    page: "#f1f5f8",
-    accent: "#0e5f78",
-    accentStrong: "#0a4a5e",
-    tint: "#e6f3f7",
-    line: "#d6e0e7",
-    header: "#123447",
+    // Charcoal, white and lime, as in the Operations workspace.
+    page: "#f4f5f2",
+    accent: "#a3e635",
+    accentStrong: "#84cc16",
+    tint: "#ecfccb",
+    line: "#e3e5df",
+    header: "#1f2326",
     headerInk: "#ffffff",
-    markBg: "#1d7f9d",
+    markBg: "#a3e635",
+    markInk: "#1f2326",
+    buttonInk: "#1f2326",
+    focus: "#4d7c0f",
     brandFont: "inherit"
   }
 } as const;
@@ -112,7 +119,7 @@ export function renderLoginPage({
         min-height: 4rem; margin: 0 auto; color: ${theme.headerInk}; font-weight: 700;
         font-size: 1.2rem; font-family: ${theme.brandFont}; }
       .mark { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem;
-        border-radius: 0.6rem; color: #fff; background: ${theme.markBg}; font-family: Georgia, serif; }
+        border-radius: 0.6rem; color: ${theme.markInk}; background: ${theme.markBg}; font-family: Georgia, serif; }
       main { display: grid; place-items: start center; padding: clamp(2rem, 8vw, 5rem) 1rem; }
       .card { width: min(100%, 28rem); padding: clamp(1.5rem, 5vw, 2.5rem); border: 1px solid ${theme.line};
         border-radius: 1rem; background: #fff; box-shadow: 0 1rem 2.5rem rgb(31 41 51 / 7%); }
@@ -123,14 +130,15 @@ export function renderLoginPage({
       input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1.5px solid ${theme.line};
         border-radius: 0.6rem; background: #fff; color: inherit; font: inherit; }
       button { width: 100%; min-height: 2.75rem; margin-top: 1.25rem; padding: 0.6rem 1.25rem;
-        border: 1.5px solid ${theme.accent}; border-radius: 0.6rem; color: #fff; background: ${theme.accent};
+        border: 1.5px solid ${theme.accent}; border-radius: 0.6rem; color: ${theme.buttonInk}; background: ${theme.accent};
         font: inherit; font-weight: 650; cursor: pointer; }
       button:hover { background: ${theme.accentStrong}; border-color: ${theme.accentStrong}; }
       button.secondary { color: ${theme.accentStrong}; background: #fff; }
-      button.secondary:hover { color: #fff; }
+      button.secondary:hover { color: ${theme.buttonInk}; }
+      input:focus { border-color: ${theme.accentStrong}; box-shadow: 0 0 0 3px ${theme.tint}; }
       .section { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid ${theme.line}; }
       .error { padding: 0.75rem 1rem; border-left: 0.3rem solid #b42318; border-radius: 0.25rem; color: #7a271a; background: #fef3f2; }
-      :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+      :focus-visible { outline: 3px solid ${theme.focus}; outline-offset: 2px; }
     </style>
   </head>
   <body>
