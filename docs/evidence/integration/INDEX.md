@@ -60,3 +60,9 @@ The delivery's `verify-slice.sh` is not run as delivered: it would migrate the d
 | 2026-11-29T02:35+05:00 | S2C: delivered `offline.integration.test.ts` as shipped (anyUser and a combined staff plus cap_dispatch user leaked into other files) | 9 failures on a fresh database; fixed in `395d61d` (test file only, assertions unchanged); a team member must confirm and own this correction | `S2C.md` section J, `logs/S2C-branch-attempt1/` |
 | 2026-11-29T02:47+05:00 | Whole browser suite with Playwright's default 6 workers | 2 timeouts after S2C (prefetch load); revised to `--workers=1` for every later whole-suite run; finding recorded for a decision | `S2C.md` section J, `logs/S2C-main-attempt1/` |
 | 2026-11-29T08:17+05:00 | Agent tagging step for S2C: `finish-main.sh` tagged HEAD, which was an extra evidence commit (`65f9b63`) made after the merge `b74fabb` | Found in the final Git check; the tag stays where it is (tags are never moved or deleted); records corrected; the script now tags the latest merge commit | `S2C.md` sections A and L |
+
+## Final status (2026-11-29T08:25+05:00)
+
+- All 13 delivered slices are merged into local `main`; Gate 5 automated evidence: `GATE5.md` (310 unit/API, 107 SQL, 32 browser passed and 1 opt-in skipped, NFR-02 measured, payment simulator, schema consistency, secret scan).
+- Submission material: `docs/FINAL_PROJECT_REPORT.md`, `docs/DEMO_CHECKLIST.md`, `docs/RUN_AND_ACCESS.md`, `docs/DEFENSE_GUIDE.md`.
+- Every human decision is PENDING: slice Accept/Revise/Reject, gate sign-offs, Gate 5, the items in `docs/proposed-changes.md` ("Local integration findings (agent)" and the delivery's sections), member contributions, the revised or rejected AI output to present, and the demo rehearsal.

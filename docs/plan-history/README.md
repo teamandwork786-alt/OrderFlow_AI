@@ -33,3 +33,10 @@
 | `plan-after-S5A.md` | `75e8c4c` (`integrated-S5A`) | `af9971d41ddb71bef91ffefa1aee1d9e81553f9c` (v03.3) |
 | `plan-after-S5B.md` | `5e819ff` (`integrated-S5B`) | `fe78205a829467ece2718d3058f0274ddff0c8d1` (v03.3) |
 | `plan-after-S5C.md` | `575ab1e` (`integrated-S5C`) | `41570c98393d4d40482cb1d3d67e4ed6dff35e39` (v03.3) |
+
+## Reconstruction check (2026-11-29T08:25+05:00)
+
+- `git log --follow -- plan.md` lists 21 commits on `main`; 13 of them are the delivered slice implementation commits (`30e6889` S1C to `90a20e7` S5C).
+- Each snapshot `plan-after-<slice>.md` is byte-identical to `git show integrated-<slice>:plan.md` (checked with `cmp` for all 13).
+- `integrated-S2C` is on `65f9b63`, the evidence commit right after the S2C merge `b74fabb`; `plan.md` is identical in both.
+- Final version: v03.3 (header changed once, by S1C, from v03.1); 13 change-log rows dated 28 Nov 2026, one per delivered slice, each "awaiting review". Sections 9 and 10 are unchanged since `pre-delivery-main`.

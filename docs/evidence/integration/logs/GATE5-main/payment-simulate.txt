@@ -1,0 +1,33 @@
+== 2026-11-29T08:15:17+05:00 npm run payment:simulate -- --fixture valid --order OF-000227
+.env not found. Continuing without it.
+expected: 200 APPLIED (order becomes PAID)
+actual:   200 {"status":"APPLIED","reason":null}
+exit=0
+== 2026-11-29T08:15:17+05:00 npm run payment:simulate -- --fixture duplicate --order OF-000227
+.env not found. Continuing without it.
+expected: 200 APPLIED (first delivery)
+actual:   200 {"status":"REJECTED","reason":"ORDER_NOT_PAYABLE"}
+expected: 200 APPLIED (replayed, nothing applied twice)
+actual:   200 {"status":"REJECTED","reason":"ORDER_NOT_PAYABLE"}
+exit=0
+== 2026-11-29T08:15:17+05:00 npm run payment:simulate -- --fixture tampered --order OF-000226
+.env not found. Continuing without it.
+expected: 401 INVALID_SIGNATURE (nothing stored)
+actual:   401 {"error":{"code":"INVALID_SIGNATURE","message":"The signature is not valid.","correlation_id":"8daf9def-064e-40a1-9ec6-b59cff47e4f8"}}
+exit=0
+== 2026-11-29T08:15:18+05:00 npm run payment:simulate -- --fixture mismatch --order OF-000222
+.env not found. Continuing without it.
+expected: 200 REJECTED AMOUNT_MISMATCH (order stays unpaid)
+actual:   200 {"status":"REJECTED","reason":"AMOUNT_MISMATCH"}
+exit=0
+== 2026-11-29T08:15:18+05:00 npm run payment:simulate -- --fixture wrong-currency --order OF-000218
+.env not found. Continuing without it.
+expected: 200 REJECTED CURRENCY_MISMATCH (order stays unpaid)
+actual:   200 {"status":"REJECTED","reason":"CURRENCY_MISMATCH"}
+exit=0
+== 2026-11-29T08:15:30+05:00 (re-run; the first duplicate run above used an order already paid by the valid fixture - agent usage error) npm run payment:simulate -- --fixture duplicate --order OF-000212
+expected: 200 APPLIED (first delivery)
+actual:   200 {"status":"APPLIED","reason":null}
+expected: 200 APPLIED (replayed, nothing applied twice)
+actual:   200 {"status":"APPLIED","reason":null}
+exit=0

@@ -1,0 +1,5 @@
+label=GATE5-perf head=271228f branch=main start=2026-11-29T08:14:33+05:00
+e2e-migrate-seed exit=0 orderflow_e2e: 15 applied, last 0015_role_revocation; 2 guard passes
+servers: oidc analytics api web ready=1 after 2s
+e2e[orders-queue](--workers=1) exit=0 start=2026-11-29T08:14:37+05:00 end=2026-11-29T08:14:49+05:00 2 passed (11.6s)  traces=2
+end=2026-11-29T08:14:51+05:00 tree=0 changed paths
