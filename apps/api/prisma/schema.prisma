@@ -314,3 +314,41 @@ model OrderAddressRevision {
   @@index([orderId, createdAt], map: "order_address_revisions_order_idx")
   @@map("order_address_revisions")
 }
+
+model RefundApplication {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationNumber     String    @unique(map: "refund_applications_number_key") @default(dbgenerated("('RF-'::text || lpad((nextval('refund_application_number_seq'::regclass))::text, 6, '0'::text))")) @map("application_number") @db.VarChar(20)
+  orderId               String    @map("order_id") @db.Uuid
+  customerUserId        String?   @map("customer_user_id") @db.Uuid
+  submittedBy           String    @map("submitted_by") @db.Uuid
+  reason                String    @db.VarChar(200)
+  note                  String?   @db.VarChar(500)
+  status                String    @default("SUBMITTED") @db.VarChar(20)
+  deliveryChargePkr     Decimal?  @map("delivery_charge_pkr") @db.Decimal(12, 2)
+  approvedAmountPkr     Decimal?  @map("approved_amount_pkr") @db.Decimal(12, 2)
+  reviewedBy            String?   @map("reviewed_by") @db.Uuid
+  reviewedAt            DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote            String?   @map("review_note") @db.VarChar(200)
+  paidOutsideAmount     Decimal?  @map("paid_outside_amount") @db.Decimal(12, 2)
+  paidOutsideReference  String?   @map("paid_outside_reference") @db.VarChar(100)
+  paidOutsideRecordedBy String?   @map("paid_outside_recorded_by") @db.Uuid
+  paidOutsideRecordedAt DateTime? @map("paid_outside_recorded_at") @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)], map: "refund_applications_status_created_idx")
+  @@index([orderId], map: "refund_applications_order_idx")
+  @@map("refund_applications")
+}
+
+model RefundApplicationItem {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String  @map("application_id") @db.Uuid
+  orderItemId   String  @map("order_item_id") @db.Uuid
+  productTitle  String  @map("product_title") @db.VarChar(200)
+  productSku    String  @map("product_sku") @db.VarChar(50)
+  quantity      Int
+  unitPricePkr  Decimal @map("unit_price_pkr") @db.Decimal(12, 2)
+
+  @@unique([applicationId, orderItemId], map: "refund_application_items_line_key")
+  @@map("refund_application_items")
+}

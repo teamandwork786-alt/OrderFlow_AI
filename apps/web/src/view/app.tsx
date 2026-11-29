@@ -17,6 +17,7 @@ import {
 } from "./my-orders-pages.js";
 import { OrdersPage } from "./orders-page.js";
 import { PayPage } from "./pay-page.js";
+import { RefundsPage } from "./refunds-page.js";
 import { ShopPage } from "./shop-page.js";
 import { AdminHealthPage } from "./admin-pages.js";
 import { TrackPage } from "./track-page.js";
@@ -141,6 +142,14 @@ function RoutedApp() {
           element={
             <AuthenticatedRoute signInPath="/admin/sign-in">
               {(user) => <OrdersPage user={user} />}
+            </AuthenticatedRoute>
+          }
+        />
+        <Route
+          path="/refunds"
+          element={
+            <AuthenticatedRoute signInPath="/admin/sign-in">
+              {(user) => <RefundsPage user={user} />}
             </AuthenticatedRoute>
           }
         />

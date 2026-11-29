@@ -540,6 +540,8 @@ export const StaffOrderSchema = StaffOrderRowSchema.extend({
   cancellation_reason: z.string().nullable(),
   items: z.array(
     z.object({
+      /** The order line id; a refund application refers to lines by it. */
+      id: z.uuid(),
       product_id: z.uuid(),
       product_title: z.string(),
       product_sku: z.string(),
@@ -873,3 +875,171 @@ export type AddressChangeRequest = z.infer<typeof AddressChangeRequestSchema>;
 export type AddressChangeRequestList = z.infer<
   typeof AddressChangeRequestListSchema
 >;
+
+/**
+ * Manual refund applications (Slice 5A, FR-11). Staff with `refund.apply`
+ * record an application for a paid order that was dispatched, delivered or
+ * cancelled; an Owner or Admin reviews it. OrderFlow never moves money and
+ * never changes the order: every amount here is typed in by a person.
+ */
+export const REFUND_LABEL =
+  "Manual refund application tracking. No payment is issued by OrderFlow.";
+export const PAID_OUTSIDE_LABEL = "Recorded as paid outside OrderFlow";
+
+export const RefundStatusSchema = z.enum([
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "APPROVED_MANUALLY",
+  "DECLINED",
+  "CLOSED"
+]);
+
+const OptionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+export const SubmitRefundBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    reason: z.string().trim().min(1).max(200),
+    note: OptionalText(500),
+    lines: z
+      .array(
+        z
+          .object({
+            order_item_id: z.uuid(),
+            quantity: z.int().min(1).max(10_000)
+          })
+          .strict()
+      )
+      .min(1)
+      .max(50)
+  })
+  .strict()
+  .refine(
+    (body) =>
+      new Set(body.lines.map((line) => line.order_item_id)).size ===
+      body.lines.length,
+    { message: "Each order line can be listed once.", path: ["lines"] }
+  );
+
+/** Money typed by a person: one to ten digits and one or two decimals. */
+const TypedMoneySchema = z.string().regex(/^[0-9]{1,10}(\.[0-9]{1,2})?$/);
+
+export const ReviewRefundBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    decision: z.enum([
+      "UNDER_REVIEW",
+      "APPROVED_MANUALLY",
+      "DECLINED",
+      "CLOSED"
+    ]),
+    note: OptionalText(200),
+    approved_amount_pkr: TypedMoneySchema.optional(),
+    delivery_charge_pkr: TypedMoneySchema.optional()
+  })
+  .strict()
+  .superRefine((body, context) => {
+    if (body.decision === "DECLINED" && !body.note) {
+      context.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "A decline needs a note."
+      });
+    }
+    if (
+      body.decision !== "APPROVED_MANUALLY" &&
+      (body.approved_amount_pkr !== undefined ||
+        body.delivery_charge_pkr !== undefined)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["approved_amount_pkr"],
+        message: "Amounts can only be entered when approving."
+      });
+    }
+  });
+
+/** Twelve or more digits (spaces and dashes allowed) look like a card or account number. */
+export const ACCOUNT_NUMBER_PATTERN = /[0-9]([ -]?[0-9]){11,}/;
+
+export const PaidOutsideBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    amount_pkr: TypedMoneySchema,
+    reference: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((value) => !ACCOUNT_NUMBER_PATTERN.test(value), {
+        message: "Do not enter a card or account number."
+      })
+  })
+  .strict();
+
+export const RefundApplicationSchema = z.object({
+  id: z.uuid(),
+  application_number: z.string(),
+  order: z.object({
+    id: z.uuid(),
+    order_number: z.string(),
+    lifecycle_status: z.string(),
+    total_pkr: MoneySchema,
+    delivery_charge_pkr: MoneySchema,
+    customer_name: z.string()
+  }),
+  status: RefundStatusSchema,
+  reason: z.string(),
+  note: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      order_item_id: z.uuid(),
+      product_title: z.string(),
+      product_sku: z.string(),
+      quantity: z.int(),
+      unit_price: MoneySchema
+    })
+  ),
+  submitted_by_name: z.string(),
+  created_at: z.iso.datetime(),
+  reviewed_by_name: z.string().nullable(),
+  reviewed_at: z.iso.datetime().nullable(),
+  review_note: z.string().nullable(),
+  delivery_charge_pkr: MoneySchema.nullable(),
+  approved_amount_pkr: MoneySchema.nullable(),
+  paid_outside: z
+    .object({
+      amount_pkr: MoneySchema,
+      reference: z.string(),
+      recorded_by_name: z.string(),
+      recorded_at: z.iso.datetime()
+    })
+    .nullable()
+});
+
+export const RefundListSchema = z.object({
+  items: z.array(RefundApplicationSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export const RefundQuerySchema = z.object({
+  view: z.enum(["open", "decided", "all"]).default("open"),
+  order_id: z.uuid().optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export type SubmitRefundBody = z.infer<typeof SubmitRefundBodySchema>;
+export type ReviewRefundBody = z.infer<typeof ReviewRefundBodySchema>;
+export type PaidOutsideBody = z.infer<typeof PaidOutsideBodySchema>;
+export type RefundApplication = z.infer<typeof RefundApplicationSchema>;
+export type RefundList = z.infer<typeof RefundListSchema>;
+export type RefundStatus = z.infer<typeof RefundStatusSchema>;

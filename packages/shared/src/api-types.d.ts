@@ -244,6 +244,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{id}/refund-applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a manual refund application (Slice 5A, FR-11)
+     * @description Requires `refund.apply` (all staff profiles, Admin and Owner) and `X-CSRF-Token`. Manual refund application tracking. No payment is issued by OrderFlow. Allowed for a paid order that is `DISPATCHED`, `DELIVERED` or `CANCELLED`; staff profiles reach a cancelled order only when they worked on it. Lines refer to `StaffOrderItem.id` and ask for at most the quantity ordered. The order is not changed. A repeat with the same `request_id` and body returns the stored application. Errors: 400 `REFUND_LINE_INVALID`; 404 for an order outside the actor's scope; 409 `REFUND_NOT_ALLOWED`, `REFUND_APPLICATION_EXISTS` (one open application per order) and `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["submitRefundApplication"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/refund-applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Refund applications (Slice 5A, FR-11)
+     * @description Requires `refund.read`. `view=open` (default) lists `SUBMITTED`, `UNDER_REVIEW` and `APPROVED_MANUALLY`; `view=decided` lists `DECLINED` and `CLOSED`; `view=all` lists everything. Newest first. A submitted or approved application is never described as a completed refund; a paid-outside record is shown as "Recorded as paid outside OrderFlow".
+     */
+    get: operations["listRefundApplications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/refund-applications/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review a refund application (Slice 5A, FR-11)
+     * @description Requires `refund.review` (Owner and Admin) and `X-CSRF-Token`. Moves the application along `SUBMITTED` to `UNDER_REVIEW`, `APPROVED_MANUALLY` or `DECLINED`; `UNDER_REVIEW` to `APPROVED_MANUALLY` or `DECLINED`; `APPROVED_MANUALLY` or `DECLINED` to `CLOSED`. A decline needs a note. Amounts are typed by the reviewer, only with `APPROVED_MANUALLY`, above zero and at most the order total (the delivery-charge amount at most the order's delivery charge); OrderFlow calculates nothing and moves no money. Errors: 400 `REFUND_AMOUNT_INVALID`; 404; 409 `REFUND_INVALID_TRANSITION` and `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["reviewRefundApplication"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/refund-applications/{id}/paid-outside": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that a refund was paid outside OrderFlow (Slice 5A, D-26)
+     * @description Requires `refund.review` (Owner and Admin) and `X-CSRF-Token`. Recorded once, only while the application is `APPROVED_MANUALLY`, with an amount above zero and at most the order total and a reference (at most 100 characters; twelve or more digits are refused as a possible card or account number). Shown everywhere as "Recorded as paid outside OrderFlow". Changes no payment or lifecycle status and no application status; OrderFlow still moves no money. Errors: 400 `REFUND_AMOUNT_INVALID`; 404; 409 `REFUND_NOT_APPROVED`, `REFUND_PAID_OUTSIDE_EXISTS` and `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["recordRefundPaidOutside"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{id}/notes": {
     parameters: {
       query?: never;
@@ -1281,6 +1361,11 @@ export interface components {
       results: components["schemas"]["OfflineSyncResult"][];
     };
     StaffOrderItem: {
+      /**
+       * Format: uuid
+       * @description The order line; a refund application refers to lines by it.
+       */
+      id: string;
       /** Format: uuid */
       product_id: string;
       product_title: string;
@@ -1474,6 +1559,89 @@ export interface components {
       request_id: string;
       expected_version: number;
       reason: string;
+    };
+    /** @enum {unknown} */
+    RefundStatus:
+      | "SUBMITTED"
+      | "UNDER_REVIEW"
+      | "APPROVED_MANUALLY"
+      | "DECLINED"
+      | "CLOSED";
+    SubmitRefundRequest: {
+      /** Format: uuid */
+      request_id: string;
+      reason: string;
+      note?: string;
+      lines: {
+        /** Format: uuid */
+        order_item_id: string;
+        quantity: number;
+      }[];
+    };
+    ReviewRefundRequest: {
+      /** Format: uuid */
+      request_id: string;
+      /** @enum {unknown} */
+      decision: "UNDER_REVIEW" | "APPROVED_MANUALLY" | "DECLINED" | "CLOSED";
+      note?: string;
+      approved_amount_pkr?: string;
+      delivery_charge_pkr?: string;
+    };
+    PaidOutsideRequest: {
+      /** Format: uuid */
+      request_id: string;
+      amount_pkr: string;
+      reference: string;
+    };
+    RefundApplication: {
+      /** Format: uuid */
+      id: string;
+      application_number: string;
+      order: {
+        /** Format: uuid */
+        id: string;
+        order_number: string;
+        lifecycle_status: string;
+        total_pkr: components["schemas"]["Money"];
+        delivery_charge_pkr: components["schemas"]["Money"];
+        customer_name: string;
+      };
+      status: components["schemas"]["RefundStatus"];
+      reason: string;
+      note: string | null;
+      lines: {
+        /** Format: uuid */
+        order_item_id: string;
+        product_title: string;
+        product_sku: string;
+        quantity: number;
+        unit_price: components["schemas"]["Money"];
+      }[];
+      submitted_by_name: string;
+      /** Format: date-time */
+      created_at: string;
+      reviewed_by_name: string | null;
+      /** Format: date-time */
+      reviewed_at: string | null;
+      review_note: string | null;
+      /** @description Typed by the reviewer with an approval; never calculated. */
+      delivery_charge_pkr: components["schemas"]["Money"] | null;
+      /** @description Typed by the reviewer with an approval; never calculated. */
+      approved_amount_pkr: components["schemas"]["Money"] | null;
+      /** @description Recorded as paid outside OrderFlow; null until recorded. */
+      paid_outside: {
+        amount_pkr: components["schemas"]["Money"];
+        reference: string;
+        recorded_by_name: string;
+        /** Format: date-time */
+        recorded_at: string;
+      } | null;
+    };
+    RefundApplicationList: {
+      items: components["schemas"]["RefundApplication"][];
+      page: number;
+      page_size: number;
+      total: number;
     };
     AddNoteRequest: {
       /** Format: uuid */
@@ -1922,6 +2090,127 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  submitRefundApplication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitRefundRequest"];
+      };
+    };
+    responses: {
+      /** @description The recorded application */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApplication"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  listRefundApplications: {
+    parameters: {
+      query?: {
+        view?: "open" | "decided" | "all";
+        order_id?: string;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of refund applications */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApplicationList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  reviewRefundApplication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewRefundRequest"];
+      };
+    };
+    responses: {
+      /** @description The application after the review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApplication"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  recordRefundPaidOutside: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PaidOutsideRequest"];
+      };
+    };
+    responses: {
+      /** @description The application with its paid-outside record */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApplication"];
         };
       };
       400: components["responses"]["ApiError"];

@@ -617,31 +617,43 @@ Notes:
 - A person cancelling an unpaid and a paid order by hand on desktop and phone, and judging the dialog wording (plan human task).
 - Gate decisions: none recorded.
 
----
+# Slice 5A: Refund applications
 
-## Local integration results (agent)
+Branch `slice/5A-refunds` (local sandbox; not pushed). Migration `0013_refunds`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 268 passed in 26 files (14 new: 11 API, 3 web unit) |
+| `npm run test:sql` | 90 passed in 13 files (84 before plus 6 new) |
+| Playwright (whole suite) | 30 passed, 1 skipped (the opt-in 1E-E07 performance case). The 5A spec was also run alone: 1 passed |
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
-| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
-| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
-| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
-| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
-| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
-| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
-| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
-| S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
-| S3 | branch | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | stock: 1 passed (25.5s) |
-| S3 | main | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | whole suite: 1 skipped 27 passed  |
-| S4A | branch | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | address-requests: 1 passed (23.7s) |
-| S4A | main | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | whole suite: 1 skipped 28 passed  |
-| S4B | branch | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | cancellation: 1 passed (25.2s) |
-| S4B | main | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | whole suite: 1 skipped 29 passed  |
+| Test | What it proves | Result |
+|---|---|---|
+| 5A-S01 to S06 | Eligibility trigger and the order's customer; CHECKs and one open application per order; status graph, set-once columns, amount limits; the paid-outside rules (only while approved, once, all fields, at most the total, no account numbers); line rules, append-only and no delete or truncate; grants, read-only role without access, migration recorded | PASS |
+| 5A-A01 to A11 | Submit for dispatched, delivered and cancelled orders with the order unchanged, replay and conflicting replay; ineligible orders and scope (404 for hidden orders); roles and CSRF; validation; one open application per order, also for two at once; list views; review graph, typed amounts, replay, closing keeps amounts and note; paid-outside refusals, once, label, no status change, concurrent attempts; declined cannot be marked paid; timeline without amounts and order line ids; source check that no money-moving path exists | PASS |
+| 5A-U01 to U03 | Request shapes, the account-number rule, form helpers match the server, exact fixed wording, no status reads as a refund | PASS |
+| 5A-E01 to E08 | Browser flow described in `docs/slices/SLICE_5A_CONTEXT.md`: a real order taken to delivered, staff record from the order, Owner review and manual approval, paid outside with refusals, close, second application declined, keyboard use, customers see nothing, 375, 768 and 1280 px | PASS |
+
+Changes to earlier tests, with reasons:
+- `2C-A14` (offline API): marks rejected offline items left unreviewed by earlier runs as reviewed before it counts. The shared test database had grown past one page of them, so the new item was not in the first 100 rows. Found when the full `npm test` ran for this slice; unrelated to the refund code.
+- `1D-E05b` (catalogue browser spec): waits for the edit form to close before checking the product is hidden. See run history in the Slice 4B section.
+
+Run history, stated plainly:
+- The first `npm test` for this slice had 1 failure, `2C-A14`, for the leftover-data reason above. After the test fix it passed twice alone and the whole suite passed (268).
+- SQL tests: two assertions in the first draft were wrong (an UPDATE to an unknown status is stopped by the status graph trigger before the CHECK; the CHECK is exercised through an INSERT; a test that tried to change an order status through the app role hit the lifecycle trigger rather than a permission error). Both were corrected in the tests.
+- API test 5A-A07 first expected the wrong error code for an amount with three decimals (the request schema refuses it before the module sees it). The expectation was corrected.
+- The first browser run of the 5A spec passed. In the next whole-suite run it failed in step 5A-E07 because the spec reused the fixed text "Second claim" that an earlier run had left in the dev database; the text now includes the run's tag.
+- A later whole-suite run failed 3 older specs (`1F-E01`, `3-E01`, `1B-E01`). Cause: the order-creation limit (10 an hour per customer, in memory) was reached after several runs in a row, which broke `3-E01` midway and left its synthetic product visible, which then made `1B-E01` count 9 products. Restarting the API, hiding the leftover product and running the whole suite once more gave 30 passed, 1 skipped.
+
+Notes:
+- The browser and API tests create synthetic orders, refund applications and typed amounts in the local databases. Recreate the database volume to clear them. The paid-outside references used are plain text such as "Cash given at the shop".
+- Repeated browser runs hit the order creation limit; restart the API to reset it.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0013_refunds` migration inside the containers (human task; no Docker here). Migrations 0010 to 0013 were applied natively with `npm run db:migrate`.
+- A person recording and reviewing an application by hand on a desktop and a phone, and judging the wording and the fixed label (plan human task).
+- Gate decisions: none recorded.

@@ -92,3 +92,14 @@ GRANT UPDATE (delivery_address, checklist_epoch) ON orders TO orderflow_app;
 -- reason and the time together with the status; a CHECK ties the three
 -- together and the guard trigger makes the two new columns set-once.
 GRANT UPDATE (cancellation_reason, cancelled_at) ON orders TO orderflow_app;
+
+-- Slice 5A (0013_refunds). The app role inserts applications and their lines
+-- and changes only the review and paid-outside columns afterwards. Lines are
+-- never updated. No DELETE or TRUNCATE; the read-only role gets the reporting
+-- view in Slice 5B, never these tables.
+GRANT SELECT, INSERT ON refund_applications, refund_application_items TO orderflow_app;
+GRANT UPDATE (
+    status, delivery_charge_pkr, approved_amount_pkr, reviewed_by, reviewed_at, review_note,
+    paid_outside_amount, paid_outside_reference, paid_outside_recorded_by, paid_outside_recorded_at
+) ON refund_applications TO orderflow_app;
+GRANT USAGE ON SEQUENCE refund_application_number_seq TO orderflow_app;

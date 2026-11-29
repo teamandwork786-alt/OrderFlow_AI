@@ -28,6 +28,7 @@ import {
 import { createPaymentAdapter } from "./integrations/payment/index.js";
 import { createSettingsRouter } from "./http/routes/settings.js";
 import { createUploadsRouter } from "./http/routes/uploads.js";
+import { createRefundsRouter } from "./http/routes/refunds.js";
 import { createStockRouter } from "./http/routes/stock.js";
 import { createAddressRequestsRouter } from "./http/routes/address-requests.js";
 import { createStorefrontRouter } from "./http/routes/storefront.js";
@@ -102,6 +103,7 @@ export function createApp(options: AppOptions = {}): Application {
   app.use("/api/v1", createPaymentsRouter(paymentAdapter));
   app.use("/api/v1", createAdminRouter());
   app.use("/api/v1", createStockRouter());
+  app.use("/api/v1", createRefundsRouter());
   app.use("/api/v1", createAddressRequestsRouter());
   app.use("/api/v1", createSettingsRouter());
   app.use(createUploadsRouter());
