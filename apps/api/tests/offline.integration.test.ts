@@ -11,7 +11,6 @@ import {
   createSessionForRole,
   createSessionForUser,
   createTestApp,
-  createUserForRole,
   requireDatabaseUrl,
   type TestSession
 } from "./support/runtime.js";
@@ -55,8 +54,7 @@ async function anyUser(): Promise<string> {
       `SELECT id FROM users ORDER BY created_at LIMIT 1`
     )
   ).rows[0];
-  // A fresh test database has no users until a test creates one.
-  if (!row) return createUserForRole("customer");
+  if (!row) throw new Error("no user");
   return row.id;
 }
 
@@ -93,7 +91,7 @@ async function fixtureOrder(
   }
   if (options.status === "CANCELLED") {
     await owner.query(
-      `UPDATE orders SET lifecycle_status = 'CANCELLED' WHERE id = $1`,
+      `UPDATE orders SET lifecycle_status = 'CANCELLED', cancelled_at = now(), cancellation_reason = 'Test fixture' WHERE id = $1`,
       [row.id]
     );
   }
@@ -288,10 +286,6 @@ describe("Slice 2C offline sync", () => {
   it("2C-A05 staff, including a staff user with cap_dispatch, cannot dispatch from the queue even with the override on; a forged item is rejected (scenario 43)", async () => {
     await setting(OVERRIDE, true);
     const staff = await createSessionForRole("staff_full");
-    // Make sure a bare cap_dispatch account exists before the combined one
-    // below: createSessionForRole("cap_dispatch") in this and other test files
-    // picks the first such account by subject, and it must stay capability-only.
-    await createUserForRole("cap_dispatch");
     const unique = randomUUID();
     const withCapability = await owner.query<{ id: string }>(
       `INSERT INTO users (oidc_subject, name, email)

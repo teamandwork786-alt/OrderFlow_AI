@@ -87,3 +87,8 @@ GRANT UPDATE (status, reviewed_by, reviewed_at, decision_note) ON product_stock_
 GRANT SELECT, INSERT ON address_change_requests, order_address_revisions TO orderflow_app;
 GRANT UPDATE (status, decision_reason, decided_by, decided_at) ON address_change_requests TO orderflow_app;
 GRANT UPDATE (delivery_address, checklist_epoch) ON orders TO orderflow_app;
+
+-- Slice 4B (0012_cancellation). The app role cancels an order by writing the
+-- reason and the time together with the status; a CHECK ties the three
+-- together and the guard trigger makes the two new columns set-once.
+GRANT UPDATE (cancellation_reason, cancelled_at) ON orders TO orderflow_app;

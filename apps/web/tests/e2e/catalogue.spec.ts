@@ -113,6 +113,11 @@ test("1D-E01 to E05 catalogue, photos and delivery charge", async ({
     await item.getByRole("button", { name: `Edit ${title}` }).click();
     await item.getByLabel("Availability").selectOption("HIDDEN");
     await item.getByRole("button", { name: "Save changes" }).click();
+    // The edit form lists "Hidden (not listed)" as an option, so wait for the
+    // form to close: only then has the save finished.
+    await expect(
+      item.getByRole("button", { name: "Save changes" })
+    ).toHaveCount(0);
     await expect(item).toContainText("Hidden (not listed)");
     await page.goto("/shop");
     await expect(

@@ -525,6 +525,52 @@ paths:
           $ref: "#/components/responses/ApiError"
         "409":
           $ref: "#/components/responses/ApiError"
+  /api/v1/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: Cancel an order before dispatch (Slice 4B, FR-09)
+      description: >-
+        Requires `order.cancel` (Owner and Admin) and `X-CSRF-Token`. Allowed
+        from `PENDING_PAYMENT`, `PAID` and `PREPARING`; never after dispatch.
+        `CANCELLED` is terminal. The reason (1 to 200 characters) and the
+        server time are stored on the order and never shown to customers.
+        In the same transaction an open address change request is closed as
+        `VOID` and the order's pending flag is cleared. Cancelling moves no
+        money. A repeat with the same `request_id` and body returns the stored
+        result. Errors: 404 for an unknown order; 409 `ORDER_VERSION_CONFLICT`
+        (with `current_version`), `INVALID_LIFECYCLE` (dispatched, delivered or
+        already cancelled) and `IDEMPOTENCY_CONFLICT`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelOrderRequest"
+      responses:
+        "200":
+          description: The cancelled order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffOrder"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
   /api/v1/orders/{id}/notes:
     post:
       operationId: addOrderNote
@@ -2209,6 +2255,8 @@ components:
               delivery_charge_pkr,
               dispatched_at,
               delivered_at,
+              cancelled_at,
+              cancellation_reason,
               items,
               checklist,
               address_request
@@ -2261,6 +2309,15 @@ components:
             delivered_at:
               type: [string, "null"]
               format: date-time
+            cancelled_at:
+              type: [string, "null"]
+              format: date-time
+              description: Set once the order is cancelled (Slice 4B).
+            cancellation_reason:
+              type: [string, "null"]
+              description: >-
+                The reason an Owner or Admin gave (Slice 4B). Staff only;
+                never in the customer view.
             items:
               type: array
               items:
@@ -2828,6 +2885,14 @@ components:
         request_id: { type: string, format: uuid }
         expected_version: { type: integer, minimum: 1 }
         note: { type: string, minLength: 1, maxLength: 200 }
+    CancelOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, expected_version, reason]
+      properties:
+        request_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 1, maxLength: 200 }
     AddNoteRequest:
       type: object
       additionalProperties: false

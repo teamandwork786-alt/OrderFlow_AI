@@ -577,29 +577,42 @@ Notes:
 - A person checking the review screen by eye with a real-looking Pakistani address and on a phone (plan human task).
 - Gate decisions: none recorded.
 
----
+# Slice 4B: Order cancellation
 
-## Local integration results (agent)
+Branch `slice/4B-cancellation` (local sandbox; not pushed). Migration `0012_cancellation`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 254 passed in 24 files |
+| `npm run test:sql` | 84 passed in 12 files (80 before plus 4 new) |
+| Playwright (whole suite) | 29 passed, 1 skipped (the opt-in 1E-E07 performance case). The 4B spec was also run alone: 1 passed |
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
-| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
-| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
-| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
-| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
-| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
-| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
-| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
-| S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
-| S3 | branch | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | stock: 1 passed (25.5s) |
-| S3 | main | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | whole suite: 1 skipped 27 passed  |
-| S4A | branch | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | address-requests: 1 passed (23.7s) |
-| S4A | main | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | whole suite: 1 skipped 28 passed  |
+| Test | What it proves | Result |
+|---|---|---|
+| 4B-S01 to S04 | CHECK ties CANCELLED to a reason and a time; the two fields are set once and cannot be rewritten; the app role holds only the column grants it needs; migration recorded | PASS |
+| 4B-A01 to A08 | Cancel from PENDING_PAYMENT, PAID and PREPARING; replay with the same request id; version conflict; refusal from other statuses; roles and CSRF; reason rules; an open address request is voided in the same transaction; staff and customer views; audit holds no reason text | PASS |
+| 4B-U01 to U02 | Cancel form rules and request id handling in the web controller | PASS |
+| 4B-E01 to E07 | Browser flow described in `docs/slices/SLICE_4B_CONTEXT.md`: dialog, required reason, keyboard use, what staff and the customer see afterwards, 375, 768 and 1280 px | PASS |
+
+Changes to earlier tests, with reasons:
+- Fixtures that insert CANCELLED orders directly now also write `cancelled_at` and `cancellation_reason`, because the new CHECK requires them. Files: `address-requests.integration.test.ts`, `sql/address-requests.test.ts`, `checklist.integration.test.ts`, `staff-orders.integration.test.ts`, `payments.integration.test.ts`, `offline.integration.test.ts`, `dispatch.integration.test.ts`, `sql/orders-constraints.test.ts` (1B-S06). The behaviour they test is unchanged.
+- `3-A09` (stock API) now declines leftover pending requests from earlier runs at its start. The shared test database had 155 pending requests, more than one page, so the case could not see its own request.
+- `1D-E05b` (catalogue browser spec) now waits for the edit form to close before it checks the product is hidden. See run history.
+
+Run history, stated plainly:
+- The first 4B browser runs failed in the spec itself: a wrong Tab count in the keyboard step, and staff cannot find a cancelled order in their queue (there is no cancelled list for staff), so the spec opens it through its direct link. After those fixes the spec passed.
+- The first full Playwright run ended with 28 passed, 1 skipped, 1 failed: `1B-E01` expected 8 storefront products and saw 9. Cause: the catalogue spec created a synthetic product ("E2E Garland ...") and its cleanup step saw the text "Hidden (not listed)" from the form's option list before the save had finished, so the product stayed AVAILABLE. The leftover product was hidden in the local database, the cleanup step was fixed, and the whole suite was run again: 29 passed, 1 skipped.
+- 4B-A05 first expected NO_OPEN_ADDRESS_REQUEST for an apply after a cancel; the real and correct answer is INVALID_LIFECYCLE, so the assertion was changed.
+
+Notes:
+- Browser and API tests create synthetic orders, cancellations and reasons in the local databases. Recreate the database volume to clear them.
+- The order creation limit (10 an hour per user) applies to repeated browser runs; restart the API to reset it.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0012_cancellation` migration inside the containers (human task; no Docker here). Migrations 0010 to 0012 were applied natively with `npm run db:migrate`.
+- A person cancelling an unpaid and a paid order by hand on desktop and phone, and judging the dialog wording (plan human task).
+- Gate decisions: none recorded.

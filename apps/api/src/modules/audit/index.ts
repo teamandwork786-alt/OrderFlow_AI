@@ -184,6 +184,21 @@ const eventDetails = {
       request_id: z.string().uuid()
     })
     .strict(),
+  // The cancellation reason is free text and stays on the order, not here.
+  ORDER_CANCELLED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      from_status: z.enum(["PENDING_PAYMENT", "PAID", "PREPARING"])
+    })
+    .strict(),
+  ADDRESS_CHANGE_VOIDED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      request_id: z.string().uuid()
+    })
+    .strict(),
   // Which steps were done when Apply reset the checklist, and the new epoch.
   CHECKLIST_RESET: z
     .object({

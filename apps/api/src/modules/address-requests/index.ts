@@ -497,3 +497,36 @@ export async function declineAddressChangeRequest(
   if (!detail) throw new DomainError("NOT_FOUND", "Order was not found.", 404);
   return detail;
 }
+
+/**
+ * Cancelling an order closes its open address request as VOID in the same
+ * transaction (PRD FR-09). The sync trigger then clears the order's pending
+ * flag. The caller holds the order row lock. Returns true when a request was
+ * voided.
+ */
+export async function voidOpenAddressRequest(
+  transaction: Prisma.TransactionClient,
+  order: { id: string; order_number: string },
+  actorId: string,
+  correlationId: string
+): Promise<boolean> {
+  const voided = await transaction.$queryRaw<Array<{ id: string }>>`
+    UPDATE address_change_requests
+       SET status = 'VOID', decided_by = ${actorId}::uuid, decided_at = now()
+     WHERE order_id = ${order.id}::uuid AND status = 'OPEN'
+     RETURNING id`;
+  const request = voided[0];
+  if (!request) return false;
+  await createAuditEvent(transaction, {
+    eventType: "ADDRESS_CHANGE_VOIDED",
+    actorType: "USER",
+    actorId,
+    details: {
+      order_id: order.id,
+      order_number: order.order_number,
+      request_id: request.id
+    },
+    correlationId
+  });
+  return true;
+}

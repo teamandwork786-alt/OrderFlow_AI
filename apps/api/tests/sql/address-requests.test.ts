@@ -49,13 +49,14 @@ async function insertOrder(
   const result = await owner.query<{ id: string }>(
     `INSERT INTO orders (public_token, source, recipient_name, recipient_phone,
        delivery_address, lifecycle_status, payment_verified_at, dispatched_at, delivered_at, delivered_by,
-       subtotal_pkr, delivery_charge_pkr, total_pkr, created_at)
+       subtotal_pkr, delivery_charge_pkr, total_pkr, created_at, cancelled_at, cancellation_reason)
      VALUES ($1, 'MANUAL', 'SQL 4A', '+923001234567', '12 Old Street, Lahore',
        $2::text, CASE WHEN $3::boolean THEN now() - interval '30 minutes' END,
        CASE WHEN $4::boolean THEN now() - interval '20 minutes' END,
        CASE WHEN $2::text = 'DELIVERED' THEN now() - interval '10 minutes' END,
        CASE WHEN $2::text = 'DELIVERED' THEN $5::uuid END,
-       600, 0, 600, now() - make_interval(hours => $6::int))
+       600, 0, 600, now() - make_interval(hours => $6::int),
+       CASE WHEN $2::text = 'CANCELLED' THEN now() - interval '5 minutes' END, CASE WHEN $2::text = 'CANCELLED' THEN 'Test fixture' END)
      RETURNING id`,
     [
       randomBytes(16).toString("hex"),

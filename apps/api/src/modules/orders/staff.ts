@@ -34,6 +34,8 @@ interface Row {
   delivery_charge_pkr: Prisma.Decimal;
   dispatched_at: Date | null;
   delivered_at: Date | null;
+  cancelled_at: Date | null;
+  cancellation_reason: string | null;
   payment_method: string | null;
   payment_reference: string | null;
   tracking_number: string | null;
@@ -162,6 +164,7 @@ function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   o.total_pkr, o.created_at, o.payment_verified_at, o.external_reference,
   o.order_version, o.recipient_phone, o.delivery_address, o.order_note,
   o.subtotal_pkr, o.delivery_charge_pkr, o.dispatched_at, o.delivered_at,
+  o.cancelled_at, o.cancellation_reason,
   o.payment_method, o.payment_reference, o.checklist_epoch, o.tracking_number,
   ${paymentIssueSql(actor)} AS payment_issue,
   ${offlineConflictSql(actor)} AS offline_conflict,
@@ -198,7 +201,7 @@ const VIEWS: Record<
   },
   cancelled: {
     where: Prisma.sql`o.lifecycle_status = 'CANCELLED'`,
-    order: Prisma.sql`o.created_at DESC, o.order_number DESC`,
+    order: Prisma.sql`o.cancelled_at DESC, o.order_number DESC`,
     fullAccessOnly: true
   }
 };
@@ -467,6 +470,8 @@ export async function getStaffOrder(
     delivery_charge_pkr: row.delivery_charge_pkr.toFixed(2),
     dispatched_at: row.dispatched_at?.toISOString() ?? null,
     delivered_at: row.delivered_at?.toISOString() ?? null,
+    cancelled_at: row.cancelled_at?.toISOString() ?? null,
+    cancellation_reason: row.cancellation_reason,
     items: items.map((item) => ({
       product_id: item.productId,
       stock_state: states.get(item.productId) ?? "OK",
@@ -514,6 +519,8 @@ const TIMELINE_LABELS: Record<string, string> = {
   ORDER_NOTE_ADDED: "Note added",
   ORDER_DISPATCHED: "Dispatched",
   ORDER_DELIVERED: "Delivered",
+  ORDER_CANCELLED: "Cancelled",
+  ADDRESS_CHANGE_VOIDED: "Address change closed by the cancellation",
   OFFLINE_ACTION_REJECTED: "Offline action rejected",
   ADDRESS_CHANGE_REQUESTED: "Customer asked to change the address",
   ADDRESS_CHANGE_APPLIED: "Address change applied",
@@ -525,7 +532,8 @@ const OWNER_ADMIN_EVENTS = new Set([
   "PAYMENT_EVENT_REVIEWED",
   "OFFLINE_ACTION_REJECTED",
   "ADDRESS_CHANGE_REQUESTED",
-  "ADDRESS_CHANGE_DECLINED"
+  "ADDRESS_CHANGE_DECLINED",
+  "ADDRESS_CHANGE_VOIDED"
 ]);
 
 /** What happened to an order, oldest first. Null when it is outside the scope. */

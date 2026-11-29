@@ -69,8 +69,9 @@ async function fixtureOrder(options: {
     `INSERT INTO orders (public_token, source, customer_user_id, recipient_name,
        recipient_phone, recipient_email, delivery_address, lifecycle_status,
        payment_verified_at, dispatched_at, delivered_at, delivered_by,
-       subtotal_pkr, delivery_charge_pkr, total_pkr)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 500, 0, 500)
+       subtotal_pkr, delivery_charge_pkr, total_pkr, cancelled_at, cancellation_reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text, $9, $10, $11, $12, 500, 0, 500,
+       CASE WHEN $8::text = 'CANCELLED' THEN now() - interval '5 minutes' END, CASE WHEN $8::text = 'CANCELLED' THEN 'Test fixture' END)
      RETURNING id, order_number`,
     [
       randomBytes(16).toString("hex"),
@@ -389,13 +390,10 @@ describe("Slice 1E staff queue and search", () => {
       name: `${tag} Detail`,
       stepsDone: 2
     });
-    // The test creates its own product so it does not depend on rows left by
-    // other test files (a fresh database has no products).
-    const product = await productFixture("250.00");
     await owner.query(
       `INSERT INTO order_items (order_id, product_id, product_title, product_sku, quantity, unit_price_pkr, line_total_pkr)
-       SELECT $1, id, title, sku, 2, 250, 500 FROM products WHERE id = $2`,
-      [order.id, product.id]
+       SELECT $1, id, title, sku, 2, 250, 500 FROM products LIMIT 1`,
+      [order.id]
     );
     const staff = await createSessionForRole("staff_full");
     const app = await createTestApp();

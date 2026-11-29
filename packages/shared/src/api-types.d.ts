@@ -224,6 +224,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an order before dispatch (Slice 4B, FR-09)
+     * @description Requires `order.cancel` (Owner and Admin) and `X-CSRF-Token`. Allowed from `PENDING_PAYMENT`, `PAID` and `PREPARING`; never after dispatch. `CANCELLED` is terminal. The reason (1 to 200 characters) and the server time are stored on the order and never shown to customers. In the same transaction an open address change request is closed as `VOID` and the order's pending flag is cleared. Cancelling moves no money. A repeat with the same `request_id` and body returns the stored result. Errors: 404 for an unknown order; 409 `ORDER_VERSION_CONFLICT` (with `current_version`), `INVALID_LIFECYCLE` (dispatched, delivered or already cancelled) and `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["cancelOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{id}/notes": {
     parameters: {
       query?: never;
@@ -1096,6 +1116,13 @@ export interface components {
       dispatched_at: string | null;
       /** Format: date-time */
       delivered_at: string | null;
+      /**
+       * Format: date-time
+       * @description Set once the order is cancelled (Slice 4B).
+       */
+      cancelled_at: string | null;
+      /** @description The reason an Owner or Admin gave (Slice 4B). Staff only; never in the customer view. */
+      cancellation_reason: string | null;
       items: components["schemas"]["StaffOrderItem"][];
       checklist: {
         completed_by_name: string | null;
@@ -1441,6 +1468,12 @@ export interface components {
       request_id: string;
       expected_version: number;
       note?: string;
+    };
+    CancelOrderRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_version: number;
+      reason: string;
     };
     AddNoteRequest: {
       /** Format: uuid */
@@ -1852,6 +1885,37 @@ export interface operations {
     };
     responses: {
       /** @description The order after delivery */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffOrder"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  cancelOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CancelOrderRequest"];
+      };
+    };
+    responses: {
+      /** @description The cancelled order */
       200: {
         headers: {
           [name: string]: unknown;

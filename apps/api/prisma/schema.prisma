@@ -119,6 +119,8 @@ model Order {
   paymentReference         String?         @map("payment_reference") @db.VarChar(100)
   paymentConfirmedBy       String?         @map("payment_confirmed_by") @db.Uuid
   hasPendingAddressRequest Boolean         @default(false) @map("has_pending_address_request")
+  cancellationReason       String?         @map("cancellation_reason") @db.VarChar(200)
+  cancelledAt              DateTime?       @map("cancelled_at") @db.Timestamptz(6)
   createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   paymentEvents            PaymentEvent[]
   items                    OrderItem[]
