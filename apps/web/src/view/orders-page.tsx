@@ -6,6 +6,7 @@ import { ManualOrderForm } from "./manual-order-form.js";
 import { OrderDetailPanel } from "./order-detail-panel.js";
 import { OrderQueue } from "./order-queue.js";
 import { PageFrame } from "./page-frame.js";
+import { StagePipeline } from "./stage-pipeline.js";
 
 /**
  * Orders: queue on the left, detail on the right. Below 900 px the two panes
@@ -89,6 +90,9 @@ function Panes({
 }) {
   return (
     <div className="orders-panes" data-detail-open={open ? "true" : undefined}>
+      <div className="orders-top">
+        <StagePipeline user={user} />
+      </div>
       <div className="orders-left">
         <OrderQueue user={user} selectedId={selected} />
       </div>
