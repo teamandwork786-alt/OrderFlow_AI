@@ -1,0 +1,23 @@
+2026-11-29T07:43:47+05:00 slice-tools.sh preview S5B (before apply, HEAD 4498391)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S5A/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S5A/docs/evidence/workflow-log.md)
+LOCAL-CHANGE docs/proposed-changes.md (HEAD differs from last delivered copy S5A/docs/proposed-changes.md)
+preview S5B: 44 files; new=22; replace-unchanged=19; replace-with-local-change=3
+replaced files: api-spec/openapi.yaml apps/analytics/package.json apps/api/src/app.ts apps/api/src/config.ts apps/api/tests/refunds.integration.test.ts apps/web/src/view/app.tsx apps/web/src/view/operations-nav.tsx apps/web/src/view/styles.css docker-compose.yml docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md .env.example package.json package-lock.json packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md scripts/dev.mjs vitest.config.ts 
+migration 0014_reporting_views statements:
+11:CREATE VIEW report_orders_v WITH (security_barrier = true) AS
+27:CREATE VIEW report_order_items_v WITH (security_barrier = true) AS
+37:CREATE VIEW report_dispatches_v WITH (security_barrier = true) AS
+49:CREATE VIEW report_refunds_v WITH (security_barrier = true) AS
+2026-11-29T07:43:48+05:00 apply-slice.sh S5B .
+applied S5B to .
+2026-11-29T07:43:48+05:00 slice-tools.sh postapply S5B
+postapply S5B: delivered files identical in working tree: yes
+changed paths: 44; manifest lines: 44; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: ISSUES
+docs/evidence/workflow-log.md:350: new blank line at EOF.
+docs/proposed-changes.md:183: new blank line at EOF.
+ 22 files changed, 980 insertions(+), 85 deletions(-)
+package files changed: apps/analytics/package.json package-lock.json package.json 
+2026-11-29T07:43:48+05:00 npm ci exit=0: added 674 packages, and audited 680 packages in 11s
