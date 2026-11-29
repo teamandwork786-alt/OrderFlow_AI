@@ -415,6 +415,38 @@ describe("sign-in flow (SIGNIN-R)", () => {
   });
 });
 
+describe("sign-in rate limit (SIGNIN-L)", () => {
+  it("SIGNIN-L01 past the limit an API client gets 429 TOO_MANY_SIGN_IN_ATTEMPTS and a browser is sent to its sign-in page", async () => {
+    const { config: appConfig } = await import("../src/config.js");
+    // A fresh app has a fresh limiter. An invalid return_to answers at once
+    // without calling the issuer, and still counts as an attempt.
+    const limited = await createTestApp();
+    for (let i = 0; i < appConfig.AUTH_RATE_LIMIT_PER_15_MIN; i += 1) {
+      const response = await request(limited)
+        .get("/api/v1/auth/oidc/sign-in")
+        .query({ portal: "staff", return_to: "//elsewhere" });
+      expect(response.status).toBe(400);
+    }
+    const json = await request(limited)
+      .get("/api/v1/auth/oidc/sign-in")
+      .query({ portal: "staff", return_to: "/orders" });
+    expect(json.status).toBe(429);
+    expect(json.body.error.code).toBe("TOO_MANY_SIGN_IN_ATTEMPTS");
+    expect(json.body.error.correlation_id).toMatch(UUID);
+    const browser = await request(limited)
+      .get("/api/v1/auth/oidc/sign-in")
+      .query({ portal: "staff", return_to: "/orders" })
+      .set("Accept", BROWSER);
+    expect(browser.status).toBe(303);
+    const target = new URL(browser.headers.location ?? "");
+    expect(target.origin).toBe(new URL(appConfig.WEB_ORIGIN).origin);
+    expect(target.pathname).toBe("/admin/sign-in");
+    expect(target.searchParams.get("sign_in_error")).toBe(
+      "TOO_MANY_SIGN_IN_ATTEMPTS"
+    );
+  });
+});
+
 describe("sign-in configuration (SIGNIN-K)", () => {
   const base = { ...process.env };
 
@@ -449,6 +481,39 @@ describe("sign-in configuration (SIGNIN-K)", () => {
       expect(message).toContain(key);
       expect(message).not.toContain(value);
     }
+  });
+
+  it("SIGNIN-K04 Docker Compose gives the API and the mock issuer the same sign-in settings, and passes the env file's sign-in rate limit", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { readFile } = await import("node:fs/promises");
+    const resolved = JSON.parse(
+      execFileSync(
+        "docker",
+        ["compose", "--env-file", ".env.example", "config", "--format", "json"],
+        { encoding: "utf8", env: { PATH: process.env.PATH ?? "" } }
+      )
+    ) as {
+      services: Record<string, { environment: Record<string, string> }>;
+      volumes: Record<string, unknown>;
+    };
+    const api = resolved.services.api?.environment ?? {};
+    const issuer = resolved.services["mock-oidc"]?.environment ?? {};
+    expect(issuer.MOCK_OIDC_ISSUER_URL).toBe(api.OIDC_ISSUER_URL);
+    for (const key of [
+      "OIDC_CLIENT_ID",
+      "OIDC_CLIENT_SECRET",
+      "OIDC_REDIRECT_URI",
+      "WEB_ORIGIN",
+      "SIGN_IN_TIMEOUT_MINUTES"
+    ]) {
+      expect(issuer[key], key).toBe(api[key]);
+    }
+    expect(issuer.MOCK_OIDC_ACCOUNT_STORE).toBe("/data/accounts.json");
+    expect(Object.keys(resolved.volumes)).toContain("mock-oidc-data");
+    const example = await readFile(".env.example", "utf8");
+    const limit = /^AUTH_RATE_LIMIT_PER_15_MIN=(\d+)$/m.exec(example)?.[1];
+    expect(limit).toBeDefined();
+    expect(api.AUTH_RATE_LIMIT_PER_15_MIN).toBe(limit);
   });
 
   it("SIGNIN-K03 placeholder secrets are refused in production", () => {

@@ -79,6 +79,7 @@ A failed sign-in that comes back to OrderFlow shows a message and a **Reference*
 | Back on the sign-in page: "could not be verified" (`INVALID_ID_TOKEN`) | The client secret differs between API and provider, or the code expired | API log `"msg":"OIDC code exchange failed"`: `oidc_error` `invalid_client` means `OIDC_CLIENT_SECRET` differs. |
 | Provider page "Sign-in could not start" | `OIDC_CLIENT_ID` or `OIDC_REDIRECT_URI` differ between API and provider | Provider log `"msg":"mock OIDC refused an authorization request"`. |
 | Staff account lands on the no-access page | The database has no staff role for it (fresh database) | Run the guarded seed (3.1). |
+| Back on the sign-in page: "Too many sign-in attempts" (`TOO_MANY_SIGN_IN_ATTEMPTS`) | More than `AUTH_RATE_LIMIT_PER_15_MIN` sign-ins from one IP in 15 minutes; on one machine every user and test is the same IP | Wait, or raise the value in the env file (`.env.example` uses 200; the code default is 20). Compose passes it to the API. API log `"msg":"sign-in rate limit reached"`. |
 | Signing in to one local stack signs you out of another | Both use the same session cookie name | Set a different `SESSION_COOKIE_NAME` per stack (3.1). |
 
 Logs never contain emails, names, passwords, cookies, codes, state values or tokens.

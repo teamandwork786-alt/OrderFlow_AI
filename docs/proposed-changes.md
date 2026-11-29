@@ -245,6 +245,7 @@ Branch `fix/sign-in-reliability`. Root causes found and fixed, with evidence in 
 5. Unknown, expired or used provider pages answered 500 with no detail in the log. Fix: 400 neutral page with a reference and a "Back to OrderFlow" link; the log names the error.
 6. A failed callback left the browser on a raw JSON page, and an issuer `error=` answer was a `VALIDATION_FAILED` without audit. Fix: a browser (Accept prefers HTML) is sent with 303 to `/admin/sign-in` or `/sign-in` with `sign_in_error` and `ref`; API clients still get the same JSON error. Issuer errors are audited as `SIGN_IN_FAILED` / `ISSUER_ERROR` and answered `OIDC_SIGN_IN_NOT_COMPLETED`. OpenAPI updated first (`SignInFailureRedirect`).
 7. The API waited 5 minutes for a started sign-in, the provider 60. Fix: `SIGN_IN_TIMEOUT_MINUTES` (default 10) used by both.
+8. Docker only: Compose did not pass `AUTH_RATE_LIMIT_PER_15_MIN` to the API, so the `.env.example` value (200, meant to cover repeated demo and test sign-ins) never applied and the code default 20 per IP per 15 minutes did; on one machine every user is one IP. After 20 sign-ins the browser got a bare "Too many requests" page (reproduced: 429 `20-in-15min` during the Docker browser run). Fix: Compose passes the setting (default 20 when unset); a browser over the limit is sent to its sign-in page with `TOO_MANY_SIGN_IN_ATTEMPTS`, API clients get 429 JSON. The limit itself is unchanged in code. Test SIGNIN-K04 checks that Compose gives API and provider the same sign-in settings.
 
 Decisions needed:
 

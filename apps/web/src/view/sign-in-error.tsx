@@ -14,7 +14,9 @@ const MESSAGES: Record<string, string> = {
   OIDC_UNAVAILABLE:
     "The sign-in service is not reachable right now. Please try again in a moment.",
   INVALID_ID_TOKEN: "Your sign-in could not be verified. Please sign in again.",
-  VALIDATION_FAILED: "The sign-in link was not valid. Please sign in again."
+  VALIDATION_FAILED: "The sign-in link was not valid. Please sign in again.",
+  TOO_MANY_SIGN_IN_ATTEMPTS:
+    "Too many sign-in attempts from this network. Please wait a few minutes and try again."
 };
 const FALLBACK = "Sign-in could not be completed. Please try again.";
 const REFERENCE =

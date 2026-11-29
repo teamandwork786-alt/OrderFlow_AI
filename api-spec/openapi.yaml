@@ -73,6 +73,8 @@ paths:
           $ref: "#/components/responses/SignInFailureRedirect"
         "400":
           $ref: "#/components/responses/ApiError"
+        "429":
+          $ref: "#/components/responses/SignInRateLimited"
         "503":
           $ref: "#/components/responses/ApiError"
   /api/v1/auth/oidc/callback:
@@ -114,6 +116,8 @@ paths:
           $ref: "#/components/responses/ApiError"
         "401":
           $ref: "#/components/responses/ApiError"
+        "429":
+          $ref: "#/components/responses/SignInRateLimited"
         "503":
           $ref: "#/components/responses/ApiError"
   /api/v1/auth/csrf:
@@ -3909,6 +3913,15 @@ components:
         payment_adapter: { type: string, enum: [mock, none] }
         email_adapter: { type: string, enum: [mock] }
   responses:
+    SignInRateLimited:
+      description: >-
+        More than `AUTH_RATE_LIMIT_PER_15_MIN` sign-in starts (or callbacks)
+        from one IP in 15 minutes. Code `TOO_MANY_SIGN_IN_ATTEMPTS`. A browser
+        gets the `SignInFailureRedirect` (303) with that code instead.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
     SignInFailureRedirect:
       description: >-
         A failed sign-in requested by a browser (`Accept` prefers

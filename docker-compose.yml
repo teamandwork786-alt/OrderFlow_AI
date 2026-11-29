@@ -126,6 +126,9 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-orderflow_session}
       SIGN_IN_TIMEOUT_MINUTES: ${SIGN_IN_TIMEOUT_MINUTES:-10}
+      # Sign-in starts and callbacks per IP per 15 minutes. On one machine every
+      # user is the same IP, so the env file value must reach the container.
+      AUTH_RATE_LIMIT_PER_15_MIN: ${AUTH_RATE_LIMIT_PER_15_MIN:-20}
       ANALYTICS_URL: http://analytics:4100
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
     ports:
