@@ -1859,41 +1859,8 @@ h1 {
   }
 }
 
-/* Stage tabs: five equal tabs with a live count ("To Pick: 3"). */
-.frame-operations .stage-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.25rem;
-}
-
-.frame-operations .stage-tabs .chip {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.5rem;
-  border-radius: 0.55rem;
-  white-space: nowrap;
-}
-
-.frame-operations .stage-tabs .chip-active {
-  box-shadow:
-    var(--shadow-sm),
-    inset 0 -3px 0 var(--stage-colour, var(--accent));
-}
-
-.chip-count {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.chip-active .chip-count {
-  color: var(--accent-strong);
-}
-
 .frame-operations .queue-filters-secondary {
-  margin-top: -0.2rem;
+  margin: 0.2rem 0 0.7rem;
   padding: 0;
   background: transparent;
 }
@@ -1984,8 +1951,245 @@ h1 {
   --stage-tint: #e5f4ec;
 }
 
-@media (max-width: 420px) {
-  .frame-operations .stage-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Orders: stage pipeline across the top, stage tracker in the detail. */
+.frame-operations .orders-layout {
+  background:
+    radial-gradient(60rem 18rem at 0% 0%, rgb(39 163 196 / 10%), transparent),
+    radial-gradient(50rem 16rem at 100% 0%, rgb(107 70 193 / 8%), transparent);
+}
+
+.orders-top {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.stage-pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.stage-card {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+  min-width: 0;
+  padding: 0.9rem 1rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.stage-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 0.9rem 0.9rem 0 0;
+  background: var(--stage-colour);
+  content: "";
+}
+
+/* Arrow from one stage to the next. */
+.stage-card:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  right: -0.78rem;
+  z-index: 1;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid #9fb3c1;
+  border-right: 2px solid #9fb3c1;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.stage-card:hover {
+  border-color: var(--stage-colour);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.stage-card.is-active {
+  border-color: var(--stage-colour);
+  background: linear-gradient(180deg, var(--stage-tint) 0%, #fff 85%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--stage-colour) 22%, transparent),
+    var(--shadow-md);
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.stage-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--stage-colour);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--stage-colour) 20%, transparent);
+}
+
+.stage-card-label {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.stage-card.is-active .stage-card-label {
+  color: var(--stage-colour);
+}
+
+.stage-card-count {
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.stage-card-hint {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-card-bar {
+  display: block;
+  height: 0.3rem;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef2;
+}
+
+.stage-card-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--stage-colour);
+  transition: width 0.4s ease;
+}
+
+.queue-view-name {
+  margin: 0.9rem 0 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stage-tracker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0.25rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.stage-tracker li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+/* Line joining each stage to the previous one. */
+.stage-tracker li + li::before {
+  position: absolute;
+  top: 0.45rem;
+  right: 50%;
+  left: -50%;
+  height: 3px;
+  border-radius: 999px;
+  background: #e1e8ed;
+  content: "";
+}
+
+.stage-tracker li.is-done::before,
+.stage-tracker li.is-current::before {
+  background: var(--stage-colour);
+}
+
+.stage-tracker-dot {
+  position: relative;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid #e1e8ed;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.stage-tracker li.is-done .stage-tracker-dot {
+  border-color: var(--stage-colour);
+  background: var(--stage-colour);
+}
+
+.stage-tracker li.is-current .stage-tracker-dot {
+  border-color: var(--stage-colour);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--stage-colour) 22%, transparent);
+}
+
+.stage-tracker li.is-current {
+  color: var(--stage-colour);
+  font-weight: 800;
+}
+
+@media (max-width: 1100px) {
+  .stage-pipeline {
+    display: flex;
+    overflow-x: auto;
+    padding: 0.2rem 0.1rem 0.6rem;
+    scroll-snap-type: x mandatory;
+  }
+
+  .stage-card {
+    flex: 0 0 11rem;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 900px) {
+  .orders-panes[data-detail-open="true"] .orders-top {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-card,
+  .stage-card-bar > span {
+    transition: none;
+  }
+
+  .stage-card:hover {
+    transform: none;
   }
 }

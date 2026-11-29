@@ -23,12 +23,11 @@ async function signIn(page: Page, email: string): Promise<void> {
   await expect(page).toHaveURL(/\/orders$/);
 }
 
-/** The number on a stage tab, read from its "Label: N" text. */
+/** The live count on a stage tab (its `data-count`). */
 async function count(page: Page, tab: Tab): Promise<number> {
-  const text = await page.getByTestId(`view-${tab}`).innerText();
-  const match = text.match(/:\s*(\d+)/);
-  if (!match?.[1]) throw new Error(`no count on ${tab}: ${text}`);
-  return Number(match[1]);
+  const tabButton = page.getByTestId(`view-${tab}`);
+  await expect(tabButton).toHaveAttribute("data-count", /^\d+$/);
+  return Number(await tabButton.getAttribute("data-count"));
 }
 
 async function counts(page: Page): Promise<Record<Tab, number>> {
@@ -50,16 +49,14 @@ test("STG-E01 stage tabs: counts and the row's stage follow checklist work, undo
 
   await test.step("STG-E01a the five stage tabs replace Pending; Owner keeps Awaiting payment and Cancelled", async () => {
     const views = page.getByRole("group", { name: "Order views" });
-    await expect(views.getByRole("button")).toHaveText(
-      [
-        /^To Pick: \d+$/,
-        /^Picked: \d+$/,
-        /^Inspected: \d+$/,
-        /^Dispatched: \d+$/,
-        /^Delivered: \d+$/
-      ],
-      { useInnerText: true }
-    );
+    const names = ["To Pick", "Picked", "Inspected", "Dispatched", "Delivered"];
+    await expect(views.getByRole("button")).toHaveCount(5);
+    for (const [index, name] of names.entries()) {
+      const tab = views.getByRole("button", { name, exact: true });
+      await expect(tab).toBeVisible();
+      await expect(tab).toHaveAttribute("data-count", /^\d+$/);
+      await expect(tab).toHaveAttribute("data-testid", `view-${STAGES[index]}`);
+    }
     await expect(page.getByRole("button", { name: "Pending" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Completed" })).toHaveCount(
       0

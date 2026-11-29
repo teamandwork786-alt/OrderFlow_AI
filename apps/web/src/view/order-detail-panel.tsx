@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { hasPermission, type StaffOrder } from "@orderflow/shared";
+import { hasPermission, orderStage, type StaffOrder } from "@orderflow/shared";
 import { useCurrentUser } from "../controller/auth.js";
 import { useStaffOrder } from "../controller/orders.js";
 import { formatPkr, parseMoney } from "../model/money.js";
@@ -9,6 +9,7 @@ import {
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
+import { StageTracker } from "./stage-pipeline.js";
 import { AddressRequestSection } from "./address-request-section.js";
 import { CancelSection } from "./cancel-section.js";
 import { ChecklistSection } from "./checklist-section.js";
@@ -70,6 +71,9 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
               )}
             </div>
           </header>
+          <StageTracker
+            stage={orderStage(data.lifecycle_status, data.completed_steps)}
+          />
           <dl className="detail-facts">
             <div>
               <dt>Customer</dt>

@@ -1,16 +1,12 @@
 import { OfflineNote, useIsOnline } from "./offline-note.js";
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import {
-  AttentionReasonSchema,
-  QueueViewSchema,
-  orderStage,
-  type OrderStage,
-  type QueueView
-} from "@orderflow/shared";
-import { useStageCounts, useStaffOrders } from "../controller/orders.js";
+import { Link } from "react-router-dom";
+import { orderStage, type OrderStage, type QueueView } from "@orderflow/shared";
+import { useStaffOrders } from "../controller/orders.js";
+import { useQueueView } from "../controller/queue-view.js";
 import type { CurrentUser } from "../model/api-client.js";
 import { QUEUE_PAGE_SIZE } from "../model/orders-api.js";
+import { OWNER_ADMIN_VIEWS, WORK_STAGE_VIEWS } from "../model/queue-view.js";
 import { NeedsAttention, ATTENTION_LABEL } from "./needs-attention.js";
 import { ProgressBar } from "./checklist-section.js";
 import {
@@ -20,47 +16,7 @@ import {
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
-
-const VIEW_LABEL: Record<QueueView, string> = {
-  pending: "All active",
-  to_pick: "To Pick",
-  picked: "Picked",
-  inspected: "Inspected",
-  dispatched: "Dispatched",
-  completed: "Delivered",
-  awaiting_payment: "Awaiting payment",
-  cancelled: "Cancelled"
-};
-
-/** The stage count shown on each stage tab ("completed" is Delivered). */
-const VIEW_STAGE: Partial<Record<QueueView, OrderStage>> = {
-  to_pick: "to_pick",
-  picked: "picked",
-  inspected: "inspected",
-  dispatched: "dispatched",
-  completed: "delivered"
-};
-
-/** Primary stage tabs (mutually exclusive), for everyone who reads orders. */
-const EVERYONE: QueueView[] = [
-  "to_pick",
-  "picked",
-  "inspected",
-  "dispatched",
-  "completed"
-];
-
-/** Stages of work not yet dispatched. A search from one of them spans all three. */
-const WORK_STAGES: QueueView[] = ["to_pick", "picked", "inspected"];
-
-const STAGE_CUE: Record<OrderStage, string> = {
-  to_pick: "To Pick",
-  picked: "Picked",
-  inspected: "Inspected",
-  dispatched: "Dispatched",
-  delivered: "Delivered"
-};
-const OWNER_ADMIN_ONLY: QueueView[] = ["awaiting_payment", "cancelled"];
+import { STAGE_LABEL, VIEW_LABEL } from "./stage-labels.js";
 
 /**
  * The left pane of Orders (FR-03). Slice 2A and later slices extend this
@@ -73,18 +29,7 @@ export function OrderQueue({
   user: CurrentUser;
   selectedId: string | undefined;
 }) {
-  const [params, setParams] = useSearchParams();
-  const parsedView = QueueViewSchema.safeParse(params.get("view") ?? "to_pick");
-  const canViewAll = user.permissions.includes("payment.confirm");
-  // "pending" (the former default) now opens To Pick.
-  const requested =
-    parsedView.success && parsedView.data !== "pending"
-      ? parsedView.data
-      : "to_pick";
-  const view =
-    OWNER_ADMIN_ONLY.includes(requested) && !canViewAll ? "to_pick" : requested;
-  const parsedReason = AttentionReasonSchema.safeParse(params.get("reason"));
-  const reason = parsedReason.success ? parsedReason.data : null;
+  const { params, view, reason, canViewAll, update } = useQueueView(user);
   const q = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
   // A typed phone number stays in component state: it is never put in the
@@ -100,7 +45,7 @@ export function OrderQueue({
   const searching = Boolean(q || phone);
   // Staff search for an order without knowing its stage, so a search from a
   // work-stage tab covers every order not yet dispatched (the "pending" view).
-  const searchAcrossStages = searching && WORK_STAGES.includes(view);
+  const searchAcrossStages = searching && WORK_STAGE_VIEWS.includes(view);
   const orders = useStaffOrders({
     view: searchAcrossStages ? "pending" : view,
     reason,
@@ -108,20 +53,10 @@ export function OrderQueue({
     phone,
     page
   });
-  const stageCounts = useStageCounts();
   const data = orders.data;
   const lastPage = data
     ? Math.max(1, Math.ceil(data.total / data.page_size))
     : 1;
-
-  const update = (next: Record<string, string | null>) => {
-    const copy = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(next)) {
-      if (value) copy.set(key, value);
-      else copy.delete(key);
-    }
-    setParams(copy, { replace: true });
-  };
 
   const searchText = (event: FormEvent) => {
     event.preventDefault();
@@ -142,8 +77,6 @@ export function OrderQueue({
   };
 
   const renderTab = (entry: QueueView) => {
-    const stage = VIEW_STAGE[entry];
-    const count = stage ? stageCounts.data?.[stage] : undefined;
     const active = entry === view && !reason;
     return (
       <button
@@ -151,26 +84,10 @@ export function OrderQueue({
         type="button"
         className={active ? "chip chip-active" : "chip"}
         aria-pressed={active}
-        aria-describedby={
-          count === undefined ? undefined : `stage-count-${entry}`
-        }
         data-testid={`view-${entry}`}
-        data-stage={stage}
         onClick={() => update({ view: entry, reason: null, page: null })}
       >
-        <span className="chip-label">
-          {VIEW_LABEL[entry]}
-          {count !== undefined && (
-            <span className="chip-count" aria-hidden="true">
-              : {count}
-            </span>
-          )}
-        </span>
-        {count !== undefined && (
-          <span id={`stage-count-${entry}`} hidden>
-            {count === 1 ? "1 order" : `${count} orders`}
-          </span>
-        )}
+        {VIEW_LABEL[entry]}
       </button>
     );
   };
@@ -186,20 +103,16 @@ export function OrderQueue({
         )}
       </header>
 
-      <div
-        className="queue-filters stage-tabs"
-        role="group"
-        aria-label="Order views"
-      >
-        {EVERYONE.map(renderTab)}
-      </div>
+      <p className="queue-view-name" aria-live="polite">
+        {reason ? ATTENTION_LABEL[reason] : VIEW_LABEL[view]}
+      </p>
       {canViewAll && (
         <div
           className="queue-filters queue-filters-secondary"
           role="group"
           aria-label="Payment and cancellation views"
         >
-          {OWNER_ADMIN_ONLY.map(renderTab)}
+          {OWNER_ADMIN_VIEWS.map(renderTab)}
         </div>
       )}
 
@@ -381,6 +294,8 @@ export function OrderQueue({
 function StageCue({ stage }: { stage: OrderStage | null }) {
   if (!stage) return null;
   return (
-    <span className={`pill stage-pill stage-${stage}`}>{STAGE_CUE[stage]}</span>
+    <span className={`pill stage-pill stage-${stage}`}>
+      {STAGE_LABEL[stage]}
+    </span>
   );
 }
