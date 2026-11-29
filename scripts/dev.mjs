@@ -1,4 +1,4 @@
-// Starts the mock issuer, the API and the web dev server together.
+// Starts the mock issuer, the analytics service, the API and the web dev server together.
 // Each child prints with a prefix; Ctrl+C stops all of them.
 import { spawn } from "node:child_process";
 
@@ -12,6 +12,11 @@ const processes = [
     name: "oidc",
     command: process.execPath,
     args: [...envFlags, "--import", "tsx", "apps/mock-oidc/src/server.ts"]
+  },
+  {
+    name: "analytics",
+    command: process.execPath,
+    args: [...envFlags, "--import", "tsx", "apps/analytics/src/server.ts"]
   },
   {
     name: "api",

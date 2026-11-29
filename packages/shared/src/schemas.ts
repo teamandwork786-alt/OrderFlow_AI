@@ -1043,3 +1043,182 @@ export type PaidOutsideBody = z.infer<typeof PaidOutsideBodySchema>;
 export type RefundApplication = z.infer<typeof RefundApplicationSchema>;
 export type RefundList = z.infer<typeof RefundListSchema>;
 export type RefundStatus = z.infer<typeof RefundStatusSchema>;
+
+// ---------------------------------------------------------------------------
+// Slice 5B: reports (PRD FR-12). The analytics service builds these answers
+// and the API forwards them; the web app reads them.
+// ---------------------------------------------------------------------------
+
+export const REPORT_TIME_ZONE = "Asia/Karachi";
+export const REPORT_MAX_RANGE_DAYS = 366;
+
+const ReportDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === value
+    );
+  }, "Not a calendar date.");
+
+export const ReportBucketSchema = z.enum(["none", "day", "week", "month"]);
+
+export const DispatchPerformanceQuerySchema = z
+  .object({
+    preset: z.enum(["today", "custom"]).default("custom"),
+    from: ReportDateSchema.optional(),
+    to: ReportDateSchema.optional(),
+    bucket: ReportBucketSchema.default("none")
+  })
+  .superRefine((query, context) => {
+    if (query.preset === "today") return;
+    if (!query.from || !query.to) {
+      context.addIssue({
+        code: "custom",
+        path: ["from"],
+        message: "A custom range needs both from and to."
+      });
+      return;
+    }
+    checkRange(query.from, query.to, context);
+  });
+
+export const RefundApplicantsQuerySchema = z
+  .object({ from: ReportDateSchema, to: ReportDateSchema })
+  .superRefine((query, context) => {
+    checkRange(query.from, query.to, context);
+  });
+
+function checkRange(from: string, to: string, context: z.RefinementCtx): void {
+  const days =
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+    86_400_000;
+  if (days < 0) {
+    context.addIssue({
+      code: "custom",
+      path: ["to"],
+      message: "The end date is before the start date."
+    });
+  } else if (days + 1 > REPORT_MAX_RANGE_DAYS) {
+    context.addIssue({
+      code: "custom",
+      path: ["to"],
+      message: `A report covers at most ${REPORT_MAX_RANGE_DAYS} days.`
+    });
+  }
+}
+
+const SecondsSchema = z.number().int().nonnegative().nullable();
+
+export const DispatchPerformanceRowSchema = z.object({
+  order_number: z.string(),
+  payment_verified_at: z.iso.datetime({ offset: true }).nullable(),
+  dispatched_at: z.iso.datetime({ offset: true }).nullable(),
+  delivered_at: z.iso.datetime({ offset: true }).nullable(),
+  turnaround_seconds: SecondsSchema,
+  excluded_reason: z
+    .enum(["not_yet_dispatched", "negative_duration"])
+    .nullable()
+});
+
+export const DispatchPerformanceBucketSchema = z.object({
+  bucket_start: ReportDateSchema,
+  dispatched_count: z.number().int().nonnegative(),
+  delivered_count: z.number().int().nonnegative(),
+  included_count: z.number().int().nonnegative(),
+  average_turnaround_seconds: SecondsSchema,
+  median_turnaround_seconds: SecondsSchema,
+  verified_orders_count: z.number().int().nonnegative(),
+  verified_sales_pkr: z.string().regex(/^\d+\.\d{2}$/),
+  units_sold: z.number().int().nonnegative()
+});
+
+export const DispatchPerformanceReportSchema = z.object({
+  range: z.object({
+    preset: z.enum(["today", "custom"]),
+    from: ReportDateSchema,
+    to: ReportDateSchema,
+    time_zone: z.literal(REPORT_TIME_ZONE)
+  }),
+  bucket: ReportBucketSchema,
+  summary: z.object({
+    orders_in_range: z.number().int().nonnegative(),
+    dispatched_count: z.number().int().nonnegative(),
+    delivered_count: z.number().int().nonnegative(),
+    offline_dispatch_count: z.number().int().nonnegative(),
+    included_count: z.number().int().nonnegative(),
+    average_turnaround_seconds: SecondsSchema,
+    median_turnaround_seconds: SecondsSchema,
+    min_turnaround_seconds: SecondsSchema,
+    max_turnaround_seconds: SecondsSchema,
+    verified_orders_count: z.number().int().nonnegative(),
+    verified_sales_pkr: z.string().regex(/^\d+\.\d{2}$/),
+    units_sold: z.number().int().nonnegative()
+  }),
+  excluded: z.object({
+    excluded_missing_timestamps_count: z.number().int().nonnegative(),
+    not_yet_dispatched: z.number().int().nonnegative(),
+    negative_duration: z.number().int().nonnegative()
+  }),
+  buckets: z.array(DispatchPerformanceBucketSchema),
+  rows: z.array(DispatchPerformanceRowSchema),
+  rows_truncated: z.boolean()
+});
+
+export const RefundApplicantLineSchema = z.object({
+  product_title: z.string(),
+  product_sku: z.string(),
+  quantity: z.number().int().positive()
+});
+
+export const RefundApplicantSchema = z.object({
+  application_number: z.string(),
+  applied_at: z.iso.datetime({ offset: true }),
+  order_number: z.string(),
+  customer_name: z.string().nullable(),
+  reason: z.string(),
+  status: RefundStatusSchema,
+  reviewer_name: z.string().nullable(),
+  reviewed_at: z.iso.datetime({ offset: true }).nullable(),
+  delivery_charge_pkr: z
+    .string()
+    .regex(/^\d+\.\d{2}$/)
+    .nullable(),
+  approved_amount_pkr: z
+    .string()
+    .regex(/^\d+\.\d{2}$/)
+    .nullable(),
+  paid_outside: z
+    .object({
+      label: z.literal(PAID_OUTSIDE_LABEL),
+      amount_pkr: z.string().regex(/^\d+\.\d{2}$/),
+      reference: z.string(),
+      recorded_at: z.iso.datetime({ offset: true })
+    })
+    .nullable(),
+  lines: z.array(RefundApplicantLineSchema)
+});
+
+export const RefundApplicantsReportSchema = z.object({
+  range: z.object({
+    from: ReportDateSchema,
+    to: ReportDateSchema,
+    time_zone: z.literal(REPORT_TIME_ZONE)
+  }),
+  applicants: z.array(RefundApplicantSchema),
+  truncated: z.boolean()
+});
+
+export type ReportBucket = z.infer<typeof ReportBucketSchema>;
+export type DispatchPerformanceQuery = z.infer<
+  typeof DispatchPerformanceQuerySchema
+>;
+export type RefundApplicantsQuery = z.infer<typeof RefundApplicantsQuerySchema>;
+export type DispatchPerformanceReport = z.infer<
+  typeof DispatchPerformanceReportSchema
+>;
+export type RefundApplicantsReport = z.infer<
+  typeof RefundApplicantsReportSchema
+>;

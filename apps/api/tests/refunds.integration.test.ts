@@ -833,12 +833,20 @@ describe("Slice 5A refund applications", () => {
       "POST /refund-applications/:id/paid-outside",
       "POST /refund-applications/:id/review"
     ]);
-    // No other route file mentions refunds.
+    // No other route file mentions refunds, except the read-only report route
+    // (Slice 5B), which may only declare GET routes.
     for (const file of readdirSync(join(root, "http", "routes"))) {
       if (file === "refunds.ts") continue;
-      expect(
-        readFileSync(join(root, "http", "routes", file), "utf8")
-      ).not.toMatch(/refund/i);
+      const source = readFileSync(join(root, "http", "routes", file), "utf8");
+      if (file === "reports.ts") {
+        const methods = [
+          ...source.matchAll(/router\.(get|post|put|patch|delete)\(/g)
+        ].map((match) => match[1]);
+        expect(methods.length).toBeGreaterThan(0);
+        expect(new Set(methods)).toEqual(new Set(["get"]));
+        continue;
+      }
+      expect(source).not.toMatch(/refund/i);
     }
   });
 });

@@ -322,23 +322,29 @@ Human follow-up:
 - Docker only: migration 0013 was not run in containers.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+# Slice 5B workflow log
 
----
+Date: 2026-11-28
+Branch: `slice/5B-reports` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
 
-## Local integration (agent)
+Implemented, tests first for the SQL cases: `0014_reporting_views` (four security-barrier views, read-only grants), the new `apps/analytics` service (secret check, read-only pool, the two reports), the API reports module and two routes, shared schemas, OpenAPI, compose, env example and dev launcher wiring, the Reports screen with the fourth navigation entry, and the browser spec including the demo path (scenario 68).
 
-Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+Notable points:
+- The report SQL lives only in `apps/analytics`. A test scans the API source to show it never names a reporting view and holds no SQL.
+- The negative-duration rule cannot be reached with real rows because the orders table already forbids it. It is tested on temporary tables shaped like the views, in one owner session.
+- The first run of the analytics tests failed on a Postgres parameter type error in the test fixture and on a source-scan regex that matched the word "truncated"; both were test defects and were fixed in the tests.
+- A web unit test found a real defect: the client range check accepted 30 February because `Date.parse` rolls the date over. The check now compares the round trip, like the shared schema.
+- The first browser run failed in the keyboard step because a native date input has three inner fields, so one Tab does not leave it. The step now tests the buttons and the form submit by keyboard.
+- A 5A source-scan test broke because the new report route mentions refunds; it now allows that read-only file and checks it declares only GET routes.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
 
-| Slice | Delivered code applied | Integration fixes (commits) | Notes |
-|---|---|---|---|
-| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
-| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
-| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
-| S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
-| S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
-| S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
-| S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |
-| S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |
-| S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |
-| S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |
-| S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Rehearse the demo path once by hand (desktop and phone) and read the report wording.
+- Decide the proposed changes dated 2026-11-28 (Slice 5B section).
+- Docker only: migration 0014 and the `analytics` compose service (no host port) were not run in containers.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+

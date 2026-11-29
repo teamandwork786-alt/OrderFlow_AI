@@ -1979,6 +1979,106 @@ paths:
           $ref: "#/components/responses/ApiError"
         "409":
           $ref: "#/components/responses/ApiError"
+  /api/v1/reports/dispatch-performance:
+    get:
+      operationId: getDispatchPerformanceReport
+      summary: Dispatch performance report (Slice 5B, FR-12)
+      description: >-
+        Requires `report.view`. The API forwards the validated query to the
+        analytics service with the internal service secret and the request's
+        correlation id; the browser's cookies are never forwarded. Dates are
+        Karachi calendar days, converted to a half-open UTC interval. `preset=today`
+        ignores `from` and `to`. A custom range needs both and may cover at most
+        366 days. The population is every non-cancelled order whose payment was
+        verified, or that was dispatched, inside the range. Turnaround figures
+        use only orders with both timestamps and a dispatch not before the
+        payment; the rest are counted in `excluded`, which is always present.
+        Buckets (`day`, `week` starting Monday, `month`) group each figure by its
+        own timestamp. Answers 503 `REPORTS_UNAVAILABLE` when analytics does not
+        answer and 502 `REPORT_SERVICE_ERROR` when it fails.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: preset
+          schema:
+            enum: [today, custom]
+            default: custom
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: bucket
+          schema:
+            enum: [none, day, week, month]
+            default: none
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DispatchPerformanceReport"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "502":
+          $ref: "#/components/responses/ApiError"
+        "503":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/reports/refund-applicants:
+    get:
+      operationId: getRefundApplicantsReport
+      summary: Refund applicants report (Slice 5B, FR-12)
+      description: >-
+        Requires `report.view`. Lists refund applications filed in the range
+        (Karachi calendar days) with their lines, status, reviewer, typed amounts
+        and the optional paid-outside record, which is always labelled "Recorded
+        as paid outside OrderFlow". A submitted application is never called a
+        completed refund. No address, phone, email or payment reference is
+        included.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundApplicantsReport"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "502":
+          $ref: "#/components/responses/ApiError"
+        "503":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -3249,6 +3349,236 @@ components:
               kind: { type: string }
               label: { type: string }
               actor_name: { type: [string, "null"] }
+    DispatchPerformanceReport:
+      type: object
+      required:
+        [range, bucket, summary, excluded, buckets, rows, rows_truncated]
+      properties:
+        range:
+          type: object
+          required: [preset, from, to, time_zone]
+          properties:
+            preset:
+              enum: [today, custom]
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            time_zone:
+              type: string
+              enum: [Asia/Karachi]
+        bucket:
+          enum: [none, day, week, month]
+        summary:
+          type: object
+          required:
+            - orders_in_range
+            - dispatched_count
+            - delivered_count
+            - offline_dispatch_count
+            - included_count
+            - average_turnaround_seconds
+            - median_turnaround_seconds
+            - min_turnaround_seconds
+            - max_turnaround_seconds
+            - verified_orders_count
+            - verified_sales_pkr
+            - units_sold
+          properties:
+            orders_in_range:
+              type: integer
+            dispatched_count:
+              type: integer
+            delivered_count:
+              type: integer
+            offline_dispatch_count:
+              type: integer
+            included_count:
+              type: integer
+            average_turnaround_seconds:
+              type: [integer, "null"]
+            median_turnaround_seconds:
+              type: [integer, "null"]
+            min_turnaround_seconds:
+              type: [integer, "null"]
+            max_turnaround_seconds:
+              type: [integer, "null"]
+            verified_orders_count:
+              type: integer
+            verified_sales_pkr:
+              type: string
+              example: "5400.00"
+            units_sold:
+              type: integer
+        excluded:
+          type: object
+          required:
+            - excluded_missing_timestamps_count
+            - not_yet_dispatched
+            - negative_duration
+          properties:
+            excluded_missing_timestamps_count:
+              type: integer
+            not_yet_dispatched:
+              type: integer
+            negative_duration:
+              type: integer
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DispatchPerformanceBucket"
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/DispatchPerformanceRow"
+        rows_truncated:
+          type: boolean
+    DispatchPerformanceBucket:
+      type: object
+      required:
+        - bucket_start
+        - dispatched_count
+        - delivered_count
+        - included_count
+        - average_turnaround_seconds
+        - median_turnaround_seconds
+        - verified_orders_count
+        - verified_sales_pkr
+        - units_sold
+      properties:
+        bucket_start:
+          type: string
+          format: date
+        dispatched_count:
+          type: integer
+        delivered_count:
+          type: integer
+        included_count:
+          type: integer
+        average_turnaround_seconds:
+          type: [integer, "null"]
+        median_turnaround_seconds:
+          type: [integer, "null"]
+        verified_orders_count:
+          type: integer
+        verified_sales_pkr:
+          type: string
+        units_sold:
+          type: integer
+    DispatchPerformanceRow:
+      type: object
+      required:
+        - order_number
+        - payment_verified_at
+        - dispatched_at
+        - delivered_at
+        - turnaround_seconds
+        - excluded_reason
+      properties:
+        order_number:
+          type: string
+        payment_verified_at:
+          type: [string, "null"]
+          format: date-time
+        dispatched_at:
+          type: [string, "null"]
+          format: date-time
+        delivered_at:
+          type: [string, "null"]
+          format: date-time
+        turnaround_seconds:
+          type: [integer, "null"]
+        excluded_reason:
+          enum: [not_yet_dispatched, negative_duration, null]
+    RefundApplicantsReport:
+      type: object
+      required: [range, applicants, truncated]
+      properties:
+        range:
+          type: object
+          required: [from, to, time_zone]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            time_zone:
+              type: string
+              enum: [Asia/Karachi]
+        applicants:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundApplicant"
+        truncated:
+          type: boolean
+    RefundApplicant:
+      type: object
+      required:
+        - application_number
+        - applied_at
+        - order_number
+        - customer_name
+        - reason
+        - status
+        - reviewer_name
+        - reviewed_at
+        - delivery_charge_pkr
+        - approved_amount_pkr
+        - paid_outside
+        - lines
+      properties:
+        application_number:
+          type: string
+        applied_at:
+          type: string
+          format: date-time
+        order_number:
+          type: string
+        customer_name:
+          type: [string, "null"]
+        reason:
+          type: string
+        status:
+          enum: [SUBMITTED, UNDER_REVIEW, APPROVED_MANUALLY, DECLINED, CLOSED]
+        reviewer_name:
+          type: [string, "null"]
+        reviewed_at:
+          type: [string, "null"]
+          format: date-time
+        delivery_charge_pkr:
+          type: [string, "null"]
+        approved_amount_pkr:
+          type: [string, "null"]
+        paid_outside:
+          type: [object, "null"]
+          required: [label, amount_pkr, reference, recorded_at]
+          properties:
+            label:
+              type: string
+              enum: ["Recorded as paid outside OrderFlow"]
+            amount_pkr:
+              type: string
+            reference:
+              type: string
+            recorded_at:
+              type: string
+              format: date-time
+        lines:
+          type: array
+          items:
+            type: object
+            required: [product_title, product_sku, quantity]
+            properties:
+              product_title:
+                type: string
+              product_sku:
+                type: string
+              quantity:
+                type: integer
   responses:
     ApiError:
       description: Request failed

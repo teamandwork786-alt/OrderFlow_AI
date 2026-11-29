@@ -16,6 +16,7 @@ interface NavEntry {
 const ENTRIES: readonly NavEntry[] = [
   { label: "Orders", to: "/orders" },
   { label: "Refund Applications", to: "/refunds", permission: "refund.read" },
+  { label: "Reports", to: "/reports", permission: "report.view" },
   { label: "Admin & Health", to: "/admin", permission: "system.manage" }
 ];
 

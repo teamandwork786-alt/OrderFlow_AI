@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     include: [
       "apps/api/tests/**/*.test.ts",
+      "apps/analytics/tests/**/*.test.ts",
       "apps/mock-oidc/tests/**/*.test.ts",
       "apps/web/tests/unit/**/*.test.ts"
     ],

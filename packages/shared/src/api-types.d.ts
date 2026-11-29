@@ -965,6 +965,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/reports/dispatch-performance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Dispatch performance report (Slice 5B, FR-12)
+     * @description Requires `report.view`. The API forwards the validated query to the analytics service with the internal service secret and the request's correlation id; the browser's cookies are never forwarded. Dates are Karachi calendar days, converted to a half-open UTC interval. `preset=today` ignores `from` and `to`. A custom range needs both and may cover at most 366 days. The population is every non-cancelled order whose payment was verified, or that was dispatched, inside the range. Turnaround figures use only orders with both timestamps and a dispatch not before the payment; the rest are counted in `excluded`, which is always present. Buckets (`day`, `week` starting Monday, `month`) group each figure by its own timestamp. Answers 503 `REPORTS_UNAVAILABLE` when analytics does not answer and 502 `REPORT_SERVICE_ERROR` when it fails.
+     */
+    get: operations["getDispatchPerformanceReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reports/refund-applicants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Refund applicants report (Slice 5B, FR-12)
+     * @description Requires `report.view`. Lists refund applications filed in the range (Karachi calendar days) with their lines, status, reviewer, typed amounts and the optional paid-outside record, which is always labelled "Recorded as paid outside OrderFlow". A submitted application is never called a completed refund. No address, phone, email or payment reference is included.
+     */
+    get: operations["getRefundApplicantsReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1655,6 +1695,112 @@ export interface components {
         kind: string;
         label: string;
         actor_name: string | null;
+      }[];
+    };
+    DispatchPerformanceReport: {
+      range: {
+        /** @enum {unknown} */
+        preset: "today" | "custom";
+        /** Format: date */
+        from: string;
+        /** Format: date */
+        to: string;
+        /** @enum {string} */
+        time_zone: "Asia/Karachi";
+      };
+      /** @enum {unknown} */
+      bucket: "none" | "day" | "week" | "month";
+      summary: {
+        orders_in_range: number;
+        dispatched_count: number;
+        delivered_count: number;
+        offline_dispatch_count: number;
+        included_count: number;
+        average_turnaround_seconds: number | null;
+        median_turnaround_seconds: number | null;
+        min_turnaround_seconds: number | null;
+        max_turnaround_seconds: number | null;
+        verified_orders_count: number;
+        /** @example 5400.00 */
+        verified_sales_pkr: string;
+        units_sold: number;
+      };
+      excluded: {
+        excluded_missing_timestamps_count: number;
+        not_yet_dispatched: number;
+        negative_duration: number;
+      };
+      buckets: components["schemas"]["DispatchPerformanceBucket"][];
+      rows: components["schemas"]["DispatchPerformanceRow"][];
+      rows_truncated: boolean;
+    };
+    DispatchPerformanceBucket: {
+      /** Format: date */
+      bucket_start: string;
+      dispatched_count: number;
+      delivered_count: number;
+      included_count: number;
+      average_turnaround_seconds: number | null;
+      median_turnaround_seconds: number | null;
+      verified_orders_count: number;
+      verified_sales_pkr: string;
+      units_sold: number;
+    };
+    DispatchPerformanceRow: {
+      order_number: string;
+      /** Format: date-time */
+      payment_verified_at: string | null;
+      /** Format: date-time */
+      dispatched_at: string | null;
+      /** Format: date-time */
+      delivered_at: string | null;
+      turnaround_seconds: number | null;
+      /** @enum {unknown} */
+      excluded_reason: "not_yet_dispatched" | "negative_duration" | null;
+    };
+    RefundApplicantsReport: {
+      range: {
+        /** Format: date */
+        from: string;
+        /** Format: date */
+        to: string;
+        /** @enum {string} */
+        time_zone: "Asia/Karachi";
+      };
+      applicants: components["schemas"]["RefundApplicant"][];
+      truncated: boolean;
+    };
+    RefundApplicant: {
+      application_number: string;
+      /** Format: date-time */
+      applied_at: string;
+      order_number: string;
+      customer_name: string | null;
+      reason: string;
+      /** @enum {unknown} */
+      status:
+        | "SUBMITTED"
+        | "UNDER_REVIEW"
+        | "APPROVED_MANUALLY"
+        | "DECLINED"
+        | "CLOSED";
+      reviewer_name: string | null;
+      /** Format: date-time */
+      reviewed_at: string | null;
+      delivery_charge_pkr: string | null;
+      approved_amount_pkr: string | null;
+      paid_outside: {
+        /** @enum {string} */
+        label: "Recorded as paid outside OrderFlow";
+        amount_pkr: string;
+        reference: string;
+        /** Format: date-time */
+        recorded_at: string;
+      } | null;
+      lines: {
+        product_title: string;
+        product_sku: string;
+        quantity: number;
       }[];
     };
   };
@@ -3161,6 +3307,64 @@ export interface operations {
       403: components["responses"]["ApiError"];
       404: components["responses"]["ApiError"];
       409: components["responses"]["ApiError"];
+    };
+  };
+  getDispatchPerformanceReport: {
+    parameters: {
+      query?: {
+        preset?: "today" | "custom";
+        from?: string;
+        to?: string;
+        bucket?: "none" | "day" | "week" | "month";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DispatchPerformanceReport"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      502: components["responses"]["ApiError"];
+      503: components["responses"]["ApiError"];
+    };
+  };
+  getRefundApplicantsReport: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApplicantsReport"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      502: components["responses"]["ApiError"];
+      503: components["responses"]["ApiError"];
     };
   };
 }

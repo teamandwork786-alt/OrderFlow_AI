@@ -36,7 +36,17 @@ const EnvironmentSchema = z
     PHONE_SEARCH_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     TRACKING_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(30),
     ORDER_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(10),
-    UPLOAD_DIR: z.string().min(1).default("uploads")
+    UPLOAD_DIR: z.string().min(1).default("uploads"),
+    // Slice 5B: the analytics service, reached only from this API with the
+    // internal secret. Unset means reports answer 503 (never an error page).
+    ANALYTICS_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url().optional()
+    ),
+    INTERNAL_SERVICE_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(32).optional()
+    )
   })
   .superRefine((config, context) => {
     if (config.PAYMENT_ADAPTER === "mock" && !config.PAYMENT_WEBHOOK_SECRET) {
