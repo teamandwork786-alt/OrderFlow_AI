@@ -1,0 +1,11 @@
+label=S5B-branch head=4498391 branch=slice/5B-reports start=2026-11-29T07:44:13+05:00
+lint exit=0 start=2026-11-29T07:44:13+05:00 end=2026-11-29T07:44:19+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:44:19+05:00 end=2026-11-29T07:44:42+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:44:42+05:00 end=2026-11-29T07:44:51+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:44:51+05:00 end=2026-11-29T07:45:55+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:45:55+05:00 end=2026-11-29T07:47:21+05:00 Test Files  29 passed (29) | Tests  294 passed (294) | dropped orderflow_t_20261129074555_2781498 
+test:sql exit=0 start=2026-11-29T07:47:21+05:00 end=2026-11-29T07:47:41+05:00 Test Files  14 passed (14) | Tests  99 passed (99) | dropped orderflow_t_20261129074721_2784554 
+e2e-migrate-seed exit=0 orderflow_e2e: 14 applied, last 0014_reporting_views; 2 guard passes
+servers: oidc analytics api web ready=1 after 2s
+e2e[reports] exit=0 start=2026-11-29T07:47:45+05:00 end=2026-11-29T07:48:01+05:00 1 passed (15.5s)  traces=1
+end=2026-11-29T07:48:03+05:00 tree=37 changed paths

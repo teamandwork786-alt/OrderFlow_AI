@@ -159,6 +159,29 @@ Found by the AI agent while building Slice 5A. Nothing below has been applied to
 | Timeline wording | Events read "Refund application submitted", "under review", "approved manually", "declined", "closed" and "Recorded as paid outside OrderFlow". Decision needed: confirm the wording. |
 | Earlier tests changed | `2C-A14` now marks leftover unreviewed rejected offline items as reviewed first, because the shared test database had grown past one page of them. Reasons are in `docs/evidence/test-evidence.md`. `1D-E05b` (catalogue browser spec) now waits for the save to finish before it checks the product is hidden. Decision needed: none, noted. |
 
+## 2026-11-28: Slice 5B gaps found while implementing reports
+
+Found by the AI agent while building Slice 5B. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| No product variants | The PRD's refund applicants report lists a "variant", but the data model has no product variants (a product has a title and a SKU). The report shows product title, SKU and quantity. Decision needed: confirm, or add variants to the model in a later slice. |
+| Meaning of verified sales | `verified_sales_pkr` is the sum of order totals, which include the delivery charge, for non-cancelled orders whose payment was verified in the range. The PRD does not say whether delivery is part of sales. Decision needed: confirm, or use the subtotal. |
+| Bucket figures | Each figure in a bucket is counted on its own timestamp (dispatch, delivery or payment time), so bucket figures can differ from the summary, whose population is "verified or dispatched in range". For example an order verified on the last day and dispatched after the range is in the summary turnaround but in no dispatch bucket. Decision needed: confirm, or tie buckets to one anchor time. |
+| Delivered count | `delivered_count` counts non-cancelled orders with a delivery time in range, whether or not they are in the population. The PRD says "by own timestamps". Decision needed: confirm. |
+| Offline dispatch count | Counts dispatch records marked offline whose dispatch time (the server time the order was dispatched) is in range. An offline dispatch is recorded when the queue syncs, so this is the sync time, not the time the person tapped Dispatch on the device. Decision needed: confirm, or use the device time. |
+| Negative duration is normally zero | The database already refuses a dispatch time before the payment time (`orders_dispatch_after_payment`), so `negative_duration` should always be 0 in real data. The rule is still implemented and is tested on temporary tables. The breakdown also puts the impossible case "dispatched but no payment time" under `negative_duration`. Decision needed: none, noted. |
+| Customer name in the refund report | The report shows the customer's account name (from the customer record), not the order's recipient name that the Refund Applications screen shows. A manual order has no customer account and shows "-". Decision needed: confirm, or show the recipient name. |
+| Refund report date | The refund applicants report filters by the date the application was filed (Karachi day). The PRD does not say whether that or the review date is meant. Decision needed: confirm. |
+| Range and size limits | A report covers at most 366 days, and lists at most 500 orders or 500 applications (a flag and a note say when the list is cut). The PRD gives no limits. Decision needed: confirm or change. |
+| Health check is open | The analytics `/health` answers without the secret (liveness only, so Docker can check it). Everything under `/internal` needs the secret. Decision needed: confirm. |
+| Optional API settings | `ANALYTICS_URL` and `INTERNAL_SERVICE_SECRET` are optional in the API so earlier setups still start; reports answer 503 until both are set. Compose requires the secret. Decision needed: confirm, or make them required everywhere. |
+| Placeholder secret | `.env.example` carries a placeholder `INTERNAL_SERVICE_SECRET` long enough to pass validation, like the other example secrets. A real deployment must replace it in its own `.env`. Decision needed: none, noted. |
+| Test imports across apps | The API report tests import the analytics app (`apps/analytics/src/app.ts`) to answer real requests. This is a test-only import; no production code in the API imports analytics. Decision needed: none, noted. |
+| Earlier test changed | The 5A source scan `5A-A11` said no other route file may mention refunds. It now allows `reports.ts`, and checks that file declares only GET routes. Decision needed: none, noted. |
+| Navigation | With Reports added, the staff navigation has its four final entries (Orders, Refund Applications, Reports, Admin & Health). This closes the earlier open item about the four-item navigation. Decision needed: none, noted. |
+
+
 ---
 
 ## Local integration findings (agent)

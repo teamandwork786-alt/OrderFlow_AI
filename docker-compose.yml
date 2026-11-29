@@ -65,6 +65,36 @@ services:
     networks:
       - orderflow
 
+  # Slice 5B: report service. No `ports:` entry on purpose: it is reachable
+  # only from other containers on the compose network (the API), it has no
+  # CORS, and it connects to the database as the read-only role that can read
+  # the four reporting views and nothing else.
+  analytics:
+    build:
+      context: .
+      dockerfile: apps/analytics/Dockerfile
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      ANALYTICS_PORT: 4100
+      DATABASE_URL_READONLY: postgresql://orderflow_ro:${ORDERFLOW_RO_PASSWORD}@postgres:5432/${POSTGRES_DB:-orderflow}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - orderflow
+
   api:
     build:
       context: .
@@ -87,6 +117,8 @@ services:
       OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      ANALYTICS_URL: http://analytics:4100
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
     ports:
       - "${API_PORT:-3000}:3000"
     volumes:
@@ -95,6 +127,8 @@ services:
       migrate:
         condition: service_completed_successfully
       mock-oidc:
+        condition: service_healthy
+      analytics:
         condition: service_healthy
     healthcheck:
       test:

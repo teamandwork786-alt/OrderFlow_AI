@@ -322,6 +322,32 @@ Human follow-up:
 - Docker only: migration 0013 was not run in containers.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+# Slice 5B workflow log
+
+Date: 2026-11-28
+Branch: `slice/5B-reports` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL cases: `0014_reporting_views` (four security-barrier views, read-only grants), the new `apps/analytics` service (secret check, read-only pool, the two reports), the API reports module and two routes, shared schemas, OpenAPI, compose, env example and dev launcher wiring, the Reports screen with the fourth navigation entry, and the browser spec including the demo path (scenario 68).
+
+Notable points:
+- The report SQL lives only in `apps/analytics`. A test scans the API source to show it never names a reporting view and holds no SQL.
+- The negative-duration rule cannot be reached with real rows because the orders table already forbids it. It is tested on temporary tables shaped like the views, in one owner session.
+- The first run of the analytics tests failed on a Postgres parameter type error in the test fixture and on a source-scan regex that matched the word "truncated"; both were test defects and were fixed in the tests.
+- A web unit test found a real defect: the client range check accepted 30 February because `Date.parse` rolls the date over. The check now compares the round trip, like the shared schema.
+- The first browser run failed in the keyboard step because a native date input has three inner fields, so one Tab does not leave it. The step now tests the buttons and the form submit by keyboard.
+- A 5A source-scan test broke because the new report route mentions refunds; it now allows that read-only file and checks it declares only GET routes.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Rehearse the demo path once by hand (desktop and phone) and read the report wording.
+- Decide the proposed changes dated 2026-11-28 (Slice 5B section).
+- Docker only: migration 0014 and the `analytics` compose service (no host port) were not run in containers.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 
 ---
 
@@ -342,3 +368,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |
 | S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |
 | S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
+| S5B | delivered code unchanged, implementation commit `a4a6d4f` | none | Analytics isolated (read-only role, views only, constant-time secret, no host port); demo path test 5B-E01..E07 |

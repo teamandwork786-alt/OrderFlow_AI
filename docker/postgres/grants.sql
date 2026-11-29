@@ -103,3 +103,8 @@ GRANT UPDATE (
     paid_outside_amount, paid_outside_reference, paid_outside_recorded_by, paid_outside_recorded_at
 ) ON refund_applications TO orderflow_app;
 GRANT USAGE ON SEQUENCE refund_application_number_seq TO orderflow_app;
+
+-- Slice 5B (0014_reporting_views). The read-only role used by the analytics
+-- service reads the four reporting views and nothing else: no base table, no
+-- sequence, no write of any kind.
+GRANT SELECT ON report_orders_v, report_order_items_v, report_dispatches_v, report_refunds_v TO orderflow_ro;

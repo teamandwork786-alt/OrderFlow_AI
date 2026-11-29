@@ -658,6 +658,47 @@ Notes:
 - A person recording and reviewing an application by hand on a desktop and a phone, and judging the wording and the fixed label (plan human task).
 - Gate decisions: none recorded.
 
+# Slice 5B: Dispatch performance report and demo path
+
+Branch `slice/5B-reports` (local sandbox; not pushed). Migration `0014_reporting_views`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker). The analytics service ran as a local process; the browser tests ran in the system Chrome.
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean (now includes `apps/analytics`) |
+| `npx prettier --check .` | Clean |
+| `npm test` | 294 passed in 29 files (26 new: 11 analytics, 8 API, 7 web unit; one earlier test adjusted) |
+| `npm run test:sql` | 99 passed in 14 files (90 before plus 9 new) |
+| Playwright (whole suite) | 31 passed, 1 skipped (the opt-in 1E-E07 performance case). The 5B spec was also run alone: 1 passed |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 5B-S01 to S09 | Read-only role reads the four views and no base table; cannot write, delete, truncate, create or use a sequence; no personal, payment or note column in any view; security barrier and owner; `SELECT` on the views only; app role cannot read the views; offline flag; refund view | PASS |
+| 5B-A01 to A11 | Secret refusal and constant-length comparison inputs; no CORS or cookie; bad ranges; empty range; every report definition on a known set of orders; Karachi day edges; negative duration on temporary tables; day, Monday-week and month buckets; Today; refund applicants without personal data; source scan | PASS |
+| 5B-R01 to R08 | `report.view` enforced with no call to analytics for anyone refused; secret and correlation id forwarded, no cookie; secret never returned; validation before forwarding; Today forwards no dates; 502 and 503; analytics refuses a wrong secret; no SQL or view name in the API | PASS |
+| 5B-U01 to U07 | Duration and excluded wording, range check, Karachi time, request schemas, fixed label | PASS |
+| 5B-E01 to E07 | Browser flow in `docs/slices/SLICE_5B_CONTEXT.md`: the demo path (scenario 68) ending in the Reports page; empty range; grouping; bad range; keyboard; 375, 768 and 1280 px; who sees Reports | PASS |
+
+Changes to earlier tests, with reasons:
+- `5A-A11` (refund source scan): said no other route file may mention refunds. The new read-only report route lists refund applicants, so the scan now allows `reports.ts` and checks that it declares only GET routes.
+
+Run history, stated plainly:
+- First run of the analytics tests: 3 of 11 failed. Two were test defects (a dispatch insert whose `$1` was used as both a uuid and text, so Postgres refused the parameter types; and a source-scan regex that was case-insensitive and matched the variable name `truncated`). The third failure was the same regex on the word "from" in a comment. All three were fixed in the tests; the service code was not changed.
+- First run of the web unit tests: 2 failures. One found a real defect in `rangeProblem`, which accepted 30 February (JavaScript rolls the date over); the check now compares the round trip. The other was a test off by one (1 January 2026 to 1 January 2027 is 366 days, which is allowed); the test now uses 2 January 2027.
+- First browser run of the 5B spec: steps E01 to E05 passed and E06 failed because a native date input has inner day, month and year fields, so one Tab does not move to the next control. The step now tests the grouping buttons and the form submit by keyboard. The second run passed.
+- The first whole `npm test` after the slice had 1 failure, `5A-A11`, for the reason above. After the fix the whole suite passed (294).
+- The whole browser suite was run once after restarting the API (order creation limit) and hiding no leftover products (none were visible): 31 passed, 1 skipped.
+
+Notes:
+- The tests create synthetic orders, dispatches and refund applications in the local databases. Analytics tests use a random window of days in the year 2200 or later so repeated runs do not mix. Recreate the database volume to clear them.
+- Report durations in the tests are exact because the test sets the timestamps directly.
+
+## Not verified here (be explicit)
+
+- Docker Compose build of the `analytics` image, the compose service starting with no host port, and migration `0014_reporting_views` in containers (human task; no Docker here). Migration 0014 was applied natively with `npm run db:migrate`.
+- A person rehearsing the demo path by hand on a desktop and a phone, and reading the report wording (plan human task). The browser test is a smoke test with mock data, not that rehearsal.
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -688,3 +729,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S4B | main | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | whole suite: 1 skipped 29 passed  |
 | S5A | branch | exit 0 / 0 / 0 / 0 | 268 passed (268) | 90 passed (90) | refunds: 1 passed (30.5s) |
 | S5A | main | exit 0 / 0 / 0 / 0 | 268 passed (268) | 90 passed (90) | whole suite: 1 skipped 30 passed  |
+| S5B | branch | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | reports: 1 passed (15.5s) |

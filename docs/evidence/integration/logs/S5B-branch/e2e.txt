@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test reports --output /home/pasha/orderflow-integration-work/e2e-artifacts/S5B-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/reports.spec.ts:55:1 › 5B-E01 to E07 demo path ends in the Reports page; Today, range and grouping; fits 375, 768 and 1280 px; keyboard use; who sees Reports (14.3s)
+
+  1 passed (15.5s)
