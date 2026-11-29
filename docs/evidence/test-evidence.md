@@ -772,3 +772,39 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S5B | main | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | whole suite: 1 skipped 31 passed  |
 | S5C | branch | exit 0 / 0 / 0 / 0 | 310 passed (310) | 107 passed (107) | users-health: 1 passed (14.9s) |
 | S5C | main | exit 0 / 0 / 0 / 0 | 310 passed (310) | 107 passed (107) | whole suite: 1 skipped 32 passed  |
+
+## Sign-in reliability (agent, 2026-11-29)
+
+Branch `fix/sign-in-reliability` (`b8d8e93`, `64b1db9`), merged into local `main` (`0201545`, `78b6491`). Not pushed. Every result below was run in this session; nothing is copied from earlier runs.
+
+Reproduction before the fix (HTTP probe that drives sign-in route, issuer `/auth`, login form, callback and `/api/v1/me`; passwords read from the stack's env file and never printed):
+
+| Check | Result |
+|---|---|
+| Docker 3000/4000, each preset staff account with the `.env.example` password | 200, roles owner / admin / staff_picker_packer / staff_inspector / staff_full |
+| Isolated 3100/4001, the Docker password | 401 "Sign-in failed." (the two stacks use different `MOCK_OIDC_DEMO_PASSWORD` values) |
+| Isolated issuer down | browser sent to a dead `localhost:4001` |
+| Adapter: discovery fails once, issuer comes back | still `OIDC_UNAVAILABLE` (failure cached) |
+| Old or unknown interaction page | 500 "could not complete the request", log only `status:500` |
+| Callback without state cookie / with `error=access_denied` | raw JSON 401 `INVALID_OIDC_STATE` / 400 `VALIDATION_FAILED` |
+| Sign in to Docker, then to isolated, in one cookie jar | first stack `/me` 200 then 401 |
+| Docker browser run of the sign-in specs | 429 `20-in-15min` after about 20 sign-ins |
+
+Results after the fix:
+
+| Command | Date | Result |
+|---|---|---|
+| `npm run lint` / `npm run typecheck` / `npm run format:check` / `npm run build` | 2026-11-29 | exit 0 / 0 / 0 / 0 |
+| `run-isolated-tests.sh <repo> test` (disposable database) | 2026-11-29 | 37 files, 349 passed (349) |
+| `run-isolated-tests.sh <repo> test:sql` (disposable database) | 2026-11-29 | 15 files, 107 passed (107) |
+| Isolated stack: `npx playwright test sign-in-resilience.spec.ts identity.spec.ts --workers=1` | 2026-11-29 | 21 passed |
+| Isolated stack: whole browser suite `npx playwright test --workers=1` | 2026-11-29 | 39 passed, 1 skipped (1E-E07 opt-in), 1 failed: 1E-E05 phone search, caused by 26 accumulated fixture orders with one phone (page size 25), not by this change; recorded in `docs/proposed-changes.md` |
+| Docker 5173/3000/4000 after rebuild: `npm run test:e2e -- sign-in-resilience.spec.ts identity.spec.ts --workers=1 --grep-invert SIGNIN-E07` | 2026-11-29 | 20 passed (E07 creates orders and was run only on the isolated stack) |
+| Isolated: create account, restart issuer and API, sign in with the same credentials | 2026-11-29 | same OrderFlow user id; wrong password 401 |
+| Docker: create account, `docker compose restart mock-oidc api`, then `up -d --build --no-deps --force-recreate mock-oidc api`, sign in each time | 2026-11-29 | same OrderFlow user id after both; wrong password 401; Owner, Admin, Picker, Inspector, Full staff 200 with their roles and `/orders` |
+| Docker and isolated in one cookie jar (isolated `SESSION_COOKIE_NAME=orderflow_session_iso`) | 2026-11-29 | isolated `/me` stays 200 after signing in to Docker |
+| Isolated API started before its issuer | 2026-11-29 | startup log "OIDC issuer not reachable at startup; sign-in will retry"; next sign-ins 200 without a restart |
+
+New scenario ids: SIGNIN-M01..M06, S01..S04, C01..C04, P01..P02 (mock issuer); SIGNIN-R01..R09, L01, K01..K04 (API); SIGNIN-U01..U03 (web unit); SIGNIN-E01..E07 (browser).
+
+Data written while verifying: sign-in audit events and test customer accounts in `orderflow` (Docker) and `orderflow_e2e`; orders only in `orderflow_e2e`.

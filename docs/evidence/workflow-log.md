@@ -394,3 +394,9 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
 | S5B | delivered code unchanged, implementation commit `a4a6d4f` | none | Analytics isolated (read-only role, views only, constant-time secret, no host port); demo path test 5B-E01..E07 |
 | S5C | delivered code unchanged, implementation commit `90a20e7` | none (added test `f9e952a` 5C-S08) | Issue A reviewed: technically safe, decision on the 'no DELETE' exception PENDING |
+
+## 2026-11-29: sign-in reliability (agent session)
+
+- Request: diagnose and durably fix sign-in on both local stacks (HITL: authentication). Plan presented first; the user chose: created accounts kept across restarts, role default tab, branch merged into local main with a Docker rebuild; staff-account creation by the Owner deferred ("not now", Owner only), recorded as a proposed slice. No password policy was chosen, so the environment value was kept (safer option).
+- Root causes and fixes: see `docs/proposed-changes.md` "Sign-in reliability"; evidence in `docs/evidence/test-evidence.md` "Sign-in reliability".
+- Not done by the agent: no push, no `.env` or `.env.example` edit, no change to `e2e.env`, no seed or reset, no `plan.md` decision. The user's own `plan.md` edit was left uncommitted and untouched.
