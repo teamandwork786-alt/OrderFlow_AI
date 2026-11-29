@@ -1,6 +1,6 @@
 # S4B: Order cancellation by Owner/Admin with a required reason
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:19:42+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:27:26+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `46dd669` |
 | Fix commits | `ca29d02` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `a608e96` |
+| Merge commit | `4af9745` |
+| Tag | `integrated-S4B` (annotated) |
 | Migration | `0012_cancellation` |
 
 ## B. Gate 1 - Slice Readiness
@@ -60,6 +60,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T07:19:10+05:00 | Branch verification (verify-all.sh S4B-branch cancellation) | Gate 2 | lint, typecheck, format, build; disposable unit and SQL; guarded migrate and seed; npm run test:e2e -- cancellation | all exit 0; unit 254/254; SQL 84/84; orderflow_e2e at 0012; browser 1/1 |
 | 2026-11-29T07:19:41+05:00 | Compared orders_guard_update 0011 vs 0012 | AGENTS 8.4 | trigger-compare.sh | older lines: 47; newer lines: 49; missing in newer: 0; added: 2 |
 | 2026-11-29T07:19:42+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S4B 7fae6ea | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T07:19:42+05:00 | Branch evidence commit a608e96 | Prompt 01 step 8 | gen-record.mjs S4B branch; logs copied; carried sections re-appended | a608e96 |
+| 2026-11-29T07:19:42+05:00 | Merged into main: 4af9745 | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/4B-cancellation -m 'merge: Slice 4B order cancellation by Owner/Admin with a required reason into main' | merge 4af9745, parents 7fae6ea a608e96, no conflicts, tree identical to branch tip a608e96 |
+| 2026-11-29T07:27:25+05:00 | Annotated tag integrated-S4B on merge 4af9745 | Prompt 04 step 10 | git tag -a integrated-S4B 4af9745 | tag -> 4af9745 |
+| 2026-11-29T07:27:26+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S4B 7fae6ea | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -178,8 +182,45 @@ end=2026-11-29T07:19:26+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S4B-main head=4af9745 branch=main start=2026-11-29T07:19:48+05:00
+lint exit=0 start=2026-11-29T07:19:48+05:00 end=2026-11-29T07:19:53+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:19:53+05:00 end=2026-11-29T07:20:12+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:20:12+05:00 end=2026-11-29T07:20:18+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:20:18+05:00 end=2026-11-29T07:20:38+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:20:38+05:00 end=2026-11-29T07:21:43+05:00 Test Files  24 passed (24) | Tests  254 passed (254) | dropped orderflow_t_20261129072038_2727470 
+test:sql exit=0 start=2026-11-29T07:21:43+05:00 end=2026-11-29T07:22:11+05:00 Test Files  12 passed (12) | Tests  84 passed (84) | dropped orderflow_t_20261129072143_2730056 
+e2e-migrate-seed exit=0 orderflow_e2e: 12 applied, last 0012_cancellation; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:22:17+05:00 end=2026-11-29T07:27:16+05:00 1 skipped 29 passed (4.9m)  traces=30
+end=2026-11-29T07:27:18+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S4B (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S4B (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S4B (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S4B (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  24 passed (24) / Tests  254 passed (254) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  12 passed (12) / Tests  84 passed (84) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:22:17+05:00 end=2026-11-29T07:27:16+05:00 1 skipped 29 passed (4.9m)  traces=30 | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A01 | Integration | api/tests/cancellation.integration.test.ts: 4B-A01 an Owner or Admin cancels from PENDING_PAYMENT, PAID and PREPARING; reason and time are kept; no money moves (scenarios 15, 52) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A02 | Integration | api/tests/cancellation.integration.test.ts: 4B-A02 who may cancel: only order.cancel holders, with CSRF; the body is validated | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A03 | Negative | api/tests/cancellation.integration.test.ts: 4B-A03 never after dispatch, and CANCELLED is terminal (scenario 15) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A04 | Integration | api/tests/cancellation.integration.test.ts: 4B-A04 a repeat is safe and a stale version conflicts | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A05 | Integration | api/tests/cancellation.integration.test.ts: 4B-A05 cancelling voids an open address request and clears the flag, even with steps done (scenario 52) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A06 | Negative | api/tests/cancellation.integration.test.ts: 4B-A06 a cancel and a checklist action never interleave (concurrency) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A07 | Integration | api/tests/cancellation.integration.test.ts: 4B-A07 who sees a cancelled order: the Cancelled view is for Owner and Admin; staff only a historic one they worked (scenario 15) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-A08 | Security/Permission | api/tests/cancellation.integration.test.ts: 4B-A08 the Needs attention groups: the right orders for the right roles, and a cancel removes an order from them (scenarios 41, 52) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-U01 | Integration | web/tests/unit/cancel.test.ts: 4B-U01 a cancel needs a version and a reason of 1 to 200 characters, and nothing extra | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-U02 | Integration | web/tests/unit/cancel.test.ts: 4B-U02 every Needs attention group has a label, in the PRD order | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-S01 | SQL contract | api/tests/sql/cancellation.test.ts: 4B-S01 CANCELLED, the reason and the time always come together (scenario 15) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-S02 | SQL contract | api/tests/sql/cancellation.test.ts: 4B-S02 the reason and the time are set once, and CANCELLED has no way out (scenario 15) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-S03 | SQL contract | api/tests/sql/cancellation.test.ts: 4B-S03 the app role may cancel and nothing more; the read-only role may not write (scenario 15) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-S04 | SQL contract | api/tests/sql/cancellation.test.ts: 4B-S04 cancelling together with voiding an open address request clears the flag (scenario 52); migration recorded | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-09 (cancellation before dispatch with a reason), Needs attention groups 4B-E01 | Browser E2E | web/tests/e2e/cancellation.spec.ts:79:1: 4B-E01 to E07 Owner cancels with a reason, the open address request is voided, staff and customer see it, all five groups show | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -193,11 +234,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/4B-cancellation -m "merge: Slice 4B order cancellation by Owner/Admin with a required reason into main"`
+- Merge commit: `4af9745` (2026-11-29T07:19:42+05:00), parents `7fae6ea a608e96`
+- Conflicts: none
+- Tag: `integrated-S4B` (annotated) on the merge commit
+- Branch frozen: tip `a608e96`; recorded tip at merge `a608e96`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `c867d31c3e133533bddaa6f501ee9e2d96ca4be5`; retrieve with `git show integrated-S4B:plan.md`; snapshot `docs/plan-history/plan-after-S4B.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -232,7 +277,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 46dd669, fixes ca29d02, merge (pending)
-- Logs: `docs/evidence/integration/logs/S4B-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S4B-branch/`
+- Commits: skeleton n/a, implementation 46dd669, fixes ca29d02, merge 4af9745
+- Logs: `docs/evidence/integration/logs/S4B-branch/`, `docs/evidence/integration/logs/S4B-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S4B-branch/`, `~/orderflow-integration-work/e2e-artifacts/S4B-main/`
 - Test ids: 4B-A01, 4B-A02, 4B-A03, 4B-A04, 4B-A05, 4B-A06, 4B-A07, 4B-A08, 4B-U01, 4B-U02, 4B-S01, 4B-S02, 4B-S03, 4B-S04, 4B-E01
+
+## Slice report
+
+```text
+Slice: S4B Order cancellation by Owner/Admin with a required reason
+Branch: slice/4B-cancellation (tip a608e96, frozen: yes)
+Implementation commit: 46dd669
+Fix commits: ca29d02
+Merge commit: 4af9745   Tag: integrated-S4B
+Migration applied (orderflow_e2e and disposable test databases only): 0012_cancellation
+Files applied: 37 (new=10, replace-unchanged=22, replace-with-local-change=5)
+Local fixes re-applied: deb5374 (1E-A11 product fixture) and 395d61d (offline test isolation) re-applied as ca29d02 on the S4B copies of both test files
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 254 passed (254); SQL exit=0, 84 passed (84); browser e2e[cancellation] exit=0 1 passed (25.2s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 254 passed (254); SQL exit=0, 84 passed (84); browser e2e[ALL](--workers=1) exit=0 1 skipped 29 passed (4.9m)  traces=30
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 4 (section N).
+Current main: 4af9745 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```

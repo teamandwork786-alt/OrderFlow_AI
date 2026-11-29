@@ -29,3 +29,4 @@
 | `plan-after-S2C.md` | `65f9b63` (`integrated-S2C`) | `7c7886953b575654ceb39c00a125d11bb7f2e734` (v03.3) |
 | `plan-after-S3.md` | `57694ce` (`integrated-S3`) | `a38d09af07507380c87639613dfef438c052107c` (v03.3) |
 | `plan-after-S4A.md` | `d42c680` (`integrated-S4A`) | `7cde4eab79dee35648343db3b17a5743a9b309b9` (v03.3) |
+| `plan-after-S4B.md` | `4af9745` (`integrated-S4B`) | `c867d31c3e133533bddaa6f501ee9e2d96ca4be5` (v03.3) |
