@@ -50,7 +50,11 @@ test("STG-E01 stage tabs: counts and the row's stage follow checklist work, undo
   await test.step("STG-E01a the five stage tabs replace Pending; Owner keeps Awaiting payment and Cancelled", async () => {
     const views = page.getByRole("group", { name: "Order views" });
     const names = ["To Pick", "Picked", "Inspected", "Dispatched", "Delivered"];
-    await expect(views.getByRole("button")).toHaveCount(5);
+    // Five stages, then Flags.
+    await expect(views.getByRole("button")).toHaveCount(6);
+    await expect(views.getByRole("button").last()).toHaveAccessibleName(
+      "Flags"
+    );
     for (const [index, name] of names.entries()) {
       const tab = views.getByRole("button", { name, exact: true });
       await expect(tab).toBeVisible();
@@ -65,6 +69,25 @@ test("STG-E01 stage tabs: counts and the row's stage follow checklist work, undo
       "aria-pressed",
       "true"
     );
+    // Awaiting payment, Cancelled and the five attention groups live under Flags.
+    await expect(
+      page.getByRole("button", { name: "Awaiting payment" })
+    ).toHaveCount(0);
+    await expect(page.getByTestId("attention-PAYMENT_ISSUE")).toHaveCount(0);
+    await page.getByTestId("view-flags").click();
+    await expect(page.getByTestId("view-flags")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.getByTestId("view-flags")).toHaveAttribute(
+      "data-count",
+      /^\d+$/
+    );
+    await expect(page.getByTestId("view-to_pick")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    await expect(page.getByText("Choose a flag above")).toBeVisible();
     const other = page.getByRole("group", {
       name: "Payment and cancellation views"
     });
@@ -72,7 +95,17 @@ test("STG-E01 stage tabs: counts and the row's stage follow checklist work, undo
       "Awaiting payment",
       "Cancelled"
     ]);
-    await expect(page.getByTestId("attention-PAYMENT_ISSUE")).toBeVisible();
+    for (const reason of [
+      "PAYMENT_ISSUE",
+      "OFFLINE_CONFLICT",
+      "SLA_OVERDUE",
+      "ADDRESS_CHANGE_REQUEST",
+      "STOCK_ISSUE"
+    ]) {
+      await expect(page.getByTestId(`attention-${reason}`)).toBeVisible();
+    }
+    await page.getByTestId("view-to_pick").click();
+    await expect(page.getByTestId("attention-PAYMENT_ISSUE")).toHaveCount(0);
   });
 
   let orderNumber = "";
@@ -183,7 +216,10 @@ test("STG-E01 stage tabs: counts and the row's stage follow checklist work, undo
     await signIn(picker, "picker@example.com");
     await expect(
       picker.getByRole("group", { name: "Order views" }).getByRole("button")
-    ).toHaveCount(5);
+    ).toHaveCount(6);
+    await expect(picker.getByTestId("view-flags")).toBeVisible();
+    await picker.getByTestId("view-flags").click();
+    await expect(picker.getByTestId("attention-SLA_OVERDUE")).toBeVisible();
     await expect(
       picker.getByRole("group", { name: "Payment and cancellation views" })
     ).toHaveCount(0);

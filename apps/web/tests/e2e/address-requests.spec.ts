@@ -130,6 +130,7 @@ test("4A-E01 to E07 customer asks, staff are held out, Owner declines then appli
     await expect(
       page.getByTestId("queue-row").filter({ hasText: orderNumber })
     ).toHaveCount(0);
+    await page.getByTestId("view-flags").click();
     await expect(
       page.getByTestId("attention-ADDRESS_CHANGE_REQUEST")
     ).toHaveCount(0);
@@ -138,6 +139,7 @@ test("4A-E01 to E07 customer asks, staff are held out, Owner declines then appli
   await test.step("4A-E03 Owner finds it under Address change and sees both addresses with the warning (scenarios 50, 53)", async () => {
     const { page } = owner;
     await page.goto("/orders");
+    await page.getByTestId("view-flags").click();
     const chip = page.getByTestId("attention-ADDRESS_CHANGE_REQUEST");
     await expect(chip).toBeVisible();
     await chip.click();

@@ -82,6 +82,7 @@ test("1E-E01 to E06 staff queue, manual order, search and scope", async ({
     await page.getByLabel("Search by order number or customer name").fill(tag);
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByTestId("queue-row")).toHaveCount(0);
+    await page.getByTestId("view-flags").click();
     await page.getByRole("button", { name: "Awaiting payment" }).click();
     const row = page.getByTestId("queue-row").filter({ hasText: manualNumber });
     await expect(row).toHaveCount(1);
@@ -106,6 +107,7 @@ test("1E-E01 to E06 staff queue, manual order, search and scope", async ({
     await expect(
       staff.getByRole("link", { name: "New manual order" })
     ).toHaveCount(0);
+    await staff.getByTestId("view-flags").click();
     await expect(
       staff.getByRole("button", { name: "Awaiting payment" })
     ).toHaveCount(0);

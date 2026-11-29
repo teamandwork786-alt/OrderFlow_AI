@@ -1,11 +1,12 @@
 import { useSearchParams } from "react-router-dom";
 import { AttentionReasonSchema } from "@orderflow/shared";
 import type { CurrentUser } from "../model/api-client.js";
-import { resolveView } from "../model/queue-view.js";
+import { OWNER_ADMIN_VIEWS, resolveView } from "../model/queue-view.js";
 
 /**
- * The queue's view, attention filter and an updater, all kept in the address
- * bar so the stage pipeline and the queue pane always agree.
+ * The queue's view, attention filter, whether the Flags tab is open, and an
+ * updater, all kept in the address bar so the stage pipeline and the queue
+ * pane always agree.
  */
 export function useQueueView(user: CurrentUser) {
   const [params, setParams] = useSearchParams();
@@ -13,6 +14,11 @@ export function useQueueView(user: CurrentUser) {
   const view = resolveView(params.get("view"), canViewAll);
   const parsedReason = AttentionReasonSchema.safeParse(params.get("reason"));
   const reason = parsedReason.success ? parsedReason.data : null;
+  // Flags: Awaiting payment, Cancelled and the Needs attention groups.
+  const flags =
+    params.get("flags") === "1" ||
+    OWNER_ADMIN_VIEWS.includes(view) ||
+    reason !== null;
   const update = (next: Record<string, string | null>) => {
     const copy = new URLSearchParams(params);
     for (const [key, value] of Object.entries(next)) {
@@ -21,5 +27,5 @@ export function useQueueView(user: CurrentUser) {
     }
     setParams(copy, { replace: true });
   };
-  return { params, view, reason, canViewAll, update };
+  return { params, view, reason, flags, canViewAll, update };
 }
