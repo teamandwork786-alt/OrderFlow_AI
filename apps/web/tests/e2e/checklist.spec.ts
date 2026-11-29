@@ -211,6 +211,7 @@ test("2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention", as
 
   await test.step("2A-E06 Needs attention shows only the groups a profile may see and filters the queue", async () => {
     const picker = await asStaff(browser, "picker@example.com");
+    await picker.page.getByTestId("view-flags").click();
     const group = picker.page.getByRole("group", { name: "Needs attention" });
     await expect(group.getByTestId("attention-SLA_OVERDUE")).toBeVisible();
     await expect(group.getByTestId("attention-PAYMENT_ISSUE")).toHaveCount(0);
@@ -223,6 +224,7 @@ test("2A-E01 to E07 checklist, notes, timeline, Admin staff mode, attention", as
     await picker.context.close();
 
     const owner = await asStaff(browser, "owner@example.com");
+    await owner.page.getByTestId("view-flags").click();
     const ownerGroup = owner.page.getByRole("group", {
       name: "Needs attention"
     });

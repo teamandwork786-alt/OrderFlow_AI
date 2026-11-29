@@ -29,7 +29,8 @@ export function OrderQueue({
   user: CurrentUser;
   selectedId: string | undefined;
 }) {
-  const { params, view, reason, canViewAll, update } = useQueueView(user);
+  const { params, view, reason, flags, canViewAll, update } =
+    useQueueView(user);
   const q = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
   // A typed phone number stays in component state: it is never put in the
@@ -45,6 +46,9 @@ export function OrderQueue({
   const searching = Boolean(q || phone);
   // Staff search for an order without knowing its stage, so a search from a
   // work-stage tab covers every order not yet dispatched (the "pending" view).
+  // Flags open with nothing chosen yet: ask for a flag instead of a list.
+  const chooseFlag =
+    flags && !reason && !OWNER_ADMIN_VIEWS.includes(view) && !searching;
   const searchAcrossStages = searching && WORK_STAGE_VIEWS.includes(view);
   const orders = useStaffOrders({
     view: searchAcrossStages ? "pending" : view,
@@ -85,7 +89,9 @@ export function OrderQueue({
         className={active ? "chip chip-active" : "chip"}
         aria-pressed={active}
         data-testid={`view-${entry}`}
-        onClick={() => update({ view: entry, reason: null, page: null })}
+        onClick={() =>
+          update({ view: entry, reason: null, flags: "1", page: null })
+        }
       >
         {VIEW_LABEL[entry]}
       </button>
@@ -104,22 +110,31 @@ export function OrderQueue({
       </header>
 
       <p className="queue-view-name" aria-live="polite">
-        {reason ? ATTENTION_LABEL[reason] : VIEW_LABEL[view]}
+        {reason
+          ? ATTENTION_LABEL[reason]
+          : flags && !OWNER_ADMIN_VIEWS.includes(view)
+            ? "Flags"
+            : VIEW_LABEL[view]}
       </p>
-      {canViewAll && (
-        <div
-          className="queue-filters queue-filters-secondary"
-          role="group"
-          aria-label="Payment and cancellation views"
-        >
-          {OWNER_ADMIN_VIEWS.map(renderTab)}
+      {flags && (
+        <div className="flags-panel">
+          {canViewAll && (
+            <div
+              className="queue-filters queue-filters-secondary"
+              role="group"
+              aria-label="Payment and cancellation views"
+            >
+              {OWNER_ADMIN_VIEWS.map(renderTab)}
+            </div>
+          )}
+          <NeedsAttention
+            selected={reason}
+            onSelect={(next) =>
+              update({ reason: next, flags: "1", page: null })
+            }
+          />
         </div>
       )}
-
-      <NeedsAttention
-        selected={reason}
-        onSelect={(next) => update({ reason: next, page: null })}
-      />
 
       <form className="queue-search" onSubmit={searchText} role="search">
         <label htmlFor="queue-q">Search by order number or customer name</label>
@@ -173,17 +188,22 @@ export function OrderQueue({
         </p>
       )}
 
-      {orders.isPending && (
+      {chooseFlag && (
+        <p className="queue-empty flags-prompt">
+          Choose a flag above to see its orders.
+        </p>
+      )}
+      {!chooseFlag && orders.isPending && (
         <p className="status-message" role="status">
           Loading orders…
         </p>
       )}
-      {orders.isError && !data && (
+      {!chooseFlag && orders.isError && !data && (
         <p className="form-error" role="alert">
           {orders.error.message}
         </p>
       )}
-      {data && (
+      {!chooseFlag && data && (
         <>
           <p className="hint" role="status">
             {data.total === 1 ? "1 order" : `${data.total} orders`}

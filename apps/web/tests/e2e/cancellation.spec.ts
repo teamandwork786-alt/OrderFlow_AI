@@ -114,6 +114,7 @@ test("4B-E01 to E07 Owner cancels with a reason, the open address request is voi
   await test.step("4B-E01 the Cancel dialog asks for a reason and states what it does (scenarios 15, 52)", async () => {
     const { page } = owner;
     await page.goto("/orders");
+    await page.getByTestId("view-flags").click();
     await page.getByTestId("attention-ADDRESS_CHANGE_REQUEST").click();
     await page.getByTestId("queue-row").filter({ hasText: paidOrder }).click();
     const opener = page.getByRole("button", {
@@ -171,6 +172,7 @@ test("4B-E01 to E07 Owner cancels with a reason, the open address request is voi
   await test.step("4B-E03 it appears under the Cancelled filter, and the address group no longer holds it", async () => {
     const { page } = owner;
     await page.goto("/orders");
+    await page.getByTestId("view-flags").click();
     await page.getByRole("button", { name: "Cancelled" }).click();
     await expect(
       page.getByTestId("queue-row").filter({ hasText: paidOrder })
@@ -214,6 +216,7 @@ test("4B-E01 to E07 Owner cancels with a reason, the open address request is voi
 
   await test.step("4B-E06 Needs attention shows all five groups to Owner and only Overdue to staff (scenario 41)", async () => {
     await owner.page.goto("/orders");
+    await owner.page.getByTestId("view-flags").click();
     for (const reason of [
       "PAYMENT_ISSUE",
       "OFFLINE_CONFLICT",
@@ -224,6 +227,7 @@ test("4B-E01 to E07 Owner cancels with a reason, the open address request is voi
       await expect(owner.page.getByTestId(`attention-${reason}`)).toBeVisible();
     }
     await staff.page.goto("/orders");
+    await staff.page.getByTestId("view-flags").click();
     await expect(staff.page.getByTestId("attention-SLA_OVERDUE")).toBeVisible();
     for (const reason of [
       "PAYMENT_ISSUE",

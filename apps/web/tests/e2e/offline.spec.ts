@@ -420,6 +420,7 @@ test("2C-E01 to E10 offline cache, queue, dispatch lock, override, sync and revi
     await expect(row).toContainText("Checklist step done");
     await expect(row).toContainText("STEP_ALREADY_DONE");
     await owner.page.goto("/orders");
+    await owner.page.getByTestId("view-flags").click();
     await expect(
       owner.page.getByTestId("attention-OFFLINE_CONFLICT")
     ).toBeVisible();

@@ -145,6 +145,7 @@ test("3-E01 to E08 stock report, hold, decline, approve, back in stock", async (
   await test.step("3-E03 Owner sees the Stock issue group and the request, and declines with a note (scenarios 57, 58)", async () => {
     const { page } = owner;
     await page.goto("/orders");
+    await page.getByTestId("view-flags").click();
     const chip = page.getByTestId("attention-STOCK_ISSUE");
     await expect(chip).toBeVisible();
     await chip.click();
@@ -178,6 +179,7 @@ test("3-E01 to E08 stock report, hold, decline, approve, back in stock", async (
       card().getByRole("button", { name: /Add to bag/ })
     ).toBeEnabled();
     await owner.page.goto("/orders");
+    await owner.page.getByTestId("view-flags").click();
     await owner.page.getByTestId("attention-STOCK_ISSUE").click();
     await expect(
       owner.page.getByTestId("queue-row").filter({ hasText: orderNumber })
@@ -220,6 +222,7 @@ test("3-E01 to E08 stock report, hold, decline, approve, back in stock", async (
       card().getByRole("button", { name: /Add to bag/ })
     ).toBeDisabled();
     await owner.page.goto("/orders");
+    await owner.page.getByTestId("view-flags").click();
     await owner.page.getByTestId("attention-STOCK_ISSUE").click();
     await expect(
       owner.page.getByTestId("queue-row").filter({ hasText: orderNumber })
@@ -239,6 +242,7 @@ test("3-E01 to E08 stock report, hold, decline, approve, back in stock", async (
       card().getByRole("button", { name: /Add to bag/ })
     ).toBeEnabled();
     await page.goto("/orders");
+    await page.getByTestId("view-flags").click();
     await page.getByTestId("attention-STOCK_ISSUE").click();
     await expect(
       page.getByTestId("queue-row").filter({ hasText: orderNumber })

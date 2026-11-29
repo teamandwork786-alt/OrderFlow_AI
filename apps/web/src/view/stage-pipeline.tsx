@@ -1,4 +1,5 @@
 import { ORDER_STAGES, type OrderStage } from "@orderflow/shared";
+import { useAttention } from "../controller/checklist.js";
 import { useStageCounts } from "../controller/orders.js";
 import { useQueueView } from "../controller/queue-view.js";
 import type { CurrentUser } from "../model/api-client.js";
@@ -8,10 +9,14 @@ import { STAGE_HINT, STAGE_LABEL, VIEW_LABEL } from "./stage-labels.js";
 /**
  * The five stage tabs as a pipeline across the top of Orders: name, live
  * count and share of all staged orders. Selecting a stage filters the queue.
+ * The sixth tab, Flags, holds Awaiting payment, Cancelled and the Needs
+ * attention groups; its number is the sum of the attention counts.
  */
 export function StagePipeline({ user }: { user: CurrentUser }) {
-  const { view, reason, update } = useQueueView(user);
+  const { view, flags, update } = useQueueView(user);
   const counts = useStageCounts();
+  const attention = useAttention();
+  const flagged = attention.data?.reduce((sum, group) => sum + group.count, 0);
   const total = counts.data
     ? ORDER_STAGES.reduce((sum, stage) => sum + counts.data[stage], 0)
     : 0;
@@ -22,7 +27,7 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
         const stage = VIEW_STAGE[entry] as OrderStage;
         const count = counts.data?.[stage];
         const share = count !== undefined && total > 0 ? count / total : 0;
-        const active = entry === view && !reason;
+        const active = entry === view && !flags;
         return (
           <button
             key={entry}
@@ -33,7 +38,9 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
             data-testid={`view-${entry}`}
             data-stage={stage}
             data-count={count}
-            onClick={() => update({ view: entry, reason: null, page: null })}
+            onClick={() =>
+              update({ view: entry, reason: null, flags: null, page: null })
+            }
           >
             <span className="stage-card-head">
               <span className="stage-dot" aria-hidden="true" />
@@ -56,9 +63,40 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
           </button>
         );
       })}
+      <button
+        type="button"
+        className={
+          flags ? "stage-card flags-card is-active" : "stage-card flags-card"
+        }
+        aria-pressed={flags}
+        aria-describedby="stage-about-flags"
+        data-testid="view-flags"
+        data-count={flagged}
+        onClick={() => {
+          if (!flags) update({ flags: "1", reason: null, page: null });
+        }}
+      >
+        <span className="stage-card-head">
+          <span className="stage-dot" aria-hidden="true" />
+          <span className="stage-card-label">Flags</span>
+        </span>
+        <span className="stage-card-count" aria-hidden="true">
+          {flagged ?? "–"}
+        </span>
+        <span className="stage-card-hint" aria-hidden="true">
+          {FLAGS_HINT}
+        </span>
+        <span id="stage-about-flags" hidden>
+          {flagged === undefined
+            ? FLAGS_HINT
+            : `${flagged === 1 ? "1 flag" : `${flagged} flags`}. ${FLAGS_HINT}.`}
+        </span>
+      </button>
     </div>
   );
 }
+
+const FLAGS_HINT = "Needs a look";
 
 /** Where one order sits in the pipeline, for the order detail. */
 export function StageTracker({ stage }: { stage: OrderStage | null }) {
