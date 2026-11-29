@@ -12,6 +12,7 @@ import {
 import { prisma } from "../../db/prisma.js";
 import { DomainError } from "../errors/domain-error.js";
 import { getOperationsSettings } from "../settings/index.js";
+import { STOCK_ISSUE_SQL, stockStates } from "../stock/index.js";
 import { staffOrderScope, type StaffActor } from "./scope.js";
 
 interface Row {
@@ -39,6 +40,7 @@ interface Row {
   payment_issue: boolean;
   sla_overdue: boolean;
   offline_conflict: boolean;
+  stock_issue: boolean;
   checklist_epoch: number;
 }
 
@@ -92,6 +94,12 @@ function offlineConflictSql(actor: StaffActor): Prisma.Sql {
     : Prisma.sql`FALSE`;
 }
 
+function stockIssueSql(actor: StaffActor): Prisma.Sql {
+  return canViewAllOrders(actor.permissions)
+    ? STOCK_ISSUE_SQL
+    : Prisma.sql`FALSE`;
+}
+
 function paymentIssueSql(actor: StaffActor): Prisma.Sql {
   return canViewAllOrders(actor.permissions)
     ? PAYMENT_ISSUE_SQL
@@ -121,6 +129,11 @@ const ATTENTION_GROUPS: readonly AttentionDefinition[] = [
     condition: () => OFFLINE_CONFLICT_SQL
   },
   {
+    reason: "STOCK_ISSUE",
+    ownerAdminOnly: true,
+    condition: () => STOCK_ISSUE_SQL
+  },
+  {
     reason: "SLA_OVERDUE",
     ownerAdminOnly: false,
     condition: (_actor, slaHours) => slaOverdueSql(slaHours)
@@ -141,6 +154,7 @@ function columns(actor: StaffActor, slaHours: number): Prisma.Sql {
   o.payment_method, o.payment_reference, o.checklist_epoch, o.tracking_number,
   ${paymentIssueSql(actor)} AS payment_issue,
   ${offlineConflictSql(actor)} AS offline_conflict,
+  ${stockIssueSql(actor)} AS stock_issue,
   ${slaOverdueSql(slaHours)} AS sla_overdue,
   (SELECT count(*)::int FROM checklist_steps c
     WHERE c.order_id = o.id AND c.is_completed) AS completed_steps`;
@@ -208,6 +222,7 @@ function toRow(row: Row): StaffOrderRow {
     attention_reasons: [
       ...(row.payment_issue ? (["PAYMENT_ISSUE"] as const) : []),
       ...(row.offline_conflict ? (["OFFLINE_CONFLICT"] as const) : []),
+      ...(row.stock_issue ? (["STOCK_ISSUE"] as const) : []),
       ...(row.sla_overdue ? (["SLA_OVERDUE"] as const) : [])
     ],
     total_pkr: row.total_pkr.toFixed(2),
@@ -306,6 +321,7 @@ export async function getStaffOrder(
       where: { orderId: row.id },
       orderBy: { productTitle: "asc" },
       select: {
+        productId: true,
         productTitle: true,
         productSku: true,
         quantity: true,
@@ -338,6 +354,10 @@ export async function getStaffOrder(
        WHERE n.order_id = ${row.id}::uuid ORDER BY n.created_at, n.id`
   ]);
   const canReadAddress = hasPermission(actor.permissions, "order.address.read");
+  const states = await stockStates(
+    prisma,
+    items.map((item) => item.productId)
+  );
   return {
     ...toRow(row),
     checklist_epoch: row.checklist_epoch,
@@ -369,6 +389,8 @@ export async function getStaffOrder(
     dispatched_at: row.dispatched_at?.toISOString() ?? null,
     delivered_at: row.delivered_at?.toISOString() ?? null,
     items: items.map((item) => ({
+      product_id: item.productId,
+      stock_state: states.get(item.productId) ?? "OK",
       product_title: item.productTitle,
       product_sku: item.productSku,
       quantity: item.quantity,

@@ -491,25 +491,45 @@ Notes:
 - Service worker behaviour on a production build served over HTTPS (the browser tests ran against the dev server).
 - Gate decisions: none recorded.
 
+
 ---
 
-## Local integration results (agent)
+# Slice 3: Stock availability requests
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+Branch `slice/3-stock-requests` (local sandbox; not pushed). Migration `0010_stock_requests`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
-| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
-| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
-| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
-| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
-| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
-| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
-| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
-| S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 227 passed in 20 files (209 before this slice plus 15 API and 3 web unit) |
+| `npm run test:sql` | 72 passed in 10 files (65 before plus 7 new) |
+| Playwright (whole suite) | 27 passed, 1 skipped (the opt-in 1E-E07 performance case) |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 3-S01 to S07 | One pending request per product; CHECKs; status moves only from `PENDING`, other columns set once; no delete or truncate even for the owner role; grants; setting seeded; migration recorded | PASS |
+| 3-A01 to A15 | Permissions per role; hold and `PRODUCT_UNAVAILABLE`; replay and conflict; expiry and `EXPIRED` on the next report; approve, decline, lapsed review; validation; list views; `STOCK_ISSUE`; order lines; checkout versus report; settings; audit without text; no leak to customers | PASS |
+| 3-U01 to U03 | Storefront wording | PASS |
+| 3-E01 to E09 | Browser flow described in `docs/slices/SLICE_3_CONTEXT.md` | PASS |
+
+Changes to earlier tests, with reasons:
+- None. The staff order item shape gained `product_id` and `stock_state`, and `/settings` gained `stock_hold_hours`; no earlier assertion needed to change.
+
+Run history, stated plainly:
+- SQL and API tests passed on the first run after the implementation.
+- The first browser run failed because the report button's accessible name contained a stray space (the text and a visually hidden span); the button now has an explicit label. The second run failed because the order line refreshes at once after a report and shows "Held: report waiting for review" in place of the success message; the spec now checks that. The third run passed.
+- A full-suite run then failed in the older storefront test that counts exactly 8 products: my browser spec had left its product visible in the development database. The spec now hides its product at the end, and the leftovers were hidden with an update on synthetic rows. Two further full runs failed at order creation (1F, offline and stock setups) because the Owner's order creation limit (10 an hour) was used up by repeated runs; restarting the API resets it, and the final full run passed (27 passed, 1 skipped).
+- "Moving the clock" is done by inserting a request whose `created_at` and `expires_at` are in the past with the owner role, because `expires_at` is set once and cannot be changed after insert. No fake timers were used.
+- The serialization test (3-A12) runs a checkout and a report at the same moment on four fresh products. It proves the outcome (the report always succeeds, an order that won the race is kept, any later order is refused), not the order in which the database took the locks.
+
+Notes:
+- The browser and API tests create synthetic products and orders (names starting `E2E` or `Stock`) in the local databases. Recreate the database volume to clear them.
+- The 375 and 768 px check covers the Stock requests page. The order line column was checked at 1280 px only.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0010_stock_requests` migration inside the containers (human task; no Docker here). The migration was applied natively with `npm run db:migrate`.
+- A person reporting and reviewing a product by eye on a phone.
+- Gate decisions: none recorded.

@@ -145,6 +145,23 @@ const eventDetails = {
       order_id: z.string().uuid()
     })
     .strict(),
+  // Ids only. The reporter's reason and the reviewer's note stay in the table.
+  STOCK_REPORTED: z
+    .object({
+      product_id: z.string().uuid(),
+      request_id: z.string().uuid(),
+      order_id: z.string().uuid().optional()
+    })
+    .strict(),
+  STOCK_REQUEST_EXPIRED: z
+    .object({ product_id: z.string().uuid(), request_id: z.string().uuid() })
+    .strict(),
+  STOCK_REQUEST_APPROVED: z
+    .object({ product_id: z.string().uuid(), request_id: z.string().uuid() })
+    .strict(),
+  STOCK_REQUEST_DECLINED: z
+    .object({ product_id: z.string().uuid(), request_id: z.string().uuid() })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

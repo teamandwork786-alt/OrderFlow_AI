@@ -15,6 +15,7 @@ export function SettingsSection() {
   const online = useIsOnline();
   const [charge, setCharge] = useState("");
   const [sla, setSla] = useState("");
+  const [holdHours, setHoldHours] = useState("");
   const [reason, setReason] = useState("");
 
   const data = settings.data;
@@ -22,6 +23,7 @@ export function SettingsSection() {
     if (!data) return;
     setCharge(data.delivery_charge_pkr);
     setSla(String(data.sla_unstarted_hours));
+    setHoldHours(String(data.stock_hold_hours));
   }, [data]);
 
   const submit = (event: FormEvent) => {
@@ -30,6 +32,7 @@ export function SettingsSection() {
       {
         delivery_charge_pkr: charge,
         sla_unstarted_hours: Number(sla),
+        stock_hold_hours: Number(holdHours),
         reason
       },
       { onSuccess: () => setReason("") }
@@ -81,6 +84,18 @@ export function SettingsSection() {
                 value={sla}
                 required
                 onChange={(event) => setSla(event.target.value)}
+              />
+            </label>
+            <label htmlFor="setting-stock-hold">
+              Hours a stock report holds a product
+              <input
+                id="setting-stock-hold"
+                type="number"
+                min={1}
+                max={72}
+                value={holdHours}
+                required
+                onChange={(event) => setHoldHours(event.target.value)}
               />
             </label>
             <label htmlFor="setting-reason" className="admin-wide">

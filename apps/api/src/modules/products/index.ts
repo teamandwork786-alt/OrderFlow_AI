@@ -100,3 +100,34 @@ export async function lockProductsForShare(
     availability: row.availability
   }));
 }
+
+export interface ProductToReview {
+  id: string;
+  sku: string;
+  title: string;
+  availability: string;
+}
+
+/** Locks one product row for the stock report and review flows (FR-15). */
+export async function lockProductForUpdate(
+  transaction: Prisma.TransactionClient,
+  productId: string
+): Promise<ProductToReview | null> {
+  const rows = await transaction.$queryRaw<ProductToReview[]>`
+    SELECT id, sku, title, availability FROM products
+     WHERE id = ${productId}::uuid FOR UPDATE`;
+  return rows[0] ?? null;
+}
+
+/**
+ * Approving a stock request sets the product out of stock. The `products`
+ * module stays the only writer of the table; the caller holds the row lock.
+ */
+export async function markProductOutOfStock(
+  transaction: Prisma.TransactionClient,
+  productId: string
+): Promise<void> {
+  await transaction.$executeRaw`
+    UPDATE products SET availability = 'OUT_OF_STOCK', updated_at = now()
+     WHERE id = ${productId}::uuid`;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StorefrontProduct } from "@orderflow/shared";
 import { formatPkr, parseMoney } from "../model/money.js";
+import { availabilityText } from "../model/stock-api.js";
 import { imageUrl } from "../model/storefront-api.js";
 import { CategoryTile } from "./storefront-art.js";
 
@@ -90,7 +91,7 @@ export function QuickView({ product, unit, onAdd, onClose }: QuickViewProps) {
               disabled={!available}
               onClick={() => onAdd(product.id)}
             >
-              {available ? "Add to bag" : "Out of stock"}
+              {availabilityText(product) ?? "Add to bag"}
             </button>
             <button
               ref={closeButton}

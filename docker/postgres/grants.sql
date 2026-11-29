@@ -72,3 +72,9 @@ GRANT UPDATE (dispatched_at, delivered_at, delivered_by, tracking_number) ON ord
 
 -- Slice 2C (0009_offline). Reviews of offline sync problems are insert-only.
 GRANT SELECT, INSERT ON offline_conflict_reviews TO orderflow_app;
+
+-- Slice 3 (0010_stock_requests). Reports are inserted; only the review columns
+-- change afterwards (status, who, when, note). Never deleted or truncated; the
+-- read-only role has no access.
+GRANT SELECT, INSERT ON product_stock_requests TO orderflow_app;
+GRANT UPDATE (status, reviewed_by, reviewed_at, decision_note) ON product_stock_requests TO orderflow_app;

@@ -18,6 +18,7 @@ const DELIVERY_CHARGE_KEY = "delivery_charge_pkr";
 const SLA_KEY = "sla_unstarted_hours";
 const ADMIN_STAFF_MODE_KEY = "admin_can_perform_staff_tasks";
 const OFFLINE_OVERRIDE_KEY = "allow_offline_dispatch_override";
+const STOCK_HOLD_KEY = "stock_hold_hours";
 
 interface Actor {
   id: string;
@@ -26,6 +27,7 @@ interface Actor {
 export interface OperationsChange {
   delivery_charge_pkr?: string | undefined;
   sla_unstarted_hours?: number | undefined;
+  stock_hold_hours?: number | undefined;
   reason: string;
 }
 
@@ -79,8 +81,24 @@ export async function getOperationsSettings(
     sla_unstarted_hours: sla,
     admin_can_perform_staff_tasks: await getAdminStaffMode(transaction),
     allow_offline_dispatch_override:
-      await getOfflineDispatchOverride(transaction)
+      await getOfflineDispatchOverride(transaction),
+    stock_hold_hours: await getStockHoldHours(transaction)
   };
+}
+
+/** How long a staff out-of-stock report holds a product (PRD FR-15). */
+export async function getStockHoldHours(
+  transaction: Prisma.TransactionClient = prisma
+): Promise<number> {
+  const value = await readValue(transaction, STOCK_HOLD_KEY);
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new DomainError(
+      "SETTING_INVALID",
+      "The stock hold setting is invalid.",
+      500
+    );
+  }
+  return value;
 }
 
 /** Whether Admin may complete checklist steps (PRD FR-05). The Owner never needs it. */
@@ -230,6 +248,20 @@ export async function updateOperationsSettings(
         SLA_KEY,
         before.sla_unstarted_hours,
         input.sla_unstarted_hours,
+        input.reason,
+        correlationId
+      );
+    }
+    if (
+      input.stock_hold_hours !== undefined &&
+      input.stock_hold_hours !== before.stock_hold_hours
+    ) {
+      await change(
+        transaction,
+        actor,
+        STOCK_HOLD_KEY,
+        before.stock_hold_hours,
+        input.stock_hold_hours,
         input.reason,
         correlationId
       );

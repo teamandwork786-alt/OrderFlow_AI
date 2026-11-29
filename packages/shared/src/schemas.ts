@@ -282,7 +282,8 @@ export const OperationsSettingsSchema = z.object({
   delivery_charge_pkr: MoneySchema,
   sla_unstarted_hours: z.int(),
   admin_can_perform_staff_tasks: z.boolean(),
-  allow_offline_dispatch_override: z.boolean()
+  allow_offline_dispatch_override: z.boolean(),
+  stock_hold_hours: z.int()
 });
 
 /** Owner only (`settings.owner`). A reason is required and audited. */
@@ -306,13 +307,15 @@ export const UpdateOperationsSettingsBodySchema = z
   .object({
     delivery_charge_pkr: NewPriceSchema.optional(),
     sla_unstarted_hours: z.int().min(1).max(720).optional(),
+    stock_hold_hours: z.int().min(1).max(72).optional(),
     reason: z.string().trim().min(1).max(200)
   })
   .strict()
   .refine(
     (value) =>
       value.delivery_charge_pkr !== undefined ||
-      value.sla_unstarted_hours !== undefined,
+      value.sla_unstarted_hours !== undefined ||
+      value.stock_hold_hours !== undefined,
     { message: "Provide a setting to change." }
   );
 
@@ -516,11 +519,14 @@ export const StaffOrderSchema = StaffOrderRowSchema.extend({
   delivered_at: z.iso.datetime().nullable(),
   items: z.array(
     z.object({
+      product_id: z.uuid(),
       product_title: z.string(),
       product_sku: z.string(),
       quantity: z.int(),
       unit_price: MoneySchema,
-      line_total: MoneySchema
+      line_total: MoneySchema,
+      // OK, HELD (a report awaits review) or OUT_OF_STOCK (FR-15).
+      stock_state: z.enum(["OK", "HELD", "OUT_OF_STOCK"])
     })
   ),
   checklist: z.array(
@@ -678,3 +684,70 @@ export type OfflineConflictList = z.infer<typeof OfflineConflictListSchema>;
 export type OfflineDispatchOverrideBody = z.infer<
   typeof OfflineDispatchOverrideBodySchema
 >;
+
+/** Stock availability requests (Slice 3, FR-15). */
+export const ReportOutOfStockBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    order_id: z.uuid().optional(),
+    reason: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .transform((value) => (value ? value : undefined))
+  })
+  .strict();
+
+export const DeclineStockRequestBodySchema = z
+  .object({ note: z.string().trim().min(1).max(200) })
+  .strict();
+
+export const StockRequestStatusSchema = z.enum([
+  "PENDING",
+  "APPROVED",
+  "DECLINED",
+  "EXPIRED"
+]);
+
+export const StockRequestSchema = z.object({
+  id: z.uuid(),
+  product: z.object({
+    id: z.uuid(),
+    sku: z.string(),
+    title: z.string()
+  }),
+  order_number: z.string().nullable(),
+  reason: z.string().nullable(),
+  status: StockRequestStatusSchema,
+  // PENDING and not yet past expires_at: the product is held.
+  hold_active: z.boolean(),
+  // PENDING but past expires_at: ordering has resumed, a review is still allowed.
+  lapsed: z.boolean(),
+  expires_at: z.iso.datetime(),
+  requested_by_name: z.string(),
+  created_at: z.iso.datetime(),
+  reviewed_by_name: z.string().nullable(),
+  reviewed_at: z.iso.datetime().nullable(),
+  decision_note: z.string().nullable()
+});
+
+export const StockRequestListSchema = z.object({
+  items: z.array(StockRequestSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export const StockRequestQuerySchema = z.object({
+  view: z.enum(["pending", "reviewed"]).default("pending"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export type ReportOutOfStockBody = z.infer<typeof ReportOutOfStockBodySchema>;
+export type DeclineStockRequestBody = z.infer<
+  typeof DeclineStockRequestBodySchema
+>;
+export type StockRequest = z.infer<typeof StockRequestSchema>;
+export type StockRequestList = z.infer<typeof StockRequestListSchema>;

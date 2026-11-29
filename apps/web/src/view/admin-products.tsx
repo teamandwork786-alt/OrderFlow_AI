@@ -8,6 +8,7 @@ import {
   useUploadImages
 } from "../controller/admin.js";
 import { imageUrl } from "../model/storefront-api.js";
+import { StockReport } from "./stock-report.js";
 import type { ProductForm } from "../model/admin-api.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -258,6 +259,9 @@ function ProductRow({ product }: { product: AdminProduct }) {
         >
           Edit {product.title}
         </button>
+      )}
+      {product.availability === "AVAILABLE" && (
+        <StockReport productId={product.id} title={product.title} />
       )}
       <PhotoManager product={product} />
     </li>
