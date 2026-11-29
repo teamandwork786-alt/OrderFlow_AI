@@ -372,3 +372,25 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 5C section).
 - Docker only: migration 0015 was not run in containers.
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
+---
+
+## Local integration (agent)
+
+Kept by the Claude Code agent during the local integration of the delivered slices into local `main` (2026-11-29). Every delivered slice replaces this file whole; the agent appends this section again after each apply. Everything above this section is the delivered text, unchanged. Delivered code and integration fixes are kept apart: an integration fix is always its own commit, listed here. Full records: `docs/evidence/integration/`.
+
+| Slice | Delivered code applied | Integration fixes (commits) | Notes |
+|---|---|---|---|
+| S1C | unchanged, implementation commit `30e6889` | none | Agent tooling issue only (manifest check listing); no slice defect |
+| S1D | delivered code unchanged, implementation commit `721e2e5` | none | DELIVERY_CHARGE_PKR moved to system_settings (0004); 1B-S10 and 1C-E01 updated by the delivery for the new contracts |
+| S1E | delivered code unchanged, implementation commit `7526755` | `deb5374` fix(1E): test 1E-A11 creates its own product (fixture depended on other files' data; assertions unchanged) | 1E-E07 performance test is opt-in (E2E_PERF=1); five open items in proposed-changes.md |
+| S1F | delivered code unchanged, implementation commit `9f7698b` | none | 0006 strengthens orders_guard_update; root dev scripts and payment:simulate added; open items in proposed-changes.md |
+| S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
+| S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
+| S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |
+| S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |
+| S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |
+| S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |
+| S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
+| S5B | delivered code unchanged, implementation commit `a4a6d4f` | none | Analytics isolated (read-only role, views only, constant-time secret, no host port); demo path test 5B-E01..E07 |
+| S5C | delivered code unchanged, implementation commit `90a20e7` | none (added test `f9e952a` 5C-S08) | Issue A reviewed: technically safe, decision on the 'no DELETE' exception PENDING |
