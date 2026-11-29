@@ -534,27 +534,45 @@ Notes:
 - A person reporting and reviewing a product by eye on a phone.
 - Gate decisions: none recorded.
 
----
 
-## Local integration results (agent)
+# Slice 4A: Address change requests
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+Branch `slice/4A-address-requests` (local sandbox; not pushed). Migration `0011_address_requests`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
-| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
-| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
-| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
-| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
-| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
-| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
-| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
-| S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
-| S3 | branch | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | stock: 1 passed (25.5s) |
-| S3 | main | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | whole suite: 1 skipped 27 passed  |
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 244 passed in 22 files (includes 14 new API cases and the new web unit cases) |
+| `npm run test:sql` | 80 passed in 11 files (72 before plus 8 new) |
+| Playwright (whole suite) | 28 passed, 1 skipped (the opt-in 1E-E07 performance case). The 4A spec was run again alone after the `/help/address-change` step was added: 1 passed |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 4A-S01 to S08 | One open request per order; CHECKs; immutable proposal and status graph; window and lifecycle refusal at filing; derived flag cannot be written directly; address guard; dispatch refused while open; revisions append-only, grants, setting and migration recorded | PASS |
+| 4A-A01 to A14 | Filing, replay, second-request refusal; ownership, roles, CSRF, validation; window and lifecycle; staff hold across list, search, detail, checklist and dispatch; apply with and without steps done; decline; one-open-request rules; dispatched order; offline queue after a reset; request versus checklist action concurrency; Owner and Admin lists; customer view; the setting | PASS |
+| 4A-U01 to U03 | Address form rules and fixed wording | PASS |
+| 4A-E01 to E06 | Browser flow described in `docs/slices/SLICE_4A_CONTEXT.md`, including keyboard apply and 375, 768 and 1280 px | PASS |
+
+Changes to earlier tests, with reasons:
+- `2A-S03` (checklist SQL): the app role now holds `UPDATE (checklist_epoch)` on `orders`, because applying an address change increases the epoch. The test still proves the guard refuses a decrease.
+- `1F-S07` (payments SQL): `delivery_address` is no longer a permission error for the app role; the guard trigger now refuses the write with "only by applying an open address change request". The test checks that message.
+- `1D-A17` (catalogue API): the "unknown setting" example was `address_change_window_hours`, which is now a real setting; it uses `refund_window_days` (a Slice 5A key) instead.
+
+Run history, stated plainly:
+- The sandbox PostgreSQL data directory came back empty after a pause. The cluster was started again, the owner role and databases were recreated with `docker/postgres/init.sql`, and `npm run db:migrate` and `ALLOW_DESTRUCTIVE_SEED=true npm run db:seed` were run. All counts above were produced after that rebuild.
+- During development the SQL and API tests needed several fixes to the tests themselves (parameter casts, a trigger that fires before a CHECK, leftover synthetic open requests crowding the Owner list). One defect was in the product code, found by 4A-A11: a checklist action that committed just before a request returned 404 on its own post-commit read. The checklist and dispatch modules now read the detail with the held orders included.
+- In the first full `npm test` after the database rebuild, `1E-A11` failed once. Three consecutive reruns passed. The cause was not investigated further; it is recorded here rather than hidden.
+- The first browser run of the 4A spec failed in its setup (the staff queue does not list an unpaid customer order). The spec now pays through the demo gateway page, as the 1F spec does. After that it passed on the first run, and again after the help-page step was added.
+- 4A-A11 does not assert timestamp order between a request and an action (a transaction start time is not its commit order). It asserts that the outcome is consistent: either the action is kept and the request sees its steps, or the action is refused.
+
+Notes:
+- The browser and API tests create synthetic customers' orders and requests (customer A, address text such as "Flat 9, Block C, Clifton, Karachi") in the local databases. Recreate the database volume to clear them.
+- The order creation limit (10 an hour per user) applies to repeated browser runs; restart the API to reset it.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0011_address_requests` migration inside the containers (human task; no Docker here). Migrations 0010 and 0011 were applied natively with `npm run db:migrate`.
+- A person checking the review screen by eye with a real-looking Pakistani address and on a phone (plan human task).
+- Gate decisions: none recorded.

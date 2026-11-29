@@ -162,6 +162,37 @@ const eventDetails = {
   STOCK_REQUEST_DECLINED: z
     .object({ product_id: z.string().uuid(), request_id: z.string().uuid() })
     .strict(),
+  // Facts only. The old and new addresses never reach the audit trail.
+  ADDRESS_CHANGE_REQUESTED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      request_id: z.string().uuid()
+    })
+    .strict(),
+  ADDRESS_CHANGE_APPLIED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      request_id: z.string().uuid()
+    })
+    .strict(),
+  ADDRESS_CHANGE_DECLINED: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      request_id: z.string().uuid()
+    })
+    .strict(),
+  // Which steps were done when Apply reset the checklist, and the new epoch.
+  CHECKLIST_RESET: z
+    .object({
+      order_id: z.string().uuid(),
+      order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+      steps_done: z.array(z.number().int().min(1).max(5)).min(1).max(5),
+      checklist_epoch: z.number().int().min(1)
+    })
+    .strict(),
   PERMISSION_DENIED: z
     .object({
       permission: z.string().min(1).max(100),

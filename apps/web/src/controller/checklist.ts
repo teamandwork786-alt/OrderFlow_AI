@@ -17,7 +17,8 @@ const STALE_CODES = new Set([
   "STEP_OUT_OF_ORDER",
   "STEP_ALREADY_DONE",
   "STEP_NOT_LATEST",
-  "INVALID_LIFECYCLE"
+  "INVALID_LIFECYCLE",
+  "ADDRESS_REQUEST_PENDING"
 ]);
 
 function useRefreshOrder(orderId: string) {

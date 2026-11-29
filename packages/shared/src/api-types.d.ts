@@ -381,6 +381,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/my/address-change-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A customer reports a wrong address (Slice 4A, FR-04)
+     * @description Requires `customer.address_request.create` and `X-CSRF-Token`. The order must be the caller's own (a foreign or unknown order number is 404 `ORDER_NOT_FOUND`), not yet dispatched, and inside the `address_change_window_hours` window. The delivery address does not change until an Owner or Admin applies the request. While it is open the order is held from staff work. One open request per order: 409 `ADDRESS_REQUEST_EXISTS`. Outside the window or after dispatch: 409 `ADDRESS_REQUEST_WINDOW_CLOSED` or `INVALID_LIFECYCLE`. A repeated `request_id` returns the stored result; reuse with a different body is 409 `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["createAddressChangeRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/my/orders/{orderNumber}": {
     parameters: {
       query?: never;
@@ -580,7 +600,7 @@ export interface paths {
     head?: never;
     /**
      * Change operations settings (Slice 1D)
-     * @description Requires `system.manage` and `X-CSRF-Token`. A reason is required and each changed key writes a `SETTING_CHANGED` audit event with the old value, new value and reason. Slice 1D accepts `delivery_charge_pkr` and `sla_unstarted_hours`, and from Slice 3 `stock_hold_hours` (1 to 72); later slices add their keys.
+     * @description Requires `system.manage` and `X-CSRF-Token`. A reason is required and each changed key writes a `SETTING_CHANGED` audit event with the old value, new value and reason. Slice 1D accepts `delivery_charge_pkr` and `sla_unstarted_hours`, and from Slice 3 `stock_hold_hours` (1 to 72), and from Slice 4A `address_change_window_hours` (1 to 72); later slices add their keys.
      */
     patch: operations["updateOperationsSettings"];
     trace?: never;
@@ -765,6 +785,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/address-change-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Address change requests (Slice 4A, FR-04)
+     * @description Requires `order.address.update` (Owner and Admin). `status=OPEN` (default) lists open requests, oldest first; `ALL` also lists decided ones, newest first.
+     */
+    get: operations["listAddressChangeRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/address-change-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Address change requests of one order, newest first (Slice 4A)
+     * @description Requires `order.address.update`. The order may be on hold. 404 for an unknown order.
+     */
+    get: operations["listOrderAddressChangeRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/address-change-requests/{requestId}/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply a customer address change (Slice 4A, FR-04)
+     * @description Requires `order.address.update` and `X-CSRF-Token`. Writes the new delivery address, keeps the previous one in an append-only revision row and, when checklist steps were done, resets them, increments `checklist_epoch`, records `CHECKLIST_RESET` and returns a `PREPARING` order to `PAID`. 409 `ORDER_VERSION_CONFLICT` when `expected_version` is stale; 409 `NO_OPEN_ADDRESS_REQUEST` when the request was already decided; 409 `INVALID_LIFECYCLE`; 422 `ADDRESS_UNCHANGED` when the proposal equals the current address.
+     */
+    post: operations["applyAddressChangeRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/address-change-requests/{requestId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline a customer address change (Slice 4A, FR-04)
+     * @description Requires `order.address.update` and `X-CSRF-Token`. A reason (1 to 200 characters) is required and is shown to the customer. The address and the checklist progress are kept and the order returns to the staff queue. 409 `NO_OPEN_ADDRESS_REQUEST` when already decided.
+     */
+    post: operations["declineAddressChangeRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -852,6 +952,10 @@ export interface components {
       checkout_url: string | null;
       /** @description The courier tracking number once dispatched (Slice 2B); otherwise `null`. */
       tracking_number: string | null;
+      /** @description The latest address change request on this order (Slice 4A), or null. */
+      address_request: components["schemas"]["CustomerAddressRequest"] | null;
+      /** @description True while the customer may report a wrong address: own order, not dispatched, inside the window, no open request (Slice 4A). */
+      address_change_allowed: boolean;
       items: components["schemas"]["CustomerOrderItem"][];
     };
     /** @description Manual order entered by staff. Same rules as `CreateOrderRequest`, but `email` is optional and `external_reference` may record the phone or WhatsApp conversation. The order has `source = MANUAL` and no customer account. A confirmation email is stored only when an email is given. */
@@ -970,6 +1074,8 @@ export interface components {
     };
     /** @description Queue row fields plus the detail fields below. */
     StaffOrder: components["schemas"]["StaffOrderRow"] & {
+      /** @description The open address change request (Slice 4A). Owner and Admin only (`order.address.update`); null for everyone else. */
+      address_request: components["schemas"]["AddressChangeRequest"] | null;
       /** @description Sent back with every checklist action. A mismatch returns 409 `CHECKLIST_RESET`. */
       checklist_epoch: number;
       exception_notes: components["schemas"]["ExceptionNote"][];
@@ -1108,6 +1214,7 @@ export interface components {
       admin_can_perform_staff_tasks: boolean;
       allow_offline_dispatch_override: boolean;
       stock_hold_hours: number;
+      address_change_window_hours: number;
     };
     OfflineDispatchOverrideRequest: {
       /** Format: uuid */
@@ -1156,6 +1263,76 @@ export interface components {
       line_total: components["schemas"]["Money"];
       /** @enum {unknown} */
       stock_state: "OK" | "HELD" | "OUT_OF_STOCK";
+    };
+    /** @enum {unknown} */
+    AddressChangeStatus: "OPEN" | "APPLIED" | "DECLINED" | "VOID";
+    CreateAddressChangeRequest: {
+      /** Format: uuid */
+      request_id: string;
+      order_number: string;
+      proposed_address: string;
+    };
+    ApplyAddressChangeRequest: {
+      /** Format: uuid */
+      request_id: string;
+      expected_version: number;
+    };
+    DeclineAddressChangeRequest: {
+      /** Format: uuid */
+      request_id: string;
+      reason: string;
+    };
+    /** @description What the customer sees on their own order. */
+    CustomerAddressRequest: {
+      status: components["schemas"]["AddressChangeStatus"];
+      proposed_address: string;
+      decision_reason: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      decided_at: string | null;
+    };
+    /** @description Owner and Admin review view (side by side). */
+    AddressChangeRequest: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      order_id: string;
+      order_number: string;
+      customer_name: string;
+      /** @enum {unknown} */
+      lifecycle_status:
+        | "PENDING_PAYMENT"
+        | "PAID"
+        | "PREPARING"
+        | "DISPATCHED"
+        | "DELIVERED"
+        | "CANCELLED";
+      order_version: number;
+      status: components["schemas"]["AddressChangeStatus"];
+      /** @description The order's address now; for an applied request, the new one. */
+      current_address: string;
+      proposed_address: string;
+      /** @description Set only for an applied request. */
+      previous_address: string | null;
+      /** @description Checklist steps done now; Apply resets them. */
+      steps_done: number;
+      requested_by_name: string;
+      decision_reason: string | null;
+      decided_by_name: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      decided_at: string | null;
+    };
+    AddressChangeRequestList: {
+      items: components["schemas"]["AddressChangeRequest"][];
+      page: number;
+      page_size: number;
+      total: number;
+    };
+    OrderAddressChangeRequests: {
+      items: components["schemas"]["AddressChangeRequest"][];
     };
     ReportOutOfStockRequest: {
       /** Format: uuid */
@@ -1918,6 +2095,35 @@ export interface operations {
       403: components["responses"]["ApiError"];
     };
   };
+  createAddressChangeRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateAddressChangeRequest"];
+      };
+    };
+    responses: {
+      /** @description The open request, customer view */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerAddressRequest"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
   getMyOrder: {
     parameters: {
       query?: never;
@@ -2211,6 +2417,7 @@ export interface operations {
           delivery_charge_pkr?: components["schemas"]["Money"];
           sla_unstarted_hours?: number;
           stock_hold_hours?: number;
+          address_change_window_hours?: number;
           reason: string;
         };
       };
@@ -2477,6 +2684,123 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StockRequest"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  listAddressChangeRequests: {
+    parameters: {
+      query?: {
+        status?: "OPEN" | "ALL";
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of requests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressChangeRequestList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  listOrderAddressChangeRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order's requests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderAddressChangeRequests"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+    };
+  };
+  applyAddressChangeRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApplyAddressChangeRequest"];
+      };
+    };
+    responses: {
+      /** @description The applied request */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressChangeRequest"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+      422: components["responses"]["ApiError"];
+    };
+  };
+  declineAddressChangeRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeclineAddressChangeRequest"];
+      };
+    };
+    responses: {
+      /** @description The declined request */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressChangeRequest"];
         };
       };
       400: components["responses"]["ApiError"];

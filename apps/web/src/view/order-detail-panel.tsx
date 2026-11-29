@@ -9,6 +9,7 @@ import {
   lifecyclePillClass,
   paymentPillClass
 } from "./order-labels.js";
+import { AddressRequestSection } from "./address-request-section.js";
 import { ChecklistSection } from "./checklist-section.js";
 import { DispatchSection } from "./dispatch-section.js";
 import { NotesSection } from "./notes-section.js";
@@ -38,10 +39,17 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
           Loading order…
         </p>
       )}
-      {order.isError && (
+      {order.isError && !data && (
         <p className="form-error" role="alert">
           This order could not be opened. It may not exist or you may not have
           access to it.
+        </p>
+      )}
+      {order.isError && data && (
+        <p className="form-error" role="alert" data-testid="order-on-hold">
+          On hold: this order is no longer available to you. If the customer
+          asked to change the address, an Owner or Admin must decide it first;
+          the order returns to the queue afterwards.
         </p>
       )}
       {data && (
@@ -94,6 +102,10 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
               <dd>{new Date(data.created_at).toLocaleString()}</dd>
             </div>
           </dl>
+
+          {hasPermission(permissions, "order.address.update") && (
+            <AddressRequestSection order={data} />
+          )}
 
           <h3>Items</h3>
           <div className="table-scroll">

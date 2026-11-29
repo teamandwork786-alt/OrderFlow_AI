@@ -94,37 +94,38 @@ model Product {
 }
 
 model Order {
-  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  orderNumber        String          @unique(map: "orders_order_number_key") @default(dbgenerated("('OF-'::text || lpad((nextval('order_number_seq'::regclass))::text, 6, '0'::text))")) @map("order_number") @db.VarChar(20)
-  publicToken        String          @unique(map: "orders_public_token_key") @map("public_token") @db.Char(32)
-  source             String          @db.VarChar(20)
-  customerUserId     String?         @map("customer_user_id") @db.Uuid
-  lifecycleStatus    String          @default("PENDING_PAYMENT") @map("lifecycle_status") @db.VarChar(20)
-  orderVersion       Int             @default(1) @map("order_version")
-  recipientName      String          @map("recipient_name") @db.VarChar(200)
-  recipientPhone     String          @map("recipient_phone") @db.VarChar(20)
-  recipientEmail     String?         @map("recipient_email") @db.VarChar(320)
-  deliveryAddress    String          @map("delivery_address") @db.VarChar(500)
-  orderNote          String?         @map("order_note") @db.VarChar(500)
-  externalReference  String?         @map("external_reference") @db.VarChar(100)
-  subtotalPkr        Decimal         @map("subtotal_pkr") @db.Decimal(12, 2)
-  deliveryChargePkr  Decimal         @map("delivery_charge_pkr") @db.Decimal(12, 2)
-  totalPkr           Decimal         @map("total_pkr") @db.Decimal(12, 2)
-  paymentVerifiedAt  DateTime?       @map("payment_verified_at") @db.Timestamptz(6)
-  dispatchedAt       DateTime?       @map("dispatched_at") @db.Timestamptz(6)
-  deliveredAt        DateTime?       @map("delivered_at") @db.Timestamptz(6)
-  deliveredBy        String?         @map("delivered_by") @db.Uuid
-  trackingNumber     String?         @map("tracking_number") @db.VarChar(30)
-  paymentMethod      String?         @map("payment_method") @db.VarChar(20)
-  paymentReference   String?         @map("payment_reference") @db.VarChar(100)
-  paymentConfirmedBy String?         @map("payment_confirmed_by") @db.Uuid
-  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  paymentEvents      PaymentEvent[]
-  items              OrderItem[]
-  checklistSteps     ChecklistStep[]
-  emailOutbox        EmailOutbox?
-  OrderNote          OrderNote[]
-  dispatch           Dispatch?
+  id                       String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber              String          @unique(map: "orders_order_number_key") @default(dbgenerated("('OF-'::text || lpad((nextval('order_number_seq'::regclass))::text, 6, '0'::text))")) @map("order_number") @db.VarChar(20)
+  publicToken              String          @unique(map: "orders_public_token_key") @map("public_token") @db.Char(32)
+  source                   String          @db.VarChar(20)
+  customerUserId           String?         @map("customer_user_id") @db.Uuid
+  lifecycleStatus          String          @default("PENDING_PAYMENT") @map("lifecycle_status") @db.VarChar(20)
+  orderVersion             Int             @default(1) @map("order_version")
+  recipientName            String          @map("recipient_name") @db.VarChar(200)
+  recipientPhone           String          @map("recipient_phone") @db.VarChar(20)
+  recipientEmail           String?         @map("recipient_email") @db.VarChar(320)
+  deliveryAddress          String          @map("delivery_address") @db.VarChar(500)
+  orderNote                String?         @map("order_note") @db.VarChar(500)
+  externalReference        String?         @map("external_reference") @db.VarChar(100)
+  subtotalPkr              Decimal         @map("subtotal_pkr") @db.Decimal(12, 2)
+  deliveryChargePkr        Decimal         @map("delivery_charge_pkr") @db.Decimal(12, 2)
+  totalPkr                 Decimal         @map("total_pkr") @db.Decimal(12, 2)
+  paymentVerifiedAt        DateTime?       @map("payment_verified_at") @db.Timestamptz(6)
+  dispatchedAt             DateTime?       @map("dispatched_at") @db.Timestamptz(6)
+  deliveredAt              DateTime?       @map("delivered_at") @db.Timestamptz(6)
+  deliveredBy              String?         @map("delivered_by") @db.Uuid
+  trackingNumber           String?         @map("tracking_number") @db.VarChar(30)
+  paymentMethod            String?         @map("payment_method") @db.VarChar(20)
+  paymentReference         String?         @map("payment_reference") @db.VarChar(100)
+  paymentConfirmedBy       String?         @map("payment_confirmed_by") @db.Uuid
+  hasPendingAddressRequest Boolean         @default(false) @map("has_pending_address_request")
+  createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  paymentEvents            PaymentEvent[]
+  items                    OrderItem[]
+  checklistSteps           ChecklistStep[]
+  emailOutbox              EmailOutbox?
+  OrderNote                OrderNote[]
+  dispatch                 Dispatch?
 
   @@index([customerUserId, createdAt(sort: Desc)], map: "orders_customer_user_id_created_at_idx")
   @@index([lifecycleStatus, paymentVerifiedAt], map: "orders_queue_idx")
@@ -282,4 +283,32 @@ model ProductStockRequest {
 
   @@index([status, createdAt(sort: Desc)], map: "product_stock_requests_status_created_idx")
   @@map("product_stock_requests")
+}
+
+model AddressChangeRequest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId         String    @map("order_id") @db.Uuid
+  requestedBy     String    @map("requested_by") @db.Uuid
+  proposedAddress String    @map("proposed_address") @db.VarChar(500)
+  status          String    @default("OPEN") @db.VarChar(10)
+  decisionReason  String?   @map("decision_reason") @db.VarChar(200)
+  decidedBy       String?   @map("decided_by") @db.Uuid
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([orderId, createdAt(sort: Desc)], map: "address_change_requests_order_idx")
+  @@index([status, createdAt], map: "address_change_requests_status_created_idx")
+  @@map("address_change_requests")
+}
+
+model OrderAddressRevision {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId         String   @map("order_id") @db.Uuid
+  requestId       String   @unique(map: "order_address_revisions_one_per_request") @map("request_id") @db.Uuid
+  previousAddress String   @map("previous_address") @db.VarChar(500)
+  changedBy       String   @map("changed_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([orderId, createdAt], map: "order_address_revisions_order_idx")
+  @@map("order_address_revisions")
 }

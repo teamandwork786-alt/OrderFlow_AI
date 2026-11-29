@@ -47,7 +47,8 @@ export const REJECT_TEXT: Record<string, string> = {
     "Offline dispatch is not allowed: the Owner override is off or your role cannot do it.",
   NOT_FOUND: "The order could not be found.",
   IDEMPOTENCY_CONFLICT: "This action was already sent with different details.",
-  ADDRESS_REQUEST_PENDING: "An address change request is open for this order.",
+  ADDRESS_REQUEST_PENDING:
+    "On hold: the customer asked to change the address. An Owner or Admin must decide it first.",
   INVALID_TRACKING: "The tracking number was not valid."
 };
 

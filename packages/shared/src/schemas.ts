@@ -146,6 +146,10 @@ export const CustomerOrderSchema = z.object({
   checkout_url: z.string().nullable(),
   /** The courier tracking number, set when the order is dispatched (Slice 2B). */
   tracking_number: z.string().nullable(),
+  /** The latest address change request on this order, if any (Slice 4A). */
+  address_request: z.lazy(() => CustomerAddressRequestSchema).nullable(),
+  /** True while the customer may file a request (before dispatch, in the window, none open). */
+  address_change_allowed: z.boolean(),
   items: z.array(CustomerOrderItemSchema)
 });
 
@@ -283,7 +287,8 @@ export const OperationsSettingsSchema = z.object({
   sla_unstarted_hours: z.int(),
   admin_can_perform_staff_tasks: z.boolean(),
   allow_offline_dispatch_override: z.boolean(),
-  stock_hold_hours: z.int()
+  stock_hold_hours: z.int(),
+  address_change_window_hours: z.int()
 });
 
 /** Owner only (`settings.owner`). A reason is required and audited. */
@@ -308,6 +313,7 @@ export const UpdateOperationsSettingsBodySchema = z
     delivery_charge_pkr: NewPriceSchema.optional(),
     sla_unstarted_hours: z.int().min(1).max(720).optional(),
     stock_hold_hours: z.int().min(1).max(72).optional(),
+    address_change_window_hours: z.int().min(1).max(72).optional(),
     reason: z.string().trim().min(1).max(200)
   })
   .strict()
@@ -315,7 +321,8 @@ export const UpdateOperationsSettingsBodySchema = z
     (value) =>
       value.delivery_charge_pkr !== undefined ||
       value.sla_unstarted_hours !== undefined ||
-      value.stock_hold_hours !== undefined,
+      value.stock_hold_hours !== undefined ||
+      value.address_change_window_hours !== undefined,
     { message: "Provide a setting to change." }
   );
 
@@ -337,7 +344,7 @@ export const PaymentStatusSchema = z.enum([
   "PAYMENT_ISSUE"
 ]);
 
-/** The five Needs attention groups (PRD FR-03); later slices fill the rest. */
+/** The five Needs attention groups (PRD FR-03). */
 export const AttentionReasonSchema = z.enum([
   "PAYMENT_ISSUE",
   "OFFLINE_CONFLICT",
@@ -505,6 +512,8 @@ export const TimelineSchema = z.object({
 
 export const StaffOrderSchema = StaffOrderRowSchema.extend({
   checklist_epoch: z.int().min(0),
+  /** The open address request, for Owner and Admin only (null for everyone else). */
+  address_request: z.lazy(() => AddressChangeRequestSchema).nullable(),
   exception_notes: z.array(ExceptionNoteSchema),
   payment_reference: z.string().nullable(),
   payment_events: z.array(PaymentEventSchema),
@@ -751,3 +760,103 @@ export type DeclineStockRequestBody = z.infer<
 >;
 export type StockRequest = z.infer<typeof StockRequestSchema>;
 export type StockRequestList = z.infer<typeof StockRequestListSchema>;
+
+/**
+ * Address change requests (Slice 4A, FR-04). A customer proposes a corrected
+ * address for one of their own pre-dispatch orders; an Owner or Admin applies
+ * or declines it.
+ */
+export const CreateAddressChangeRequestBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    order_number: z.string().regex(/^OF-[0-9]{6,}$/),
+    proposed_address: z.string().trim().min(8).max(500)
+  })
+  .strict();
+
+export const ApplyAddressChangeBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    expected_version: z.int().min(1)
+  })
+  .strict();
+
+export const DeclineAddressChangeBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    reason: z.string().trim().min(1).max(200)
+  })
+  .strict();
+
+export const AddressChangeStatusSchema = z.enum([
+  "OPEN",
+  "APPLIED",
+  "DECLINED",
+  "VOID"
+]);
+
+/** What the customer sees on their own order (the proposed address is theirs). */
+export const CustomerAddressRequestSchema = z.object({
+  status: AddressChangeStatusSchema,
+  proposed_address: z.string(),
+  decision_reason: z.string().nullable(),
+  created_at: z.iso.datetime(),
+  decided_at: z.iso.datetime().nullable()
+});
+
+/** Owner and Admin (`order.address.update`): the side-by-side review. */
+export const AddressChangeRequestSchema = z.object({
+  id: z.uuid(),
+  order_id: z.uuid(),
+  order_number: z.string(),
+  customer_name: z.string(),
+  lifecycle_status: OrderStatusSchema,
+  order_version: z.int(),
+  status: AddressChangeStatusSchema,
+  // The address on the order now; for an applied request, the new one.
+  current_address: z.string(),
+  proposed_address: z.string(),
+  // Set only for an applied request: the address the order had before.
+  previous_address: z.string().nullable(),
+  // Checklist steps done now, so the warning can say what Apply resets.
+  steps_done: z.int().min(0).max(5),
+  requested_by_name: z.string(),
+  decision_reason: z.string().nullable(),
+  decided_by_name: z.string().nullable(),
+  created_at: z.iso.datetime(),
+  decided_at: z.iso.datetime().nullable()
+});
+
+export const AddressChangeRequestListSchema = z.object({
+  items: z.array(AddressChangeRequestSchema),
+  page: z.int(),
+  page_size: z.int(),
+  total: z.int()
+});
+
+export const OrderAddressChangeRequestsSchema = z.object({
+  items: z.array(AddressChangeRequestSchema)
+});
+
+export const AddressChangeQuerySchema = z.object({
+  status: z.enum(["OPEN", "ALL"]).default("OPEN"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export type CreateAddressChangeRequestBody = z.infer<
+  typeof CreateAddressChangeRequestBodySchema
+>;
+export type ApplyAddressChangeBody = z.infer<
+  typeof ApplyAddressChangeBodySchema
+>;
+export type DeclineAddressChangeBody = z.infer<
+  typeof DeclineAddressChangeBodySchema
+>;
+export type CustomerAddressRequest = z.infer<
+  typeof CustomerAddressRequestSchema
+>;
+export type AddressChangeRequest = z.infer<typeof AddressChangeRequestSchema>;
+export type AddressChangeRequestList = z.infer<
+  typeof AddressChangeRequestListSchema
+>;
