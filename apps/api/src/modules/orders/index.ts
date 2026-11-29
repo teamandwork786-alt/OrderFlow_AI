@@ -280,6 +280,7 @@ async function replayStored<TResult>(
 }
 
 export { staffOrderScope, type StaffActor } from "./scope.js";
+export { getStageCounts } from "./stages.js";
 export {
   getAttentionSummary,
   getOrderTimeline,

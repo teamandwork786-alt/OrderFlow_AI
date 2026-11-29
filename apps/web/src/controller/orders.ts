@@ -6,6 +6,7 @@ import {
   useQueryClient
 } from "@tanstack/react-query";
 import {
+  fetchStageCounts,
   fetchStaffOrder,
   fetchStaffOrders,
   submitManualOrder,
@@ -18,6 +19,20 @@ export function useStaffOrders(params: QueueParams) {
     queryKey: ["staff-orders", params],
     queryFn: () => fetchStaffOrders(params),
     placeholderData: keepPreviousData,
+    retry: false
+  });
+}
+
+/**
+ * Orders per work stage. The key sits under "staff-orders", so every action
+ * that refreshes the queue (checklist, dispatch, delivery, cancel) refreshes
+ * the counts too. It also refreshes every 30 seconds for other people's work.
+ */
+export function useStageCounts() {
+  return useQuery({
+    queryKey: ["staff-orders", "stage-counts"],
+    queryFn: fetchStageCounts,
+    refetchInterval: 30_000,
     retry: false
   });
 }

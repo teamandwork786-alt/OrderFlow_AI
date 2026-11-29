@@ -205,7 +205,7 @@ test("2B-E01 to E08 dispatch, confirmation dialog, delivery and what the custome
       "Delivered"
     );
     await page.goto("/orders");
-    await openOrder(page, orderNumber, "Completed");
+    await openOrder(page, orderNumber, "Delivered");
     await expect(
       page.getByTestId("queue-row").filter({ hasText: orderNumber })
     ).toContainText("Delivered");
@@ -223,7 +223,7 @@ test("2B-E01 to E08 dispatch, confirmation dialog, delivery and what the custome
         width,
         height: 900
       });
-      await openOrder(page, orderNumber, "Completed");
+      await openOrder(page, orderNumber, "Delivered");
       await expect(
         page.getByRole("region", { name: "Dispatch and delivery" })
       ).toBeVisible();

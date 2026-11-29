@@ -1,5 +1,10 @@
 import {
   ManualOrderCreatedSchema,
+  ORDER_STAGES,
+  StageCountsSchema,
+  orderStage,
+  type OrderStage,
+  type StageCounts,
   StaffOrderListSchema,
   StaffOrderSchema,
   type ManualOrderCreated,
@@ -83,9 +88,42 @@ const OFFLINE_VIEWS: Partial<
 > = {
   pending: (order) =>
     order.lifecycle_status === "PAID" || order.lifecycle_status === "PREPARING",
+  to_pick: (order) => stageOf(order) === "to_pick",
+  picked: (order) => stageOf(order) === "picked",
+  inspected: (order) => stageOf(order) === "inspected",
   dispatched: (order) => order.lifecycle_status === "DISPATCHED",
   completed: (order) => order.lifecycle_status === "DELIVERED"
 };
+
+function stageOf(order: StaffOrder): OrderStage | null {
+  return orderStage(order.lifecycle_status, order.completed_steps);
+}
+
+/** Stage counts from the device's own copy (offline only). */
+async function stageCountsFromCache(): Promise<StageCounts> {
+  const counts = Object.fromEntries(
+    ORDER_STAGES.map((stage) => [stage, 0])
+  ) as StageCounts;
+  for (const order of await offlineCache().listOrders()) {
+    const stage = stageOf(order);
+    if (stage) counts[stage] += 1;
+  }
+  return counts;
+}
+
+/** Orders in each work stage; with no connection, from the cached copy. */
+export async function fetchStageCounts(): Promise<StageCounts> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/orders/stage-counts`, {
+      credentials: "include"
+    });
+    if (!response.ok) throw await createApiError(response);
+    return StageCountsSchema.parse(await response.json());
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    return stageCountsFromCache();
+  }
+}
 
 /** The queue from the device's own copy: the views that offline work needs. */
 async function queueFromCache(params: QueueParams): Promise<QueuePage> {
@@ -111,8 +149,9 @@ async function queueFromCache(params: QueueParams): Promise<QueuePage> {
       : params.view === "completed"
         ? (order.delivered_at ?? "")
         : (order.payment_verified_at ?? "");
+  const oldestFirst = ["pending", "to_pick", "picked", "inspected"];
   matches.sort((left, right) =>
-    params.view === "pending"
+    oldestFirst.includes(params.view)
       ? key(left) < key(right)
         ? -1
         : 1

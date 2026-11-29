@@ -4,9 +4,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   AttentionReasonSchema,
   QueueViewSchema,
+  type OrderStage,
   type QueueView
 } from "@orderflow/shared";
-import { useStaffOrders } from "../controller/orders.js";
+import { useStageCounts, useStaffOrders } from "../controller/orders.js";
 import type { CurrentUser } from "../model/api-client.js";
 import { QUEUE_PAGE_SIZE } from "../model/orders-api.js";
 import { NeedsAttention, ATTENTION_LABEL } from "./needs-attention.js";
@@ -20,14 +21,33 @@ import {
 } from "./order-labels.js";
 
 const VIEW_LABEL: Record<QueueView, string> = {
-  pending: "Pending",
+  pending: "All active",
+  to_pick: "To Pick",
+  picked: "Picked",
+  inspected: "Inspected",
   dispatched: "Dispatched",
-  completed: "Completed",
+  completed: "Delivered",
   awaiting_payment: "Awaiting payment",
   cancelled: "Cancelled"
 };
 
-const EVERYONE: QueueView[] = ["pending", "dispatched", "completed"];
+/** The stage count shown on each stage tab ("completed" is Delivered). */
+const VIEW_STAGE: Partial<Record<QueueView, OrderStage>> = {
+  to_pick: "to_pick",
+  picked: "picked",
+  inspected: "inspected",
+  dispatched: "dispatched",
+  completed: "delivered"
+};
+
+const EVERYONE: QueueView[] = [
+  "pending",
+  "to_pick",
+  "picked",
+  "inspected",
+  "dispatched",
+  "completed"
+];
 const OWNER_ADMIN_ONLY: QueueView[] = ["awaiting_payment", "cancelled"];
 
 /**
@@ -62,6 +82,7 @@ export function OrderQueue({
   const canCreate = user.permissions.includes("orders.create");
 
   const orders = useStaffOrders({ view, reason, q, phone, page });
+  const stageCounts = useStageCounts();
   const data = orders.data;
   const lastPage = data
     ? Math.max(1, Math.ceil(data.total / data.page_size))
@@ -108,17 +129,37 @@ export function OrderQueue({
       </header>
 
       <div className="queue-filters" role="group" aria-label="Order views">
-        {views.map((entry) => (
-          <button
-            key={entry}
-            type="button"
-            className={entry === view && !reason ? "chip chip-active" : "chip"}
-            aria-pressed={entry === view && !reason}
-            onClick={() => update({ view: entry, reason: null, page: null })}
-          >
-            {VIEW_LABEL[entry]}
-          </button>
-        ))}
+        {views.map((entry) => {
+          const stage = VIEW_STAGE[entry];
+          const count = stage ? stageCounts.data?.[stage] : undefined;
+          return (
+            <button
+              key={entry}
+              type="button"
+              className={
+                entry === view && !reason ? "chip chip-active" : "chip"
+              }
+              aria-pressed={entry === view && !reason}
+              aria-describedby={
+                count === undefined ? undefined : `stage-count-${entry}`
+              }
+              data-testid={`view-${entry}`}
+              onClick={() => update({ view: entry, reason: null, page: null })}
+            >
+              {VIEW_LABEL[entry]}
+              {count !== undefined && (
+                <>
+                  <span className="chip-count" aria-hidden="true">
+                    {count}
+                  </span>
+                  <span id={`stage-count-${entry}`} hidden>
+                    {count === 1 ? "1 order" : `${count} orders`}
+                  </span>
+                </>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <NeedsAttention
