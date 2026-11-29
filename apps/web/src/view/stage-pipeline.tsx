@@ -13,7 +13,7 @@ import { STAGE_HINT, STAGE_LABEL, VIEW_LABEL } from "./stage-labels.js";
  * attention groups; its number is the sum of the attention counts.
  */
 export function StagePipeline({ user }: { user: CurrentUser }) {
-  const { view, flags, update } = useQueueView(user);
+  const { view, flags, workViews, update } = useQueueView(user);
   const counts = useStageCounts();
   const attention = useAttention();
   const flagged = attention.data?.reduce((sum, group) => sum + group.count, 0);
@@ -28,16 +28,18 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
         const count = counts.data?.[stage];
         const share = count !== undefined && total > 0 ? count / total : 0;
         const active = entry === view && !flags;
+        const mine = workViews.includes(entry);
         return (
           <button
             key={entry}
             type="button"
-            className={active ? "stage-card is-active" : "stage-card"}
+            className={`stage-card${active ? " is-active" : ""}${mine ? " is-mine" : ""}`}
             aria-pressed={active}
             aria-describedby={`stage-about-${entry}`}
             data-testid={`view-${entry}`}
             data-stage={stage}
             data-count={count}
+            data-mine={mine ? "true" : undefined}
             onClick={() =>
               update({ view: entry, reason: null, flags: null, page: null })
             }
@@ -50,7 +52,7 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
               {count ?? "–"}
             </span>
             <span className="stage-card-hint" aria-hidden="true">
-              {STAGE_HINT[stage]}
+              {mine ? `Your work · ${STAGE_HINT[stage]}` : STAGE_HINT[stage]}
             </span>
             <span className="stage-card-bar" aria-hidden="true">
               <span style={{ width: `${Math.round(share * 100)}%` }} />
@@ -59,6 +61,7 @@ export function StagePipeline({ user }: { user: CurrentUser }) {
               {count === undefined
                 ? STAGE_HINT[stage]
                 : `${count === 1 ? "1 order" : `${count} orders`}. ${STAGE_HINT[stage]}.`}
+              {mine ? " Your work." : ""}
             </span>
           </button>
         );

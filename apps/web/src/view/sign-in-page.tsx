@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { buildOidcSignInUrl } from "../model/api-client.js";
 import { usePageTitle } from "../controller/page.js";
 import { PageFrame } from "./page-frame.js";
+import { SignInError } from "./sign-in-error.js";
 import { SignOutNotice } from "./sign-out-notice.js";
 
 /** Public customer portal. It must never mention internal workspaces. */
@@ -29,6 +30,7 @@ export function SignInPage() {
       <main className="auth-panel">
         <div className="auth-card">
           <SignOutNotice />
+          <SignInError />
           <p className="eyebrow">Welcome</p>
           <h1>Sign in to Ghar ki Ronak</h1>
           <p className="lead">

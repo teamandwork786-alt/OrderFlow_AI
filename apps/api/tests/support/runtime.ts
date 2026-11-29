@@ -65,7 +65,7 @@ export async function createSessionForUser(
   ]);
   const session = sessionStore.create(userId, config.SESSION_SECRET);
   return {
-    cookie: `orderflow_session=${session.sessionId}`,
+    cookie: `${config.SESSION_COOKIE_NAME}=${session.sessionId}`,
     csrfToken: session.csrfToken
   };
 }

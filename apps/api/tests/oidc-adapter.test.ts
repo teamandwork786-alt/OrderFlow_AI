@@ -83,6 +83,8 @@ describe("Slice 1A ID token verification", () => {
       OIDC_REDIRECT_URI: "http://localhost:3000/api/v1/auth/oidc/callback",
       OIDC_SCOPES: "openid profile email",
       SESSION_SECRET: "test-session-secret-with-sufficient-length",
+      SESSION_COOKIE_NAME: "orderflow_session",
+      SIGN_IN_TIMEOUT_MINUTES: 10,
       SESSION_COOKIE_SECURE: false
     };
     adapter = new OidcIssuerAdapter(config);

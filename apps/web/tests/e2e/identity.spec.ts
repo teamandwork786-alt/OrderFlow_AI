@@ -145,8 +145,11 @@ test("1A-15 uses HttpOnly SameSite cookies and no browser token storage", async 
   await signInAs(page, "customer-a@example.com", "/sign-in");
 
   const cookies = await context.cookies(apiBaseUrl);
+  // The name is configurable per stack (SESSION_COOKIE_NAME), default below.
+  const sessionCookieName =
+    process.env.SESSION_COOKIE_NAME ?? "orderflow_session";
   const sessionCookie = cookies.find(
-    (cookie) => cookie.name === "orderflow_session"
+    (cookie) => cookie.name === sessionCookieName
   );
   expect(sessionCookie).toBeDefined();
   expect(sessionCookie?.httpOnly).toBe(true);

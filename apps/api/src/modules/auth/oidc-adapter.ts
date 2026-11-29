@@ -107,14 +107,27 @@ export class OidcIssuerAdapter {
           }),
           signal: AbortSignal.timeout(5000)
         });
-      } catch {
-        throw new DomainError(
-          "OIDC_UNAVAILABLE",
-          "The identity provider is unavailable.",
-          503
+      } catch (error) {
+        logger.warn(
+          {
+            reason: "token_endpoint_unreachable",
+            error_name: error instanceof Error ? error.name : "UnknownError"
+          },
+          "OIDC code exchange failed"
         );
+        throw unavailable("The identity provider is unavailable.");
       }
       if (!response.ok) {
+        // invalid_client: OIDC_CLIENT_SECRET differs between API and issuer.
+        // invalid_grant: the code expired or was already used.
+        logger.warn(
+          {
+            reason: "token_endpoint_refused",
+            status: response.status,
+            oidc_error: await oauthErrorCode(response)
+          },
+          "OIDC code exchange failed"
+        );
         throw new DomainError(
           "INVALID_ID_TOKEN",
           "The identity provider response could not be verified.",
@@ -165,42 +178,99 @@ export class OidcIssuerAdapter {
     }
   }
 
+  /**
+   * Reads the issuer's discovery document now, for a startup check. The
+   * result is logged by the caller; a failure never stops the API.
+   */
+  async checkIssuer(): Promise<void> {
+    await this.getMetadata();
+  }
+
+  /**
+   * The discovery document, fetched once and kept while it is good. A failed
+   * fetch is not kept: the next sign-in tries again, so an issuer that was
+   * restarting does not leave sign-in broken until the API restarts.
+   */
   private getMetadata(): Promise<OidcMetadata> {
-    this.metadataPromise ??= (async () => {
-      const discoveryUrl = new URL(
-        "/.well-known/openid-configuration",
-        this.config.OIDC_INTERNAL_URL
-      );
-      let response: Response;
-      try {
-        response = await fetch(discoveryUrl, {
-          signal: AbortSignal.timeout(5000)
-        });
-      } catch {
-        throw new DomainError(
-          "OIDC_UNAVAILABLE",
-          "The identity provider is unavailable.",
-          503
-        );
-      }
-      if (!response.ok) {
-        throw new DomainError(
-          "OIDC_UNAVAILABLE",
-          "The identity provider is unavailable.",
-          503
-        );
-      }
-      const metadata = parseMetadata(await response.json());
-      if (metadata.issuer !== this.config.OIDC_ISSUER_URL) {
-        throw new DomainError(
-          "OIDC_UNAVAILABLE",
-          "The identity provider configuration is invalid.",
-          503
-        );
-      }
-      return metadata;
-    })();
+    this.metadataPromise ??= this.fetchMetadata().catch((error: unknown) => {
+      this.metadataPromise = undefined;
+      throw error;
+    });
     return this.metadataPromise;
+  }
+
+  private async fetchMetadata(): Promise<OidcMetadata> {
+    const discoveryUrl = new URL(
+      "/.well-known/openid-configuration",
+      this.config.OIDC_INTERNAL_URL
+    );
+    let response: Response;
+    try {
+      response = await fetch(discoveryUrl, {
+        signal: AbortSignal.timeout(5000)
+      });
+    } catch (error) {
+      logger.warn(
+        {
+          reason: "issuer_unreachable",
+          issuer_internal_url: this.config.OIDC_INTERNAL_URL,
+          error_name: error instanceof Error ? error.name : "UnknownError"
+        },
+        "OIDC discovery failed"
+      );
+      throw unavailable("The identity provider is unavailable.");
+    }
+    if (!response.ok) {
+      logger.warn(
+        {
+          reason: "discovery_http_status",
+          issuer_internal_url: this.config.OIDC_INTERNAL_URL,
+          status: response.status
+        },
+        "OIDC discovery failed"
+      );
+      throw unavailable("The identity provider is unavailable.");
+    }
+    let metadata: OidcMetadata;
+    try {
+      metadata = parseMetadata(await response.json());
+    } catch {
+      logger.warn({ reason: "invalid_metadata" }, "OIDC discovery failed");
+      throw unavailable("The identity provider configuration is invalid.");
+    }
+    if (metadata.issuer !== this.config.OIDC_ISSUER_URL) {
+      // Both are public URLs; logging them shows which setting differs.
+      logger.error(
+        {
+          reason: "issuer_mismatch",
+          configured_issuer: this.config.OIDC_ISSUER_URL,
+          reported_issuer: metadata.issuer
+        },
+        "OIDC discovery failed: OIDC_ISSUER_URL does not match the issuer"
+      );
+      throw unavailable("The identity provider configuration is invalid.");
+    }
+    return metadata;
+  }
+}
+
+function unavailable(message: string): DomainError {
+  return new DomainError("OIDC_UNAVAILABLE", message, 503);
+}
+
+/** The OAuth `error` code of a failed token response, if it has a safe one. */
+async function oauthErrorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body: unknown = await response.json();
+    const code =
+      typeof body === "object" && body !== null
+        ? (body as Record<string, unknown>).error
+        : undefined;
+    return typeof code === "string" && /^[a-z_]{1,64}$/.test(code)
+      ? code
+      : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -213,7 +283,8 @@ export function createPendingLogin(
   returnTo: string,
   portal: SignInPortal = "customer",
   mode?: SignInMode,
-  provider?: SignInProvider
+  provider?: SignInProvider,
+  timeoutMs = 10 * 60 * 1000
 ): OidcPendingLogin {
   return {
     state: randomBytes(32).toString("base64url"),
@@ -223,7 +294,7 @@ export function createPendingLogin(
     portal,
     ...(mode ? { mode } : {}),
     ...(provider ? { provider } : {}),
-    expiresAt: Date.now() + 5 * 60 * 1000
+    expiresAt: Date.now() + timeoutMs
   };
 }
 

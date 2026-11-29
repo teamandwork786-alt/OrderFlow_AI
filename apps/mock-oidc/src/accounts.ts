@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 export type Portal = "customer" | "staff";
@@ -7,10 +6,13 @@ export interface MockAccount {
   subject: string;
   name: string;
   email: string;
-  password: string;
+  /** scrypt hash (see password.ts); a plain password is never kept. */
+  passwordHash: string;
   kind: "customer" | "staff";
   /** Seeded demo account, as opposed to one created through the sign-in page. */
   preset: boolean;
+  /** When a created account was registered (ISO 8601); presets have none. */
+  createdAt?: string;
 }
 
 /** Missing or unknown values mean the customer portal. */
@@ -58,10 +60,17 @@ export function hasAccountConflict(
   );
 }
 
+/**
+ * Adds a customer account created on the sign-in page. The password is hashed
+ * by the caller first, so the conflict check and the insert run without an
+ * await between them and two submissions cannot both take one email.
+ */
 export function registerCustomerAccount(
   accounts: Map<string, MockAccount>,
   subject: string,
-  details: z.infer<typeof CreateAccountSchema>
+  details: { name: string; email: string },
+  passwordHash: string,
+  createdAt: Date = new Date()
 ): MockAccount | undefined {
   if (hasAccountConflict(accounts.values(), details.name, details.email)) {
     return undefined;
@@ -70,25 +79,13 @@ export function registerCustomerAccount(
     subject,
     name: details.name,
     email: details.email,
-    password: details.password,
+    passwordHash,
     kind: "customer",
-    preset: false
+    preset: false,
+    createdAt: createdAt.toISOString()
   };
   accounts.set(account.subject, account);
   return account;
-}
-
-export function passwordMatches(
-  supplied: string | undefined,
-  expected: string
-): boolean {
-  if (typeof supplied !== "string") return false;
-  const suppliedBuffer = Buffer.from(supplied);
-  const expectedBuffer = Buffer.from(expected);
-  return (
-    suppliedBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(suppliedBuffer, expectedBuffer)
-  );
 }
 
 export function accountForEmail(
@@ -120,16 +117,17 @@ export function providerAccountForLoginHint(
     : undefined;
 }
 
+/** Seeded demo accounts. They all use the hash of MOCK_OIDC_DEMO_PASSWORD. */
 export function createPresetAccounts(
   ownerSubject: string,
-  demoPassword: string
+  demoPasswordHash: string
 ): Map<string, MockAccount> {
   const presets: MockAccount[] = [
     {
       subject: ownerSubject,
       name: "OrderFlow Owner",
       email: "owner@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "staff",
       preset: true
     },
@@ -137,7 +135,7 @@ export function createPresetAccounts(
       subject: "demo-admin",
       name: "OrderFlow Admin",
       email: "admin@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "staff",
       preset: true
     },
@@ -145,7 +143,7 @@ export function createPresetAccounts(
       subject: "demo-staff-picker-packer",
       name: "Picker Packer",
       email: "picker@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "staff",
       preset: true
     },
@@ -153,7 +151,7 @@ export function createPresetAccounts(
       subject: "demo-staff-inspector",
       name: "Inspector",
       email: "inspector@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "staff",
       preset: true
     },
@@ -161,7 +159,7 @@ export function createPresetAccounts(
       subject: "demo-staff-full",
       name: "Full Staff",
       email: "staff@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "staff",
       preset: true
     },
@@ -169,7 +167,7 @@ export function createPresetAccounts(
       subject: "demo-customer-a",
       name: "Customer A",
       email: "customer-a@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "customer",
       preset: true
     },
@@ -177,7 +175,7 @@ export function createPresetAccounts(
       subject: "demo-customer-b",
       name: "Customer B",
       email: "customer-b@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "customer",
       preset: true
     },
@@ -185,7 +183,7 @@ export function createPresetAccounts(
       subject: "google-customer",
       name: "Google Customer",
       email: "google.customer@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "customer",
       preset: true
     },
@@ -193,7 +191,7 @@ export function createPresetAccounts(
       subject: "apple-customer",
       name: "Apple Customer",
       email: "apple.customer@example.com",
-      password: demoPassword,
+      passwordHash: demoPasswordHash,
       kind: "customer",
       preset: true
     }

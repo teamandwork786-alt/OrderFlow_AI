@@ -55,6 +55,12 @@ declare module "oidc-provider" {
         }
       | undefined
     >;
+    ttl?: Record<string, number>;
+    renderError?: (
+      context: { type: string; body: unknown },
+      output: { error?: unknown; error_description?: unknown },
+      error: unknown
+    ) => Promise<void>;
     pkce: { required: () => boolean };
     cookies: { keys: string[] };
   }
@@ -78,6 +84,10 @@ declare module "oidc-provider" {
       },
       options?: { mergeWithLastSubmission?: boolean }
     ): Promise<void>;
+    on(
+      event: "grant.error" | "server_error",
+      listener: (context: unknown, error: unknown) => void
+    ): this;
     readonly Grant: {
       new (options: { accountId: string; clientId: string }): OidcGrant;
       find(id: string): Promise<OidcGrant | undefined>;

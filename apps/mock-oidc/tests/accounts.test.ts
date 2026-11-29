@@ -5,13 +5,17 @@ import {
   accountForEmail,
   createPresetAccounts,
   hasAccountConflict,
-  passwordMatches,
   parsePortal,
   providerAccountForLoginHint,
   registerCustomerAccount,
   type MockAccount
 } from "../src/accounts.js";
 import { renderLoginPage } from "../src/login-page.js";
+import { hashPassword, verifyPassword } from "../src/password.js";
+
+// Hashing is deliberately slow, so the fixtures hash each password once.
+const demoHash = await hashPassword("demo-password");
+const customHash = await hashPassword("custom-password");
 
 const staffNames = [
   "OrderFlow Owner",
@@ -22,12 +26,12 @@ const staffNames = [
 ];
 
 function allAccounts(): Map<string, MockAccount> {
-  const accounts = createPresetAccounts("demo-owner", "demo-password");
+  const accounts = createPresetAccounts("demo-owner", demoHash);
   accounts.set("customer-new", {
     subject: "customer-new",
     name: "Newly Created",
     email: "new@example.test",
-    password: "custom-password",
+    passwordHash: customHash,
     kind: "customer",
     preset: false
   });
@@ -53,13 +57,17 @@ describe("portal parsing", () => {
 });
 
 describe("accounts offered per portal", () => {
-  it("initializes every seeded account with the configured demo password", () => {
-    const accounts = createPresetAccounts("demo-owner", "demo-password");
-    expect(
-      [...accounts.values()].every(
-        (account) => account.password === "demo-password"
-      )
-    ).toBe(true);
+  it("initializes every seeded account with the configured demo password, kept only as a hash", async () => {
+    const accounts = createPresetAccounts("demo-owner", demoHash);
+    for (const account of accounts.values()) {
+      expect(account.passwordHash).not.toContain("demo-password");
+      expect(await verifyPassword("demo-password", account.passwordHash)).toBe(
+        true
+      );
+      expect(await verifyPassword("other-password", account.passwordHash)).toBe(
+        false
+      );
+    }
   });
 
   it("accepts only customers, including newly created ones, in the customer portal", () => {
@@ -178,28 +186,52 @@ describe("customer account registration", () => {
     ).toBe(false);
   });
 
-  it("stores a newly chosen password and matches only that account password", () => {
-    const accounts = createPresetAccounts("demo-owner", "demo-password");
+  it("stores a newly chosen password as a hash and matches only that account password", async () => {
+    const accounts = createPresetAccounts("demo-owner", demoHash);
     const details = CreateAccountSchema.parse({
       name: "New Customer",
       email: "new@example.test",
       password: "custom-password"
     });
-    const account = registerCustomerAccount(accounts, "customer-new", details);
+    const account = registerCustomerAccount(
+      accounts,
+      "customer-new",
+      details,
+      customHash
+    );
 
-    expect(account?.password).toBe("custom-password");
-    expect(passwordMatches("custom-password", account?.password ?? "")).toBe(
-      true
-    );
-    expect(passwordMatches("demo-password", account?.password ?? "")).toBe(
-      false
-    );
+    expect(account?.passwordHash).toBe(customHash);
+    expect(JSON.stringify(account)).not.toContain("custom-password");
+    expect(account?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(
-      passwordMatches(
+      await verifyPassword("custom-password", account?.passwordHash ?? "")
+    ).toBe(true);
+    expect(
+      await verifyPassword("demo-password", account?.passwordHash ?? "")
+    ).toBe(false);
+    expect(
+      await verifyPassword(
         "demo-password",
-        accounts.get("demo-customer-a")?.password ?? ""
+        accounts.get("demo-customer-a")?.passwordHash ?? ""
       )
     ).toBe(true);
+  });
+
+  it("refuses a second registration of the same email", () => {
+    const accounts = createPresetAccounts("demo-owner", demoHash);
+    const details = { name: "First", email: "same@example.test" };
+    expect(
+      registerCustomerAccount(accounts, "customer-1", details, customHash)
+    ).toBeDefined();
+    expect(
+      registerCustomerAccount(
+        accounts,
+        "customer-2",
+        { name: "Second", email: "SAME@example.test" },
+        customHash
+      )
+    ).toBeUndefined();
+    expect(accounts.has("customer-2")).toBe(false);
   });
 });
 
