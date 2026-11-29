@@ -1858,3 +1858,24 @@ h1 {
     transition: none;
   }
 }
+
+/* Stage tabs: live count beside each label. */
+.chip-count {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4rem;
+  text-align: center;
+}
+
+.chip-active .chip-count {
+  background: var(--accent);
+  color: #fff;
+}

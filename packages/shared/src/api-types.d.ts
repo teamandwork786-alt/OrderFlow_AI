@@ -109,7 +109,7 @@ export interface paths {
     };
     /**
      * Staff order queue and search (Slice 1E)
-     * @description Requires `orders.read`. Authorization is part of the query: Owner and Admin receive every order; staff profiles receive paid orders and later only, never `PENDING_PAYMENT`. `view` defaults to `pending` (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and `cancelled` need Owner or Admin (403 otherwise). `q` matches an order number prefix or part of the customer name, case-insensitively; it never searches address or email. `phone` matches the full normalized number exactly, needs `order.address.read`, is limited to 30 per minute per user and is never logged. `q` also matches a tracking number exactly (case-sensitive, Slice 2B).
+     * @description Requires `orders.read`. Authorization is part of the query: Owner and Admin receive every order; staff profiles receive paid orders and later only, never `PENDING_PAYMENT`. `view` defaults to `pending` (`PAID` and `PREPARING`, oldest payment first). `awaiting_payment` and `cancelled` need Owner or Admin (403 otherwise). `q` matches an order number prefix or part of the customer name, case-insensitively; it never searches address or email. `phone` matches the full normalized number exactly, needs `order.address.read`, is limited to 30 per minute per user and is never logged. `q` also matches a tracking number exactly (case-sensitive, Slice 2B). The stage views split `pending` by checklist progress (steps run in order): `to_pick` is `PAID` or `PREPARING` with fewer than 2 steps done, `picked` is `PREPARING` with 2 to 4 steps done, `inspected` is `PREPARING` with all 5 steps done; each is sorted by payment verification time, oldest first.
      */
     get: operations["listStaffOrders"];
     put?: never;
@@ -136,6 +136,26 @@ export interface paths {
      * @description Requires `orders.read`. Returns only the groups the caller may see (`PAYMENT_ISSUE` is Owner and Admin only) with the number of orders in each, inside the caller's order scope. Slice 2A defines `PAYMENT_ISSUE` and `SLA_OVERDUE`; later slices add their groups.
      */
     get: operations["getAttentionSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/stage-counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Number of orders in each work stage
+     * @description Requires `orders.read`. Counts are taken inside the caller's order scope, so a staff profile never counts an unpaid order or an order held by an open address change request. Stages are exclusive: To Pick (`PAID` or `PREPARING`, fewer than 2 steps done), Picked (`PREPARING`, 2 to 4 steps), Inspected (`PREPARING`, 5 steps), Dispatched (`DISPATCHED`) and Delivered (`DELIVERED`).
+     */
+    get: operations["getStageCounts"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1647,6 +1667,13 @@ export interface components {
         count: number;
       }[];
     };
+    StageCounts: {
+      to_pick: number;
+      picked: number;
+      inspected: number;
+      dispatched: number;
+      delivered: number;
+    };
     ExceptionNote: {
       /** Format: uuid */
       id: string;
@@ -2125,6 +2152,9 @@ export interface operations {
       query?: {
         view?:
           | "pending"
+          | "to_pick"
+          | "picked"
+          | "inspected"
           | "dispatched"
           | "completed"
           | "awaiting_payment"
@@ -2230,6 +2260,28 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AttentionSummary"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  getStageCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Stage counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StageCounts"];
         };
       };
       401: components["responses"]["ApiError"];

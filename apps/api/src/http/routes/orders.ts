@@ -28,6 +28,7 @@ import {
   createStorefrontOrder,
   getAttentionSummary,
   getOrderTimeline,
+  getStageCounts,
   getStaffOrder,
   listStaffOrders
 } from "../../modules/orders/index.js";
@@ -64,6 +65,16 @@ export function createOrdersRouter(): Router {
     async (_request, response) => {
       const { actor } = authenticated(response);
       response.json(await getAttentionSummary(actor));
+    }
+  );
+
+  router.get(
+    "/orders/stage-counts",
+    requireSession,
+    requirePermission("orders.read"),
+    async (_request, response) => {
+      const { actor } = authenticated(response);
+      response.json(await getStageCounts(actor));
     }
   );
 

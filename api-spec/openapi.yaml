@@ -199,14 +199,28 @@ paths:
         never searches address or email. `phone` matches the full normalized
         number exactly, needs `order.address.read`, is limited to 30 per
         minute per user and is never logged. `q` also matches a tracking number
-        exactly (case-sensitive, Slice 2B).
+        exactly (case-sensitive, Slice 2B). The stage views split `pending`
+        by checklist progress (steps run in order): `to_pick` is `PAID` or
+        `PREPARING` with fewer than 2 steps done, `picked` is `PREPARING` with
+        2 to 4 steps done, `inspected` is `PREPARING` with all 5 steps done;
+        each is sorted by payment verification time, oldest first.
       security:
         - sessionCookie: []
       parameters:
         - in: query
           name: view
           schema:
-            enum: [pending, dispatched, completed, awaiting_payment, cancelled]
+            enum:
+              [
+                pending,
+                to_pick,
+                picked,
+                inspected,
+                dispatched,
+                completed,
+                awaiting_payment,
+                cancelled
+              ]
             default: pending
         - in: query
           name: reason
@@ -343,6 +357,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AttentionSummary"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/orders/stage-counts:
+    get:
+      operationId: getStageCounts
+      summary: Number of orders in each work stage
+      description: >-
+        Requires `orders.read`. Counts are taken inside the caller's order
+        scope, so a staff profile never counts an unpaid order or an order
+        held by an open address change request. Stages are exclusive: To
+        Pick (`PAID` or `PREPARING`, fewer than 2 steps done), Picked
+        (`PREPARING`, 2 to 4 steps), Inspected (`PREPARING`, 5 steps),
+        Dispatched (`DISPATCHED`) and Delivered (`DELIVERED`).
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Stage counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageCounts"
         "401":
           $ref: "#/components/responses/ApiError"
         "403":
@@ -3306,6 +3344,15 @@ components:
               reason:
                 $ref: "#/components/schemas/AttentionReason"
               count: { type: integer, minimum: 0 }
+    StageCounts:
+      type: object
+      required: [to_pick, picked, inspected, dispatched, delivered]
+      properties:
+        to_pick: { type: integer, minimum: 0 }
+        picked: { type: integer, minimum: 0 }
+        inspected: { type: integer, minimum: 0 }
+        dispatched: { type: integer, minimum: 0 }
+        delivered: { type: integer, minimum: 0 }
     ExceptionNote:
       type: object
       required: [id, author_name, body, created_at]

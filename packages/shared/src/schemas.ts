@@ -333,6 +333,9 @@ export type OperationsSettings = z.infer<typeof OperationsSettingsSchema>;
 /** Staff order queue (Slice 1E, FR-03). */
 export const QueueViewSchema = z.enum([
   "pending",
+  "to_pick",
+  "picked",
+  "inspected",
   "dispatched",
   "completed",
   "awaiting_payment",
@@ -357,6 +360,15 @@ export const AttentionReasonSchema = z.enum([
 export const AttentionGroupSchema = z.object({
   reason: AttentionReasonSchema,
   count: z.int().min(0)
+});
+
+/** Orders in each work stage, inside the caller's scope. */
+export const StageCountsSchema = z.object({
+  to_pick: z.int().min(0),
+  picked: z.int().min(0),
+  inspected: z.int().min(0),
+  dispatched: z.int().min(0),
+  delivered: z.int().min(0)
 });
 
 export const AttentionSummarySchema = z.object({
@@ -588,6 +600,7 @@ export const ManualOrderCreatedSchema = z.object({
 });
 
 export type QueueView = z.infer<typeof QueueViewSchema>;
+export type StageCounts = z.infer<typeof StageCountsSchema>;
 export type StaffOrderQuery = z.infer<typeof StaffOrderQuerySchema>;
 export type StaffOrderRow = z.infer<typeof StaffOrderRowSchema>;
 export type StaffOrder = z.infer<typeof StaffOrderSchema>;

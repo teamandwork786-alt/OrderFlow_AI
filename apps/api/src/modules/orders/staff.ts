@@ -14,6 +14,7 @@ import { DomainError } from "../errors/domain-error.js";
 import { getOperationsSettings } from "../settings/index.js";
 import { STOCK_ISSUE_SQL, stockStates } from "../stock/index.js";
 import { staffOrderScope, type StaffActor } from "./scope.js";
+import { STAGE_WHERE } from "./stages.js";
 
 interface Row {
   id: string;
@@ -181,6 +182,21 @@ const VIEWS: Record<
 > = {
   pending: {
     where: Prisma.sql`o.lifecycle_status IN ('PAID', 'PREPARING')`,
+    order: Prisma.sql`o.payment_verified_at ASC, o.order_number ASC`,
+    fullAccessOnly: false
+  },
+  to_pick: {
+    where: STAGE_WHERE.to_pick,
+    order: Prisma.sql`o.payment_verified_at ASC, o.order_number ASC`,
+    fullAccessOnly: false
+  },
+  picked: {
+    where: STAGE_WHERE.picked,
+    order: Prisma.sql`o.payment_verified_at ASC, o.order_number ASC`,
+    fullAccessOnly: false
+  },
+  inspected: {
+    where: STAGE_WHERE.inspected,
     order: Prisma.sql`o.payment_verified_at ASC, o.order_number ASC`,
     fullAccessOnly: false
   },
