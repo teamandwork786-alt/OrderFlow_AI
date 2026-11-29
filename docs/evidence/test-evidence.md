@@ -771,3 +771,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S5B | branch | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | reports: 1 passed (15.5s) |
 | S5B | main | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | whole suite: 1 skipped 31 passed  |
 | S5C | branch | exit 0 / 0 / 0 / 0 | 310 passed (310) | 107 passed (107) | users-health: 1 passed (14.9s) |
+| S5C | main | exit 0 / 0 / 0 / 0 | 310 passed (310) | 107 passed (107) | whole suite: 1 skipped 32 passed  |

@@ -1,6 +1,6 @@
 # S5C: Users, roles and Admin & Health (health panel, role grant and revoke)
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T08:00:04+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T08:06:54+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `90a20e7` |
 | Fix commits | `f9e952a (added test 5C-S08, not a fix)` |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `e380102` |
+| Merge commit | `575ab1e` |
+| Tag | `integrated-S5C` (annotated) |
 | Migration | `0015_role_revocation` |
 
 ## B. Gate 1 - Slice Readiness
@@ -58,6 +58,11 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T07:57:20+05:00 | Implementation commit 90a20e7 with the guide's exact message | Prompt 04 step 9 | git add -A (34 staged, all in the S5C manifest); git commit -F <message from DELIVERY_GUIDE.md> | 90a20e7: feat(5C): users, roles and Admin & Health |
 | 2026-11-29T07:59:30+05:00 | Branch verification (verify-all.sh S5C-branch users-health) | Gate 2 | lint, typecheck, format, build; disposable unit and SQL; guarded migrate and seed; npm run test:e2e -- users-health | all exit 0; unit 310/310; SQL 107/107 (with 5C-S08); orderflow_e2e at 0015; browser 1/1 |
 | 2026-11-29T08:00:04+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S5C ec24484 | 13 PASS, 1 FAIL/REVIEW |
+| 2026-11-29T08:00:04+05:00 | Branch evidence commit e380102 | Prompt 01 step 8 | gen-record.mjs S5C branch; logs copied; carried sections re-appended | e380102 |
+| 2026-11-29T08:00:04+05:00 | Merged into main: 575ab1e | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/5C-admin-health -m 'merge: Slice 5C users, roles and Admin and Health into main' | merge 575ab1e, parents ec24484 e380102, no conflicts, tree identical to branch tip e380102 |
+| 2026-11-29T08:06:54+05:00 | Reviewed the Gate 3 REVIEW item | A REVIEW item must be explained | read the matched line | the DELETE inside revoke_user_role (Issue A), executed only when the function is called |
+| 2026-11-29T08:06:54+05:00 | Annotated tag integrated-S5C on merge 575ab1e | Prompt 04 step 10 | git tag -a integrated-S5C 575ab1e | tag -> 575ab1e |
+| 2026-11-29T08:06:54+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S5C ec24484 | 13 PASS, 1 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -163,6 +168,7 @@ No TODO/FIXME/console.log/ts-ignore in src (new)           PASS (total hits 0, n
 ```
 
 - Issue A (migration 0015) reviewed: SECURITY DEFINER function owned by orderflow_owner with search_path = public, pg_temp; EXECUTE revoked from PUBLIC and granted only to orderflow_app; removes one (user, role) pair; last-Owner guard under an advisory lock. Delivered SQL tests 5C-S01 to S07 and API tests 5C-A01 to A11 passed; the agent added 5C-S08 (serialization) and ran a mutation check (function without the advisory lock in a disposable database: only 5C-S08 failed, 1 failed, 7 passed). Technically safe; it is a controlled exception to 'no DELETE for the app role' (AGENTS 5 and 9, architecture 8.5) and 0015 is not in plan.md section 6: formal decision PENDING (docs/proposed-changes.md).
+- Gate 3 REVIEW item 'Destructive statements in new migrations' is the DELETE inside revoke_user_role (0015 line 33): the reviewed, tested, controlled exception described above (Issue A); it is not run by the migration itself.
 
 ## I. Gate 4 - Regression / integration
 
@@ -185,8 +191,57 @@ end=2026-11-29T07:59:36+05:00 tree=0 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S5C-main head=575ab1e branch=main start=2026-11-29T08:00:04+05:00
+lint exit=0 start=2026-11-29T08:00:04+05:00 end=2026-11-29T08:00:08+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T08:00:08+05:00 end=2026-11-29T08:00:26+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T08:00:26+05:00 end=2026-11-29T08:00:34+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T08:00:34+05:00 end=2026-11-29T08:00:56+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T08:00:56+05:00 end=2026-11-29T08:01:42+05:00 Test Files  31 passed (31) | Tests  310 passed (310) | dropped orderflow_t_20261129080056_2819165 
+test:sql exit=0 start=2026-11-29T08:01:42+05:00 end=2026-11-29T08:02:00+05:00 Test Files  15 passed (15) | Tests  107 passed (107) | dropped orderflow_t_20261129080142_2821408 
+e2e-migrate-seed exit=0 orderflow_e2e: 15 applied, last 0015_role_revocation; 2 guard passes
+servers: oidc analytics api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T08:02:05+05:00 end=2026-11-29T08:06:40+05:00 1 skipped 32 passed (4.6m)  traces=33
+end=2026-11-29T08:06:42+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S5C (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S5C (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S5C (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S5C (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  31 passed (31) / Tests  310 passed (310) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  15 passed (15) / Tests  107 passed (107) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | e2e[ALL](--workers=1) exit=0 start=2026-11-29T08:02:05+05:00 end=2026-11-29T08:06:40+05:00 1 skipped 32 passed (4.6m)  traces=33 | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A01 | Integration | api/tests/users-roles.integration.test.ts: 5C-A01 only users.manage reaches user routes; writes also need CSRF | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A02 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A02 the user list searches, filters by role and pages, and shows no identity subject | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A03 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A03 the Owner grants a role: audited with the actor, replay safe, conflicting replay refused | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A04 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A04 revoking takes effect at once, is audited, and an account left with no role is signed out | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A05 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A05 Admin cannot grant or revoke the Owner role; the Owner can (scenario 32) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A06 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A06 all ten roles are assignable, and customer and staff roles are never combined (scenario 32) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A07 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A07 nobody changes their own roles; bad input is refused | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A08 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A08 the last Owner cannot lose the Owner role | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A09 | Integration | api/tests/users-roles.integration.test.ts: 5C-A09 the health panel is for Owner and Admin only and holds counts, times and switches | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A10 | Integration | api/tests/users-roles.integration.test.ts: 5C-A10 the health counters follow the data they report | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-A11 | Security/Permission | api/tests/users-roles.integration.test.ts: 5C-A11 role audit events hold identifiers only, and no code path deletes a role directly | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-U01 | Security/Permission | web/tests/unit/users.test.ts: 5C-U01 an Admin is never offered the Owner role; an Owner is | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-U02 | Security/Permission | web/tests/unit/users.test.ts: 5C-U02 a customer account is offered no staff role, a staff account no customer role | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-U03 | Security/Permission | web/tests/unit/users.test.ts: 5C-U03 an account with no role may be given any one of the ten roles | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-U04 | Integration | web/tests/unit/users.test.ts: 5C-U04 the shared combination rule agrees with the screen | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-U05 | Integration | web/tests/unit/users.test.ts: 5C-U05 request bodies are strict and health responses are validated | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S01 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S01 the app role cannot delete or truncate user_roles but can revoke through the function | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S02 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S02 the function removes one pair only and touches no other user | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S03 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S03 the read-only role and PUBLIC cannot call the function | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S04 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S04 the function is SECURITY DEFINER, owned by the owner role, with a fixed search path | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S05 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S05 the last Owner cannot lose the Owner role; with a second Owner it can (rolled back) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S08 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S08 Owner revocations are serialized: a second one waits for the first, so two Owners cannot remove each other at once | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S06 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S06 customer and staff roles still cannot be combined, also after a revoke | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel 5C-S07 | SQL contract | api/tests/sql/role-revocation.test.ts: 5C-S07 the migration is recorded | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel  | Browser E2E | web/tests/e2e/catalogue.spec.ts:30:1: 1D-E01 to E05 catalogue, photos and delivery charge | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel  | Browser E2E | web/tests/e2e/catalogue.spec.ts:131:1: 1D-E06 keyboard: product form and photo controls are reachable | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| Users and roles management (grant, revoke, Owner-role rules), Admin & Health panel  | Browser E2E | web/tests/e2e/users-health.spec.ts:48:1: Slice 5C Owner and Admin manage roles and read system health | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -204,11 +259,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/5C-admin-health -m "merge: Slice 5C users, roles and Admin and Health into main"`
+- Merge commit: `575ab1e` (2026-11-29T08:00:04+05:00), parents `ec24484 e380102`
+- Conflicts: none
+- Tag: `integrated-S5C` (annotated) on the merge commit
+- Branch frozen: tip `e380102`; recorded tip at merge `e380102`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `41570c98393d4d40482cb1d3d67e4ed6dff35e39`; retrieve with `git show integrated-S5C:plan.md`; snapshot `docs/plan-history/plan-after-S5C.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -250,7 +309,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 90a20e7, fixes f9e952a (added test 5C-S08, not a fix), merge (pending)
-- Logs: `docs/evidence/integration/logs/S5C-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S5C-branch/`
+- Commits: skeleton n/a, implementation 90a20e7, fixes f9e952a (added test 5C-S08, not a fix), merge 575ab1e
+- Logs: `docs/evidence/integration/logs/S5C-branch/`, `docs/evidence/integration/logs/S5C-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S5C-branch/`, `~/orderflow-integration-work/e2e-artifacts/S5C-main/`
 - Test ids: 5C-A01, 5C-A02, 5C-A03, 5C-A04, 5C-A05, 5C-A06, 5C-A07, 5C-A08, 5C-A09, 5C-A10, 5C-A11, 5C-U01, 5C-U02, 5C-U03, 5C-U04, 5C-U05, 5C-S01, 5C-S02, 5C-S03, 5C-S04, 5C-S05, 5C-S08, 5C-S06, 5C-S07
+
+## Slice report
+
+```text
+Slice: S5C Users, roles and Admin & Health (health panel, role grant and revoke)
+Branch: slice/5C-admin-health (tip e380102, frozen: yes)
+Implementation commit: 90a20e7
+Fix commits: f9e952a (added test 5C-S08, not a fix)
+Merge commit: 575ab1e   Tag: integrated-S5C
+Migration applied (orderflow_e2e and disposable test databases only): 0015_role_revocation
+Files applied: 34 (new=14, replace-unchanged=17, replace-with-local-change=3)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 310 passed (310); SQL exit=0, 107 passed (107); browser e2e[users-health] exit=0 1 passed (14.9s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 310 passed (310); SQL exit=0, 107 passed (107); browser e2e[ALL](--workers=1) exit=0 1 skipped 32 passed (4.6m)  traces=33
+Gates (agent checks): G1 items present; G2 see tables; G3 REVIEW items; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 9 (section N).
+Current main: 575ab1e (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```

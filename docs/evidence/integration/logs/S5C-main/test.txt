@@ -1,0 +1,60 @@
+ ✓ apps/api/tests/oidc-adapter.test.ts > Slice 1A ID token verification > 1A-11 rejects an ID token with bad signature 5ms
+ ✓ apps/api/tests/phone-search-guard.test.ts > 1E-U01 phone search guard > passes requests without a phone value straight through 12ms
+ ✓ apps/api/tests/phone-search-guard.test.ts > 1E-U01 phone search guard > refuses a phone search without order.address.read (scenario 45) 39ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U01 turnaround is shown as N/A when there is none, otherwise in days, hours and minutes (scenario 26) 3ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U02 the excluded line always names a count, singular or plural, including zero (scenario 26) 1ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U03 a custom range needs two valid dates in order and at most 366 days 1ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U04 today is the Karachi calendar day, not the UTC day 20ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U05 timestamps are written in Karachi time 1ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U06 the request schemas accept the documented shapes and refuse the rest 5ms
+ ✓ apps/web/tests/unit/reports.test.ts > Slice 5B report helpers and request shapes (FR-12) > 5B-U07 the paid-outside wording is the fixed label 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > portal parsing > only treats the exact value 'staff' as the staff portal 3ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > initializes every seeded account with the configured demo password 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts only customers, including newly created ones, in the customer portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > accepts staff and seeded customers, but not new customers, in the staff portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > rejects staff subjects for the customer portal 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > finds seeded accounts by email without case sensitivity 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed google customer identity for automatic OIDC login 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > accounts offered per portal > provides the fixed apple customer identity for automatic OIDC login 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > requires a password with at least six characters 3ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > rejects duplicate names and emails without case sensitivity 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > customer account registration > stores a newly chosen password and matches only that account password 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > customer page is branded and never contains staff accounts or wording 1ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only email and password fields in customer sign-in mode 2ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows only the account-creation form in customer sign-up mode 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > shows email sign-in and sign-up forms when mode is omitted 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > staff page uses email and password without customer sign-up 0ms
+ ✓ apps/mock-oidc/tests/accounts.test.ts > login page > escapes untrusted error content 0ms
+ ✓ apps/web/tests/unit/refunds.test.ts > Slice 5A refund application request shapes and wording (FR-11) > 5A-U01 a submission needs a reason and 1 to 50 unique lines with positive quantities, and nothing extra 8ms
+ ✓ apps/web/tests/unit/refunds.test.ts > Slice 5A refund application request shapes and wording (FR-11) > 5A-U02 a review needs a note to decline, takes amounts only with an approval, and the reference refuses account numbers 3ms
+ ✓ apps/web/tests/unit/refunds.test.ts > Slice 5A refund application request shapes and wording (FR-11) > 5A-U03 the form helpers agree with the server; the fixed wording is exact and no status reads as a completed refund 2ms
+ ✓ apps/web/tests/unit/users.test.ts > Slice 5C role helpers (scenario 32) > 5C-U01 an Admin is never offered the Owner role; an Owner is 3ms
+ ✓ apps/web/tests/unit/users.test.ts > Slice 5C role helpers (scenario 32) > 5C-U02 a customer account is offered no staff role, a staff account no customer role 1ms
+ ✓ apps/web/tests/unit/users.test.ts > Slice 5C role helpers (scenario 32) > 5C-U03 an account with no role may be given any one of the ten roles 1ms
+ ✓ apps/web/tests/unit/users.test.ts > Slice 5C role helpers (scenario 32) > 5C-U04 the shared combination rule agrees with the screen 0ms
+ ✓ apps/web/tests/unit/users.test.ts > Slice 5C role helpers (scenario 32) > 5C-U05 request bodies are strict and health responses are validated 5ms
+ ✓ apps/web/tests/unit/address.test.ts > Slice 4A address change wording and request shapes (FR-04) > 4A-U01 a queued action refused because of an open request reads as an on-hold message 3ms
+ ✓ apps/web/tests/unit/address.test.ts > Slice 4A address change wording and request shapes (FR-04) > 4A-U02 a customer request needs an order number and a real address, and nothing extra 5ms
+ ✓ apps/web/tests/unit/address.test.ts > Slice 4A address change wording and request shapes (FR-04) > 4A-U03 apply needs the order version and decline needs a reason 2ms
+ ✓ apps/web/tests/unit/cancel.test.ts > Slice 4B cancellation request shape and Needs attention labels (FR-09, FR-03) > 4B-U01 a cancel needs a version and a reason of 1 to 200 characters, and nothing extra 9ms
+ ✓ apps/web/tests/unit/cancel.test.ts > Slice 4B cancellation request shape and Needs attention labels (FR-09, FR-03) > 4B-U02 every Needs attention group has a label, in the PRD order 2ms
+ ✓ apps/api/tests/payment-simulator.test.ts > Slice 1F payment simulator fixtures > 1F-U01 the simulator signs exactly like the mock adapter 3ms
+ ✓ apps/api/tests/payment-simulator.test.ts > Slice 1F payment simulator fixtures > 1F-U02 each fixture builds the requests it promises 5ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > parses decimal strings into minor units 3ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > rejects text that is not a plain non-negative amount 2ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > adds and multiplies exactly where floats would drift 1ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats back to the two-place decimal string the API uses 1ms
+ ✓ apps/web/tests/unit/money.test.ts > 1B-W01 client money helper (BigInt minor units, no float) > formats a display amount with grouping 1ms
+ ✓ apps/api/tests/session.test.ts > Slice 1A session expiry > 1A-09 expires a valid session after twelve hours 7ms
+ ✓ apps/web/tests/unit/stock.test.ts > Slice 3 storefront availability wording (FR-15) > 3-U01 uses the fixed PRD wording for a held product 2ms
+ ✓ apps/web/tests/unit/stock.test.ts > Slice 3 storefront availability wording (FR-15) > 3-U02 says Out of stock for an out-of-stock product, held or not 0ms
+ ✓ apps/web/tests/unit/stock.test.ts > Slice 3 storefront availability wording (FR-15) > 3-U03 says nothing for an available product that is not held 0ms
+
+ Test Files  31 passed (31)
+      Tests  310 passed (310)
+   Start at  08:00:59
+   Duration  42.29s (tests 86%, import 12%, setup 1%, transform 1%)
+
+    Isolate  31 workers spawned · ~124ms startup each (spawn + environment, per file)
+             at least ~3.72s faster with isolate: false — reuses workers across files instead of one per file
+

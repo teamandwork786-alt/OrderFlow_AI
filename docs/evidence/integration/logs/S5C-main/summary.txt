@@ -1,0 +1,11 @@
+label=S5C-main head=575ab1e branch=main start=2026-11-29T08:00:04+05:00
+lint exit=0 start=2026-11-29T08:00:04+05:00 end=2026-11-29T08:00:08+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T08:00:08+05:00 end=2026-11-29T08:00:26+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T08:00:26+05:00 end=2026-11-29T08:00:34+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T08:00:34+05:00 end=2026-11-29T08:00:56+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T08:00:56+05:00 end=2026-11-29T08:01:42+05:00 Test Files  31 passed (31) | Tests  310 passed (310) | dropped orderflow_t_20261129080056_2819165 
+test:sql exit=0 start=2026-11-29T08:01:42+05:00 end=2026-11-29T08:02:00+05:00 Test Files  15 passed (15) | Tests  107 passed (107) | dropped orderflow_t_20261129080142_2821408 
+e2e-migrate-seed exit=0 orderflow_e2e: 15 applied, last 0015_role_revocation; 2 guard passes
+servers: oidc analytics api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T08:02:05+05:00 end=2026-11-29T08:06:40+05:00 1 skipped 32 passed (4.6m)  traces=33
+end=2026-11-29T08:06:42+05:00 tree=0 changed paths

@@ -1,0 +1,60 @@
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S02 status, reason and order link stay consistent 51ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S03 amount and currency are well formed 25ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S04 review fields are set together, once, and nothing else can change 42ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S05 the app role may insert and review events but never delete or truncate them 25ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S06 payment columns on orders are all set or all empty, and only with a verified payment 46ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S07 the app role can move an order to PAID and set payment fields; other order columns are refused (the address only through an open request) 59ms
+ ✓ apps/api/tests/sql/payments-constraints.test.ts > Slice 1F SQL contracts (0006_payments) > 1F-S08 the migration ships and its deploy is idempotent 8ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S01 the read-only role reads all four reporting views (scenario 62) 25ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S02 the read-only role cannot read any base table (scenario 27) 92ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S03 the read-only role cannot write, delete, truncate or create (scenario 27) 67ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S04 no view exposes a personal, payment or note column (scenario 27) 7ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S05 the views are security barriers owned by the owner role (scenario 62) 3ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S06 the read-only role holds privileges on the views only (scenario 62) 3ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S07 the application role cannot read the reporting views 31ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S08 report_dispatches_v shows the offline flag and the order dispatch time 25ms
+ ✓ apps/api/tests/sql/reporting-views.test.ts > Slice 5B SQL contracts (0014_reporting_views) > 5B-S09 report_refunds_v shows names, lines and the paid-outside record only 12ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S01 CANCELLED, the reason and the time always come together (scenario 15) 60ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S02 the reason and the time are set once, and CANCELLED has no way out (scenario 15) 103ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S03 the app role may cancel and nothing more; the read-only role may not write (scenario 15) 52ms
+ ✓ apps/api/tests/sql/cancellation.test.ts > Slice 4B SQL contracts (0012_cancellation) > 4B-S04 cancelling together with voiding an open address request clears the flag (scenario 52); migration recorded 18ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S01 only one PENDING request per product; a closed one does not block a new one (scenario 55) 57ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S02 the CHECK rules: reason length, expiry after creation, status and review fields agree 49ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S03 status moves only from PENDING and never back; the other columns are set once (scenario 56) 52ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S04 requests cannot be deleted or truncated, even by the owner role 21ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S05 grants: the app role reads, inserts and updates only the review columns; the read-only role is denied 29ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S06 the request keeps an order when one is named and allows none 8ms
+ ✓ apps/api/tests/sql/stock-requests.test.ts > Slice 3 SQL contracts (0010_stock_requests) > 3-S07 stock_hold_hours is seeded as 4 and the app role can change it but not add settings; the migration is recorded 11ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S01 the app role cannot delete or truncate user_roles but can revoke through the function 62ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S02 the function removes one pair only and touches no other user 9ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S03 the read-only role and PUBLIC cannot call the function 11ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S04 the function is SECURITY DEFINER, owned by the owner role, with a fixed search path 2ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S05 the last Owner cannot lose the Owner role; with a second Owner it can (rolled back) 6ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S08 Owner revocations are serialized: a second one waits for the first, so two Owners cannot remove each other at once 77ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S06 customer and staff roles still cannot be combined, also after a revoke 24ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S07 the migration is recorded 3ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S01 allows one row per order and refuses a second 15ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S02 requires an existing order 10ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S03 limits status to STORED or FAILED and requires an error code for FAILED 32ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S04 lets the app role update only status and error_code 33ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S05 never lets the app role delete or truncate 13ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S06 gives the read-only analytics role no access 6ms
+ ✓ apps/api/tests/sql/email-outbox.test.ts > Slice 1C email_outbox constraints > 1C-S07 refuses a FAILED row going back to STORED 6ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S01 dispatches: online by default; a device time is allowed only on an offline dispatch 91ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S02 the offline dispatch override is seeded off; the app role can change its value but not add or remove settings 9ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S03 conflict reviews: one per audit event, insert-only, immutable even for the owner role, hidden from the read-only role 53ms
+ ✓ apps/api/tests/sql/offline.test.ts > Slice 2C SQL contracts (0009_offline) > 2C-S04 the migration is recorded 8ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S01 phone_normalized is generated from the phone, digits only 38ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S02 indexes serve phone lookup, the pending queue and order-number prefixes 11ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S03 external_reference is only for manual orders and at most 100 characters 13ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S04 the app role cannot rewrite the search columns afterwards 11ms
+ ✓ apps/api/tests/sql/order-search.test.ts > Slice 1E SQL contracts (0005_order_search) > 1E-S05 the read-only role still has no access to orders 7ms
+
+ Test Files  15 passed (15)
+      Tests  107 passed (107)
+   Start at  08:01:45
+   Duration  15.43s (tests 95%, import 4%, worker 1%)
+
+    Isolate  15 workers spawned · ~114ms startup each (spawn + environment, per file)
+             at least ~1.60s faster with isolate: false — reuses workers across files instead of one per file
+
