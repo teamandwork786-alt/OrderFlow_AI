@@ -108,3 +108,7 @@ GRANT USAGE ON SEQUENCE refund_application_number_seq TO orderflow_app;
 -- service reads the four reporting views and nothing else: no base table, no
 -- sequence, no write of any kind.
 GRANT SELECT ON report_orders_v, report_order_items_v, report_dispatches_v, report_refunds_v TO orderflow_ro;
+
+-- Slice 5C (0015_role_revocation). The app role still has no DELETE on
+-- user_roles. It may call this one function to remove one role from one user.
+GRANT EXECUTE ON FUNCTION revoke_user_role(uuid, varchar) TO orderflow_app;

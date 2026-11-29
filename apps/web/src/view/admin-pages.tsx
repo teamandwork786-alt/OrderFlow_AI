@@ -4,6 +4,8 @@ import type { EmailOutboxItem } from "@orderflow/shared";
 import { useEmailOutbox } from "../controller/admin.js";
 import { usePageTitle } from "../controller/page.js";
 import type { CurrentUser } from "../model/api-client.js";
+import { HealthSection } from "./admin-health.js";
+import { UsersSection } from "./admin-users.js";
 import { OfflineConflictsSection } from "./admin-offline-conflicts.js";
 import { ProductsSection } from "./admin-products.js";
 import { StockRequestsSection } from "./admin-stock-requests.js";
@@ -11,14 +13,20 @@ import { SettingsSection } from "./admin-settings.js";
 import { PageFrame } from "./page-frame.js";
 
 const SECTIONS = [
+  { label: "Health", to: "/admin/health" },
   { label: "Products", to: "/admin/products" },
   { label: "Stock requests", to: "/admin/stock-requests" },
   { label: "Settings", to: "/admin/settings" },
   { label: "Offline sync issues", to: "/admin/offline-conflicts" },
-  { label: "Email outbox", to: "/admin/email-outbox" }
+  { label: "Email outbox", to: "/admin/email-outbox" },
+  {
+    label: "Users and roles",
+    to: "/admin/users",
+    permission: "users.manage"
+  }
 ] as const;
 
-/** Admin & Health shell. Later slices add their sections to SECTIONS. */
+/** Admin & Health shell: the status panel first, then each section. */
 export function AdminHealthPage({ user }: { user: CurrentUser }) {
   usePageTitle("Admin & Health · OrderFlow Operations");
   if (!user.permissions.includes("system.manage")) {
@@ -29,7 +37,11 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
       <main className="content admin-layout">
         <h1>Admin &amp; Health</h1>
         <nav className="admin-tabs" aria-label="Admin sections">
-          {SECTIONS.map((section) => (
+          {SECTIONS.filter(
+            (section) =>
+              !("permission" in section) ||
+              user.permissions.includes(section.permission)
+          ).map((section) => (
             <NavLink
               key={section.to}
               to={section.to}
@@ -42,7 +54,9 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
           ))}
         </nav>
         <Routes>
-          <Route index element={<Navigate to="products" replace />} />
+          <Route index element={<Navigate to="health" replace />} />
+          <Route path="health" element={<HealthSection />} />
+          <Route path="users" element={<UsersSection user={user} />} />
           <Route path="products" element={<ProductsSection />} />
           <Route path="stock-requests" element={<StockRequestsSection />} />
           <Route path="settings" element={<SettingsSection />} />
@@ -51,7 +65,7 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
             element={<OfflineConflictsSection />}
           />
           <Route path="email-outbox" element={<EmailOutboxSection />} />
-          <Route path="*" element={<Navigate to="products" replace />} />
+          <Route path="*" element={<Navigate to="health" replace />} />
         </Routes>
       </main>
     </PageFrame>

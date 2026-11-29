@@ -14,6 +14,9 @@ const eventDetails = {
   ROLE_ASSIGNED: z
     .object({ user_id: z.string().uuid(), role: z.string().min(1).max(50) })
     .strict(),
+  ROLE_REVOKED: z
+    .object({ user_id: z.string().uuid(), role: z.string().min(1).max(50) })
+    .strict(),
   ORDER_CREATED: z
     .object({
       order_id: z.string().uuid(),

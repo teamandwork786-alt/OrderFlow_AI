@@ -699,35 +699,41 @@ Notes:
 - A person rehearsing the demo path by hand on a desktop and a phone, and reading the report wording (plan human task). The browser test is a smoke test with mock data, not that rehearsal.
 - Gate decisions: none recorded.
 
----
+# Slice 5C: Users, roles and Admin & Health
 
-## Local integration results (agent)
+Branch `slice/5C-admin-health` (local sandbox; not pushed). Migration `0015_role_revocation`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker). The browser tests ran in the system Chrome.
 
-Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 310 passed in 31 files (16 new: 11 API, 5 web unit) |
+| `npm run test:sql` | 106 passed in 15 files (99 before plus 7 new) |
+| Playwright (whole suite) | 32 passed, 1 skipped (the opt-in 1E-E07 performance case). The 5C spec was also run alone: 1 passed |
 
-| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
-|---|---|---|---|---|---|
-| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |
-| S1C | main | exit 0 / 0 / 0 / 0 | 85 passed (85) | 24 passed (24) | whole suite: 19 passed |
-| S1D | branch | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | catalogue: 2 passed (6.9s) |
-| S1D | main | exit 0 / 0 / 0 / 0 | 103 passed (103) | 34 passed (34) | whole suite: 21 passed  |
-| S1E | branch | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | orders-queue: 1 skipped 1 passed (7.6s) |
-| S1E | main | exit 0 / 0 / 0 / 0 | 126 passed (126) | 39 passed (39) | whole suite: 1 skipped 22 passed  |
-| S1F | branch | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | payments: 1 passed (10.2s) |
-| S1F | main | exit 0 / 0 / 0 / 0 | 148 passed (148) | 47 passed (47) | whole suite: 1 skipped 23 passed  |
-| S2A | branch | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | checklist: 1 passed (19.4s) |
-| S2A | main | exit 0 / 0 / 0 / 0 | 161 passed (161) | 53 passed (53) | whole suite: 1 skipped 24 passed  |
-| S2B | branch | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | dispatch: 1 passed (13.7s) |
-| S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
-| S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
-| S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
-| S3 | branch | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | stock: 1 passed (25.5s) |
-| S3 | main | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | whole suite: 1 skipped 27 passed  |
-| S4A | branch | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | address-requests: 1 passed (23.7s) |
-| S4A | main | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | whole suite: 1 skipped 28 passed  |
-| S4B | branch | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | cancellation: 1 passed (25.2s) |
-| S4B | main | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | whole suite: 1 skipped 29 passed  |
-| S5A | branch | exit 0 / 0 / 0 / 0 | 268 passed (268) | 90 passed (90) | refunds: 1 passed (30.5s) |
-| S5A | main | exit 0 / 0 / 0 / 0 | 268 passed (268) | 90 passed (90) | whole suite: 1 skipped 30 passed  |
-| S5B | branch | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | reports: 1 passed (15.5s) |
-| S5B | main | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | whole suite: 1 skipped 31 passed  |
+| Test | What it proves | Result |
+|---|---|---|
+| 5C-S01 to S07 | App role cannot delete or truncate `user_roles`; the function removes one pair; the read-only role cannot run it; security definer, owner and search path; last Owner refused; customer and staff exclusion still holds; migration recorded | PASS |
+| 5C-A01 to A11 | Route access and CSRF; list search, filter, paging and no identity subject; grant with audit, replay and conflicting replay; immediate revocation and sign-out of an account with no role; Admin cannot touch Owner, Owner can; all ten roles and the customer and staff rule; own-account and bad input refused; last Owner; health access and shape; counters follow data; audit holds identifiers only | PASS |
+| 5C-U01 to U05 | Roles offered per actor and account, combination rule, strict body, health schema | PASS |
+| 5C-E01 to E08 | Browser flow in `docs/slices/SLICE_5C_CONTEXT.md`: health counters; Owner adds and removes a role; combination hidden in the screen; own row not editable; Admin has no Owner option; other staff sent away; 375, 768 and 1280 px; keyboard | PASS |
+
+Changes to earlier tests, with reasons:
+- `1D-E01` (catalogue browser test): Admin & Health now opens on Health, so the step clicks the Products tab before checking the products address.
+
+Run history, stated plainly:
+- First run of the 5C API tests: 1 of 8 failed. It was a test defect: the check that the list shows no identity subject searched the JSON for "ur-", which also matched the fixture emails. The fixture emails were renamed; the service code was not changed. The final API file has 11 tests, all passing.
+- First browser run of the 5C spec: step E01 passed and E02 failed because the demo accounts are stored with `@example.test` addresses while sign-in uses `@example.com`. The spec now searches the stored address. A second run stopped at a link name that matched two links ("Admin & Health" and "Health"); the spec now matches the exact name. The third run passed.
+- After the browser runs the demo accounts were checked: Owner, Admin and Picker hold their original single role.
+- The whole browser suite was run once after restarting the API (order creation limit); leftover test products were already hidden: 32 passed, 1 skipped.
+
+Notes:
+- The API tests create synthetic accounts in the local test database. The last-Owner test temporarily removes other Owner rows with the owner connection and puts them back in a `finally` block.
+- Revocation was tested against live sessions: a role removed by an Admin stops working on the target's next request.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and migration `0015_role_revocation` inside the containers (human task; no Docker here). Migration 0015 was applied natively with `npm run db:migrate`.
+- A person looking at the Health panel and the Users and roles screen by hand on a desktop and a phone (plan human task). The browser test is not that review.
+- Gate decisions: none recorded.

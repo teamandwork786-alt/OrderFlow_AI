@@ -178,3 +178,11 @@ export async function listEmailOutbox(
     total
   };
 }
+
+/** Health counter (FR-14): confirmation emails that failed in the last 24 hours. */
+export async function countFailedEmails24h(): Promise<number> {
+  const rows = await prisma.$queryRaw<Array<{ total: number }>>`
+    SELECT count(*)::int AS total FROM email_outbox
+     WHERE status = 'FAILED' AND created_at >= now() - interval '24 hours'`;
+  return rows[0]?.total ?? 0;
+}

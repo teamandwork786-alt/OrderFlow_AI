@@ -1005,6 +1005,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the status panel (Slice 5C, FR-14)
+     * @description Requires `system.manage` (Owner and Admin). Counts, times and switch states only: no secret, address or customer data. Never cached.
+     */
+    get: operations["getAdminHealth"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List accounts and their roles (Slice 5C)
+     * @description Requires `users.manage` (Owner and Admin). Ordered by name. The search matches name or email. The identity subject is never returned.
+     */
+    get: operations["listAdminUsers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/<built-in function id>/roles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give an account a role (Slice 5C)
+     * @description Requires `users.manage` and `X-CSRF-Token`. Idempotent on `request_id`; a role already held changes nothing. Only the Owner may grant `owner` (403 `OWNER_ROLE_RESTRICTED`). 409 `SELF_ROLE_CHANGE_NOT_ALLOWED` for your own account, 409 `ROLE_COMBINATION_NOT_ALLOWED` when a customer role would meet a staff role, 409 `IDEMPOTENCY_CONFLICT` for a reused request id. Writes a `ROLE_ASSIGNED` audit event.
+     */
+    post: operations["grantUserRole"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/<built-in function id>/roles/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a role away from an account (Slice 5C)
+     * @description Requires `users.manage` and `X-CSRF-Token`. Idempotent on `request_id`. Takes effect on the account's next request; an account left with no role is signed out and becomes a customer account at its next sign-in. Only the Owner may revoke `owner` (403 `OWNER_ROLE_RESTRICTED`); the last Owner cannot lose it (409 `LAST_OWNER`); 409 `ROLE_NOT_ASSIGNED` when the account lacks the role; 409 `SELF_ROLE_CHANGE_NOT_ALLOWED` for your own account. Writes a `ROLE_REVOKED` audit event.
+     */
+    post: operations["revokeUserRole"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1802,6 +1882,68 @@ export interface components {
         product_sku: string;
         quantity: number;
       }[];
+    };
+    AdminUser: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      email: string;
+      roles: (
+        | "owner"
+        | "admin"
+        | "staff_picker_packer"
+        | "staff_inspector"
+        | "staff_full"
+        | "cap_dispatch"
+        | "cap_delivery"
+        | "cap_report"
+        | "cap_order_intake"
+        | "customer"
+      )[];
+      /** Format: date-time */
+      created_at: string;
+    };
+    AdminUserList: {
+      items: components["schemas"]["AdminUser"][];
+      page: number;
+      page_size: number;
+      total: number;
+    };
+    RoleChangeBody: {
+      /** Format: uuid */
+      request_id: string;
+      /** @enum {string} */
+      role:
+        | "owner"
+        | "admin"
+        | "staff_picker_packer"
+        | "staff_inspector"
+        | "staff_full"
+        | "cap_dispatch"
+        | "cap_delivery"
+        | "cap_report"
+        | "cap_order_intake"
+        | "customer";
+    };
+    AdminHealth: {
+      /** Format: date-time */
+      checked_at: string;
+      /** @enum {string} */
+      database_state: "ok" | "unavailable";
+      /** Format: date-time */
+      last_payment_event_at: string | null;
+      rejected_payment_events_24h: number;
+      unreviewed_offline_issues: number;
+      open_address_requests: number;
+      active_stock_holds: number;
+      pending_stock_requests: number;
+      failed_emails_24h: number;
+      allow_offline_dispatch_override: boolean;
+      admin_can_perform_staff_tasks: boolean;
+      /** @enum {string} */
+      payment_adapter: "mock" | "none";
+      /** @enum {string} */
+      email_adapter: "mock";
     };
   };
   responses: {
@@ -3365,6 +3507,128 @@ export interface operations {
       403: components["responses"]["ApiError"];
       502: components["responses"]["ApiError"];
       503: components["responses"]["ApiError"];
+    };
+  };
+  getAdminHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The current figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminHealth"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  listAdminUsers: {
+    parameters: {
+      query?: {
+        search?: string;
+        role?:
+          | "owner"
+          | "admin"
+          | "staff_picker_packer"
+          | "staff_inspector"
+          | "staff_full"
+          | "cap_dispatch"
+          | "cap_delivery"
+          | "cap_report"
+          | "cap_order_intake"
+          | "customer";
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of accounts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  grantUserRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleChangeBody"];
+      };
+    };
+    responses: {
+      /** @description The account after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  revokeUserRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleChangeBody"];
+      };
+    };
+    responses: {
+      /** @description The account after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
     };
   };
 }

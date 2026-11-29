@@ -260,3 +260,22 @@ export async function reviewPaymentEvent(
     return { id: row.id, reviewed_at: reviewedAt.toISOString() };
   });
 }
+
+/** Health counters (FR-14): the newest payment event and rejections in 24 hours. */
+export async function paymentActivity(): Promise<{
+  last_event_at: Date | null;
+  rejected_24h: number;
+}> {
+  const rows = await prisma.$queryRaw<
+    Array<{ last_event_at: Date | null; rejected_24h: number }>
+  >`
+    SELECT max(received_at) AS last_event_at,
+           count(*) FILTER (
+             WHERE status = 'REJECTED' AND received_at >= now() - interval '24 hours'
+           )::int AS rejected_24h
+      FROM payment_events`;
+  return {
+    last_event_at: rows[0]?.last_event_at ?? null,
+    rejected_24h: rows[0]?.rejected_24h ?? 0
+  };
+}

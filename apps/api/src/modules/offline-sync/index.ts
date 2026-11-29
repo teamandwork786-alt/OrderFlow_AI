@@ -251,3 +251,14 @@ export async function reviewOfflineConflict(
     return { id: row.id, reviewed_at: review.reviewedAt.toISOString() };
   });
 }
+
+/** Health counter (FR-14): rejected offline items nobody has reviewed yet. */
+export async function countUnreviewedOfflineIssues(): Promise<number> {
+  const rows = await prisma.$queryRaw<Array<{ total: number }>>`
+    SELECT count(*)::int AS total
+      FROM audit_events a
+      LEFT JOIN offline_conflict_reviews r ON r.audit_event_id = a.id
+     WHERE a.event_type = 'OFFLINE_ACTION_REJECTED' AND a.details ? 'order_id'
+       AND r.audit_event_id IS NULL`;
+  return rows[0]?.total ?? 0;
+}
