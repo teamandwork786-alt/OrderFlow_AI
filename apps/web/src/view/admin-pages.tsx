@@ -6,11 +6,13 @@ import { usePageTitle } from "../controller/page.js";
 import type { CurrentUser } from "../model/api-client.js";
 import { OfflineConflictsSection } from "./admin-offline-conflicts.js";
 import { ProductsSection } from "./admin-products.js";
+import { StockRequestsSection } from "./admin-stock-requests.js";
 import { SettingsSection } from "./admin-settings.js";
 import { PageFrame } from "./page-frame.js";
 
 const SECTIONS = [
   { label: "Products", to: "/admin/products" },
+  { label: "Stock requests", to: "/admin/stock-requests" },
   { label: "Settings", to: "/admin/settings" },
   { label: "Offline sync issues", to: "/admin/offline-conflicts" },
   { label: "Email outbox", to: "/admin/email-outbox" }
@@ -42,6 +44,7 @@ export function AdminHealthPage({ user }: { user: CurrentUser }) {
         <Routes>
           <Route index element={<Navigate to="products" replace />} />
           <Route path="products" element={<ProductsSection />} />
+          <Route path="stock-requests" element={<StockRequestsSection />} />
           <Route path="settings" element={<SettingsSection />} />
           <Route
             path="offline-conflicts"

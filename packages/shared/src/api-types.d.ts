@@ -580,7 +580,7 @@ export interface paths {
     head?: never;
     /**
      * Change operations settings (Slice 1D)
-     * @description Requires `system.manage` and `X-CSRF-Token`. A reason is required and each changed key writes a `SETTING_CHANGED` audit event with the old value, new value and reason. Slice 1D accepts `delivery_charge_pkr` and `sla_unstarted_hours` only; later slices add their keys.
+     * @description Requires `system.manage` and `X-CSRF-Token`. A reason is required and each changed key writes a `SETTING_CHANGED` audit event with the old value, new value and reason. Slice 1D accepts `delivery_charge_pkr` and `sla_unstarted_hours`, and from Slice 3 `stock_hold_hours` (1 to 72); later slices add their keys.
      */
     patch: operations["updateOperationsSettings"];
     trace?: never;
@@ -679,6 +679,86 @@ export interface paths {
      * @description Requires `system.manage` and `X-CSRF-Token`. Writes an `OFFLINE_CONFLICT_REVIEWED` audit event. 404 for an unknown id or an event that is not a rejected offline item; 409 `ALREADY_REVIEWED`.
      */
     post: operations["reviewOfflineConflict"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{id}/out-of-stock-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a product as out of stock (Slice 3, FR-15)
+     * @description Requires `product.stock.report` (all staff profiles, Admin, Owner) and `X-CSRF-Token`. Locks the product row, closes a lapsed pending request as `EXPIRED`, then holds the product for `stock_hold_hours`. Only one pending request exists per product (409 `STOCK_REQUEST_EXISTS`). A product that is already out of stock is 409 `ALREADY_OUT_OF_STOCK`. An optional `order_id` must be an order the caller may see that contains the product (otherwise 404 or 422 `ORDER_PRODUCT_MISMATCH`). The same `request_id` and body returns the stored result; a different body under it is 409 `IDEMPOTENCY_CONFLICT`.
+     */
+    post: operations["reportOutOfStock"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/out-of-stock-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Stock requests (Slice 3, FR-15)
+     * @description Requires `product.stock.review` (Owner and Admin). `view=pending` (default) lists requests that are still `PENDING`, including lapsed ones, oldest first; `view=reviewed` lists the rest, newest first. Reporter names are for Owner and Admin only; customers never see them.
+     */
+    get: operations["listStockRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/out-of-stock-requests/{id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a stock request (Slice 3, FR-15)
+     * @description Requires `product.stock.review` and `X-CSRF-Token`. Sets the product `availability` to `OUT_OF_STOCK` and the request to `APPROVED`. A lapsed pending request can still be approved. 404 for an unknown id; 409 `REQUEST_NOT_PENDING` for one already decided or expired.
+     */
+    post: operations["approveStockRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/out-of-stock-requests/{id}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline a stock request (Slice 3, FR-15)
+     * @description Requires `product.stock.review` and `X-CSRF-Token`. A note (1 to 200 characters) is required. Lifts the hold; the product stays available. 404 for an unknown id; 409 `REQUEST_NOT_PENDING`.
+     */
+    post: operations["declineStockRequest"];
     delete?: never;
     options?: never;
     head?: never;
@@ -910,7 +990,7 @@ export interface components {
       dispatched_at: string | null;
       /** Format: date-time */
       delivered_at: string | null;
-      items: components["schemas"]["CustomerOrderItem"][];
+      items: components["schemas"]["StaffOrderItem"][];
       checklist: {
         completed_by_name: string | null;
         step_number: number;
@@ -1027,6 +1107,7 @@ export interface components {
       sla_unstarted_hours: number;
       admin_can_perform_staff_tasks: boolean;
       allow_offline_dispatch_override: boolean;
+      stock_hold_hours: number;
     };
     OfflineDispatchOverrideRequest: {
       /** Format: uuid */
@@ -1064,6 +1145,60 @@ export interface components {
     };
     OfflineSyncResponse: {
       results: components["schemas"]["OfflineSyncResult"][];
+    };
+    StaffOrderItem: {
+      /** Format: uuid */
+      product_id: string;
+      product_title: string;
+      product_sku: string;
+      quantity: number;
+      unit_price: components["schemas"]["Money"];
+      line_total: components["schemas"]["Money"];
+      /** @enum {unknown} */
+      stock_state: "OK" | "HELD" | "OUT_OF_STOCK";
+    };
+    ReportOutOfStockRequest: {
+      /** Format: uuid */
+      request_id: string;
+      /** Format: uuid */
+      order_id?: string;
+      reason?: string;
+    };
+    DeclineStockRequest: {
+      note: string;
+    };
+    StockRequest: {
+      /** Format: uuid */
+      id: string;
+      product: {
+        /** Format: uuid */
+        id: string;
+        sku: string;
+        title: string;
+      };
+      order_number: string | null;
+      reason: string | null;
+      /** @enum {unknown} */
+      status: "PENDING" | "APPROVED" | "DECLINED" | "EXPIRED";
+      /** @description PENDING and before expires_at, so the product is held. */
+      hold_active: boolean;
+      /** @description PENDING but past expires_at; ordering has resumed. */
+      lapsed: boolean;
+      /** Format: date-time */
+      expires_at: string;
+      requested_by_name: string;
+      /** Format: date-time */
+      created_at: string;
+      reviewed_by_name: string | null;
+      /** Format: date-time */
+      reviewed_at: string | null;
+      decision_note: string | null;
+    };
+    StockRequestList: {
+      items: components["schemas"]["StockRequest"][];
+      page: number;
+      page_size: number;
+      total: number;
     };
     OfflineConflict: {
       /** Format: uuid */
@@ -2075,6 +2210,7 @@ export interface operations {
         "application/json": {
           delivery_charge_pkr?: components["schemas"]["Money"];
           sla_unstarted_hours?: number;
+          stock_hold_hours?: number;
           reason: string;
         };
       };
@@ -2228,6 +2364,122 @@ export interface operations {
           };
         };
       };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  reportOutOfStock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportOutOfStockRequest"];
+      };
+    };
+    responses: {
+      /** @description The pending request */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockRequest"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+      422: components["responses"]["ApiError"];
+    };
+  };
+  listStockRequests: {
+    parameters: {
+      query?: {
+        view?: "pending" | "reviewed";
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of stock requests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockRequestList"];
+        };
+      };
+      400: components["responses"]["ApiError"];
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+    };
+  };
+  approveStockRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The decided request */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockRequest"];
+        };
+      };
+      401: components["responses"]["ApiError"];
+      403: components["responses"]["ApiError"];
+      404: components["responses"]["ApiError"];
+      409: components["responses"]["ApiError"];
+    };
+  };
+  declineStockRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeclineStockRequest"];
+      };
+    };
+    responses: {
+      /** @description The decided request */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockRequest"];
+        };
+      };
+      400: components["responses"]["ApiError"];
       401: components["responses"]["ApiError"];
       403: components["responses"]["ApiError"];
       404: components["responses"]["ApiError"];

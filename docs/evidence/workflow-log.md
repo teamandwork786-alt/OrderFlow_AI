@@ -218,6 +218,32 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 2C section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
+---
+
+# Slice 3 workflow log
+
+Date: 2026-11-28
+Branch: `slice/3-stock-requests` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0010_stock_requests`, the stock hold module (filled in; it was a stub that never held anything), the report and review workflow, `STOCK_ISSUE`, the `stock_hold_hours` setting, order line stock state, the report form, the Stock requests page, the storefront wording, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- Holds are decided only when reading, from the database clock. There is no job.
+- Report and checkout serialize on the product row (`FOR UPDATE` against `FOR SHARE`).
+- The workflow lives in a second module, `stock-requests`, so that `stock` stays a leaf that order creation and the storefront can import without a cycle; this is recorded in `docs/proposed-changes.md`.
+- Free text (the reporter's reason and the reviewer's note) is kept out of the audit trail.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Report, hold, decline and approve a product by hand on a desktop and a phone; check the storefront wording against the PRD and decide the badge wording if it should differ.
+- Decide the proposed changes dated 2026-11-28 (Slice 3 section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -233,3 +259,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S2A | delivered code unchanged, implementation commit `f14adfc` | none | 0007 strengthens orders_guard_update (epoch only increases); open items in proposed-changes.md |
 | S2B | delivered code unchanged, implementation commit `3a5b1db` | `8bf6b73` fix(2B): dialog title uses the fixed PRD text 'Dispatch order #<number>?' (test assertion now exact) | 0008 adds tracking set-once to orders_guard_update; amends 1B-A19 (delivered) |
 | S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |
+| S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |

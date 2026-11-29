@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { hasPermission } from "@orderflow/shared";
+import { hasPermission, type StaffOrder } from "@orderflow/shared";
 import { useCurrentUser } from "../controller/auth.js";
 import { useStaffOrder } from "../controller/orders.js";
 import { formatPkr, parseMoney } from "../model/money.js";
@@ -13,6 +13,7 @@ import { ChecklistSection } from "./checklist-section.js";
 import { DispatchSection } from "./dispatch-section.js";
 import { NotesSection } from "./notes-section.js";
 import { PaymentSection } from "./payment-section.js";
+import { StockReport } from "./stock-report.js";
 import { TimelineSection } from "./timeline-section.js";
 
 /**
@@ -103,6 +104,7 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
                   <th scope="col">Qty</th>
                   <th scope="col">Price</th>
                   <th scope="col">Line total</th>
+                  <th scope="col">Stock</th>
                 </tr>
               </thead>
               <tbody>
@@ -115,6 +117,17 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
                     <td>{item.quantity}</td>
                     <td>{formatPkr(parseMoney(item.unit_price))}</td>
                     <td>{formatPkr(parseMoney(item.line_total))}</td>
+                    <td>
+                      <StockCell
+                        item={item}
+                        orderId={data.id}
+                        canReport={
+                          hasPermission(permissions, "product.stock.report") &&
+                          (data.lifecycle_status === "PAID" ||
+                            data.lifecycle_status === "PREPARING")
+                        }
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -146,5 +159,32 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
         </>
       )}
     </section>
+  );
+}
+
+function StockCell({
+  item,
+  orderId,
+  canReport
+}: {
+  item: StaffOrder["items"][number];
+  orderId: string;
+  canReport: boolean;
+}) {
+  if (item.stock_state === "OUT_OF_STOCK") {
+    return <span className="pill pill-bad">Out of stock</span>;
+  }
+  if (item.stock_state === "HELD") {
+    return (
+      <span className="pill pill-bad">Held: report waiting for review</span>
+    );
+  }
+  if (!canReport) return <span className="hint-inline">In stock</span>;
+  return (
+    <StockReport
+      productId={item.product_id}
+      title={item.product_title}
+      orderId={orderId}
+    />
   );
 }

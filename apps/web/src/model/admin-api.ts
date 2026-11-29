@@ -132,6 +132,7 @@ export async function fetchSettings(): Promise<OperationsSettings> {
 export async function updateSettings(change: {
   delivery_charge_pkr?: string;
   sla_unstarted_hours?: number;
+  stock_hold_hours?: number;
   reason: string;
 }): Promise<OperationsSettings> {
   return OperationsSettingsSchema.parse(

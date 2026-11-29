@@ -89,6 +89,22 @@ Found by the AI agent while building Slice 2C. Nothing below has been applied to
 | Review marker table | The audit log is immutable, so "reviewed" is recorded in the new insert-only table `offline_conflict_reviews` with an `OFFLINE_CONFLICT_REVIEWED` audit event. Decision needed: confirm. |
 | Order creation limit and tests | The order creation limit (10 an hour per user) slows repeated browser test runs. Tests work around it; the limit itself is unchanged. Decision needed: none, noted for the human running the tests repeatedly (restart the API to reset it). |
 
+
+## 2026-11-28: Slice 3 gaps found while implementing stock requests
+
+Found by the AI agent while building Slice 3. Nothing below has been applied to `PRD.md`, `docs/architecture.md` or `AGENTS.md`. Each item needs a human decision.
+
+| Item | Detail |
+|---|---|
+| Two modules instead of one | AGENTS 5.14 puts stock-hold logic in the `stock` module and says order creation asks it. The report and review workflow needs the staff order scope (`orders`) and the product lock (`products`), and both already import `stock`, so one module would be circular. Taken for now: `stock` holds the hold decisions only (no imports), `stock-requests` holds the workflow. Decision needed: confirm, or name another split. |
+| Staff product list | FR-15 lets staff report "from the product list". The only product list is Admin & Health > Products, which needs `products.manage` (Admin and Owner). Staff profiles report from the order line. Decision needed: confirm, or add a read-only product list for staff. |
+| Report limits | A report is refused with `ALREADY_OUT_OF_STOCK` when the product is already out of stock. A hidden product can still be reported. Order lines show the report button only on paid or preparing orders. Decision needed: confirm. |
+| `stock_hold_hours` range | The PRD gives the default (4) but no range. Taken for now: whole hours from 1 to 72, changeable by Owner and Admin with a reason. Decision needed: confirm the range. |
+| Lapsed requests in the review list | A request whose hold has ended but was never closed stays in "Needs review" with "Hold ended, still to review", can still be approved or declined, and shows `EXPIRED` only after the next report closes it. Decision needed: confirm, or list it under Reviewed. |
+| Error codes | New codes: `STOCK_REQUEST_EXISTS` (PRD), `ALREADY_OUT_OF_STOCK`, `ORDER_PRODUCT_MISMATCH` (422) and `REQUEST_NOT_PENDING` (409). Decision needed: confirm the codes. |
+| `STOCK_ISSUE` and cancelled orders | The group holds only `PAID` and `PREPARING` orders, as the PRD says. Cancellation (Slice 4B) removes an order from it. Decision needed: none, noted. |
+| Review needs no `request_id` | Approve and decline use the request's own status for repeat safety (a second call is `REQUEST_NOT_PENDING`) and take no `request_id`. Decision needed: confirm. |
+
 ---
 
 ## Local integration findings (agent)

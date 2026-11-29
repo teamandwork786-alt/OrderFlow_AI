@@ -1,0 +1,24 @@
+2026-11-29T03:07:59+05:00 slice-tools.sh preview S3 (before apply, HEAD 4da70c2)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S2C/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S2C/docs/evidence/workflow-log.md)
+LOCAL-CHANGE docs/proposed-changes.md (HEAD differs from last delivered copy S2C/docs/proposed-changes.md)
+preview S3: 36 files; new=12; replace-unchanged=21; replace-with-local-change=3
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/app.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/orders/staff.ts apps/api/src/modules/products/index.ts apps/api/src/modules/settings/index.ts apps/api/src/modules/stock/index.ts apps/web/src/model/admin-api.ts apps/web/src/view/admin-pages.tsx apps/web/src/view/admin-products.tsx apps/web/src/view/admin-settings.tsx apps/web/src/view/bag-lines.tsx apps/web/src/view/order-detail-panel.tsx apps/web/src/view/quick-view.tsx apps/web/src/view/shop-page.tsx docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0010_stock_requests statements:
+6:CREATE TABLE product_stock_requests (
+32:CREATE UNIQUE INDEX product_stock_requests_one_pending
+34:CREATE INDEX product_stock_requests_status_created_idx
+38:CREATE FUNCTION product_stock_requests_guard() RETURNS trigger
+60:CREATE TRIGGER product_stock_requests_guard_update
+63:CREATE TRIGGER product_stock_requests_append_only
+66:CREATE TRIGGER product_stock_requests_no_truncate
+71:INSERT INTO system_settings (key, value)
+2026-11-29T03:08:00+05:00 apply-slice.sh S3 .
+applied S3 to .
+2026-11-29T03:08:00+05:00 slice-tools.sh postapply S3
+postapply S3: delivered files identical in working tree: yes
+changed paths: 36; manifest lines: 36; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: clean
+ 24 files changed, 939 insertions(+), 67 deletions(-)
+package files changed: none

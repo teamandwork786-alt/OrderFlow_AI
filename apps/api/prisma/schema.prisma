@@ -266,3 +266,20 @@ model OfflineConflictReview {
 
   @@map("offline_conflict_reviews")
 }
+
+model ProductStockRequest {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId    String    @map("product_id") @db.Uuid
+  orderId      String?   @map("order_id") @db.Uuid
+  requestedBy  String    @map("requested_by") @db.Uuid
+  reason       String?   @db.VarChar(200)
+  status       String    @default("PENDING") @db.VarChar(10)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  decisionNote String?   @map("decision_note") @db.VarChar(200)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)], map: "product_stock_requests_status_created_idx")
+  @@map("product_stock_requests")
+}

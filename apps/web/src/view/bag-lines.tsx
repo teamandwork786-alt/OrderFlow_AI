@@ -1,5 +1,6 @@
 import { MAX_QUANTITY } from "../model/cart.js";
 import { formatPkr, parseMoney } from "../model/money.js";
+import { availabilityText } from "../model/stock-api.js";
 import type { PricedLine } from "../controller/storefront.js";
 import { ProductPicture } from "./storefront-art.js";
 
@@ -26,7 +27,9 @@ export function BagLines({ lines, onQuantity, onRemove }: BagLinesProps) {
                 {formatPkr(parseMoney(product.price))} each
               </p>
               {blocked && (
-                <p className="sf-badge sf-badge-warn">No longer available</p>
+                <p className="sf-badge sf-badge-warn">
+                  {availabilityText(product) ?? "No longer available"}
+                </p>
               )}
               <div className="sf-qty">
                 <button

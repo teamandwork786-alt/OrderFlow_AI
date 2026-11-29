@@ -491,6 +491,49 @@ Notes:
 - Service worker behaviour on a production build served over HTTPS (the browser tests ran against the dev server).
 - Gate decisions: none recorded.
 
+
+---
+
+# Slice 3: Stock availability requests
+
+Branch `slice/3-stock-requests` (local sandbox; not pushed). Migration `0010_stock_requests`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 227 passed in 20 files (209 before this slice plus 15 API and 3 web unit) |
+| `npm run test:sql` | 72 passed in 10 files (65 before plus 7 new) |
+| Playwright (whole suite) | 27 passed, 1 skipped (the opt-in 1E-E07 performance case) |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 3-S01 to S07 | One pending request per product; CHECKs; status moves only from `PENDING`, other columns set once; no delete or truncate even for the owner role; grants; setting seeded; migration recorded | PASS |
+| 3-A01 to A15 | Permissions per role; hold and `PRODUCT_UNAVAILABLE`; replay and conflict; expiry and `EXPIRED` on the next report; approve, decline, lapsed review; validation; list views; `STOCK_ISSUE`; order lines; checkout versus report; settings; audit without text; no leak to customers | PASS |
+| 3-U01 to U03 | Storefront wording | PASS |
+| 3-E01 to E09 | Browser flow described in `docs/slices/SLICE_3_CONTEXT.md` | PASS |
+
+Changes to earlier tests, with reasons:
+- None. The staff order item shape gained `product_id` and `stock_state`, and `/settings` gained `stock_hold_hours`; no earlier assertion needed to change.
+
+Run history, stated plainly:
+- SQL and API tests passed on the first run after the implementation.
+- The first browser run failed because the report button's accessible name contained a stray space (the text and a visually hidden span); the button now has an explicit label. The second run failed because the order line refreshes at once after a report and shows "Held: report waiting for review" in place of the success message; the spec now checks that. The third run passed.
+- A full-suite run then failed in the older storefront test that counts exactly 8 products: my browser spec had left its product visible in the development database. The spec now hides its product at the end, and the leftovers were hidden with an update on synthetic rows. Two further full runs failed at order creation (1F, offline and stock setups) because the Owner's order creation limit (10 an hour) was used up by repeated runs; restarting the API resets it, and the final full run passed (27 passed, 1 skipped).
+- "Moving the clock" is done by inserting a request whose `created_at` and `expires_at` are in the past with the owner role, because `expires_at` is set once and cannot be changed after insert. No fake timers were used.
+- The serialization test (3-A12) runs a checkout and a report at the same moment on four fresh products. It proves the outcome (the report always succeeds, an order that won the race is kept, any later order is refused), not the order in which the database took the locks.
+
+Notes:
+- The browser and API tests create synthetic products and orders (names starting `E2E` or `Stock`) in the local databases. Recreate the database volume to clear them.
+- The 375 and 768 px check covers the Stock requests page. The order line column was checked at 1280 px only.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0010_stock_requests` migration inside the containers (human task; no Docker here). The migration was applied natively with `npm run db:migrate`.
+- A person reporting and reviewing a product by eye on a phone.
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -513,3 +556,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S2B | main | exit 0 / 0 / 0 / 0 | 173 passed (173) | 61 passed (61) | whole suite: 1 skipped 25 passed  |
 | S2C | branch | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | offline: 1 passed (56.4s) |
 | S2C | main | exit 0 / 0 / 0 / 0 | 209 passed (209) | 65 passed (65) | whole suite: 1 skipped 26 passed  |
+| S3 | branch | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | stock: 1 passed (25.5s) |

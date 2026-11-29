@@ -6,6 +6,7 @@ import { useCart } from "../controller/cart-store.js";
 import { usePageTitle } from "../controller/page.js";
 import { useProducts } from "../controller/storefront.js";
 import { formatPkr, parseMoney } from "../model/money.js";
+import { availabilityText } from "../model/stock-api.js";
 import { QuickView } from "./quick-view.js";
 import { ProductPicture } from "./storefront-art.js";
 import { StorefrontShell } from "./storefront-shell.js";
@@ -166,7 +167,9 @@ function ProductCard({ product, unit, onAdd, onQuickView }: ProductCardProps) {
           {unit === "cm" ? product.dimensions_cm : product.dimensions_in}
         </p>
         <p className="sf-price">{formatPkr(parseMoney(product.price))}</p>
-        {!available && <p className="sf-badge sf-badge-warn">Out of stock</p>}
+        {!available && (
+          <p className="sf-badge sf-badge-warn">{availabilityText(product)}</p>
+        )}
         <div className="sf-card-actions">
           <button
             type="button"
