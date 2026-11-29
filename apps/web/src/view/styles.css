@@ -2175,16 +2175,27 @@ h1 {
 }
 
 @media (max-width: 1100px) {
-  .stage-pipeline {
-    display: flex;
-    overflow-x: auto;
-    padding: 0.2rem 0.1rem 0.6rem;
-    scroll-snap-type: x mandatory;
+  /* All six cards stay on screen: three per row, no sideways scrolling. */
+  .stage-pipeline,
+  .frame-operations .stage-pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stage-card::after,
+  .stage-card:not(:last-child)::after {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .stage-pipeline,
+  .frame-operations .stage-pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
   }
 
   .stage-card {
-    flex: 0 0 11rem;
-    scroll-snap-align: start;
+    padding: 0.7rem 0.8rem;
   }
 }
 
