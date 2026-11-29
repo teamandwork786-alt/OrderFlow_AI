@@ -15,19 +15,27 @@ export function AdminSignInPage() {
   return (
     <PageFrame variant="operations">
       <main className="auth-panel">
-        <div className="auth-card">
-          <SignOutNotice />
-          <p className="eyebrow">Internal use</p>
-          <h1>OrderFlow Operations — Staff &amp; Admin Sign-In</h1>
-          <p className="lead">
-            Sign in with your work account to open the operations workspace.
-          </p>
-          <a className="button button-primary button-block" href={signInUrl}>
-            Sign in to Operations
-          </a>
-          <p className="hint">
-            Access depends on the permissions on your account.
-          </p>
+        <div className="auth-split">
+          <img
+            className="auth-photo"
+            src="/photos/ops-parcels.webp"
+            alt=""
+            aria-hidden="true"
+          />
+          <div className="auth-card">
+            <SignOutNotice />
+            <p className="eyebrow">Internal use</p>
+            <h1>OrderFlow Operations — Staff &amp; Admin Sign-In</h1>
+            <p className="lead">
+              Sign in with your work account to open the operations workspace.
+            </p>
+            <a className="button button-primary button-block" href={signInUrl}>
+              Sign in to Operations
+            </a>
+            <p className="hint">
+              Access depends on the permissions on your account.
+            </p>
+          </div>
         </div>
       </main>
     </PageFrame>

@@ -100,6 +100,12 @@ function Panes({
 function EmptyDetail() {
   return (
     <section className="detail-pane detail-empty" aria-label="Order detail">
+      <img
+        className="detail-empty-photo"
+        src="/photos/ops-parcels-wide.webp"
+        alt=""
+        aria-hidden="true"
+      />
       <p className="hint">Select an order to see its details.</p>
     </section>
   );

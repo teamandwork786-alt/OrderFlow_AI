@@ -29,7 +29,13 @@ export function NeedsAttentionBar({
         <button
           key={group.reason}
           type="button"
-          className={group.reason === selected ? "chip chip-active" : "chip"}
+          className={
+            group.reason === selected
+              ? "chip chip-active"
+              : group.count > 0
+                ? "chip chip-alert"
+                : "chip"
+          }
           aria-pressed={group.reason === selected}
           data-testid={`attention-${group.reason}`}
           onClick={() =>
