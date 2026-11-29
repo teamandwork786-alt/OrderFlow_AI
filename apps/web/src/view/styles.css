@@ -1400,3 +1400,461 @@ h1 {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Operations visual refresh: look only, no behaviour. Scoped to staff screens. */
+.frame-operations {
+  --page: #eef3f6;
+  --line: #d9e3ea;
+  --ink: #16232d;
+  --ink-soft: #4f6271;
+  --accent: #0e6a85;
+  --accent-strong: #0a4f64;
+  --accent-tint: #e4f2f7;
+  --ok: #1f7a4d;
+  --ok-tint: #e5f4ec;
+  --warn: #9a5b00;
+  --warn-tint: #fff4dc;
+  --shadow-sm: 0 1px 2px rgb(22 35 45 / 6%), 0 1px 3px rgb(22 35 45 / 4%);
+  --shadow-md: 0 6px 18px rgb(22 35 45 / 8%);
+}
+
+.frame-operations .site-header {
+  background: linear-gradient(100deg, #0d2a3a 0%, #12384c 55%, #0f4a5f 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset;
+}
+
+.frame-operations .brand-mark {
+  background: linear-gradient(135deg, #27a3c4, #0e6a85);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+}
+
+.frame-operations .site-header-inner,
+.frame-operations .ops-nav ul,
+.frame-operations .content {
+  width: min(100% - 2rem, 80rem);
+}
+
+.frame-operations .ops-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: saturate(1.4) blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations .ops-nav ul {
+  gap: 0.35rem;
+  padding: 0.4rem 0;
+}
+
+.frame-operations .ops-nav-link {
+  padding: 0.5rem 0.95rem;
+  border: 0;
+  border-radius: 0.55rem;
+  transition: background 0.15s ease;
+}
+
+.frame-operations .ops-nav-link:hover {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.frame-operations .ops-nav-link.is-active {
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.frame-operations .card,
+.frame-operations .queue-pane,
+.frame-operations .detail-pane {
+  border-color: var(--line);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations h1 {
+  letter-spacing: -0.015em;
+}
+
+.frame-operations .button {
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.frame-operations .button-primary {
+  box-shadow: 0 1px 2px rgb(14 106 133 / 30%);
+}
+
+.frame-operations input:not([type="checkbox"], [type="radio"], [type="file"]),
+.frame-operations select,
+.frame-operations textarea {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.frame-operations input:focus,
+.frame-operations select:focus,
+.frame-operations textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(14 106 133 / 18%);
+}
+
+.frame-operations input:focus-visible,
+.frame-operations select:focus-visible,
+.frame-operations textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Sign-in: photo beside the card on wide screens. */
+.frame-operations .auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  width: min(100%, 56rem);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: var(--shadow-md);
+}
+
+.frame-operations .auth-split .auth-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  align-self: center;
+}
+
+.auth-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 22rem;
+  object-fit: cover;
+}
+
+/* Orders: queue pane scrolls on its own so the detail stays in view. */
+.frame-operations .orders-panes {
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .frame-operations .orders-left .queue-pane {
+    position: sticky;
+    top: 4.25rem;
+    max-height: calc(100vh - 5.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.frame-operations .queue-head {
+  padding-bottom: 0.25rem;
+}
+
+.frame-operations .queue-filters {
+  gap: 0.25rem;
+  margin: 0.9rem 0 0.6rem;
+  padding: 0.25rem;
+  border-radius: 0.7rem;
+  background: var(--page);
+}
+
+.frame-operations .queue-filters .chip {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.frame-operations .queue-filters .chip:hover {
+  color: var(--ink);
+}
+
+.frame-operations .queue-filters .chip-active {
+  border-color: transparent;
+  background: #fff;
+  color: var(--accent-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations .attention {
+  gap: 0.35rem;
+  margin: 0 0 0.9rem;
+}
+
+.frame-operations .attention .chip {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.frame-operations .chip-alert {
+  border-color: #f0cf8c;
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.frame-operations .attention .chip-alert {
+  color: var(--warn);
+}
+
+.frame-operations .queue-search {
+  margin-bottom: 0.7rem;
+}
+
+.frame-operations .queue-search label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.frame-operations .queue-search .hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+}
+
+.frame-operations .queue-list {
+  gap: 0.45rem;
+}
+
+.frame-operations .queue-row {
+  gap: 0.25rem;
+  padding: 0.7rem 0.85rem;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.frame-operations .queue-row:hover {
+  border-color: #9cc6d4;
+  box-shadow: var(--shadow-md);
+}
+
+.frame-operations .queue-row-selected,
+.frame-operations .queue-row-selected:hover {
+  border-color: var(--accent);
+  background: #f5fbfd;
+  box-shadow:
+    inset 0.25rem 0 0 var(--accent),
+    var(--shadow-md);
+}
+
+.frame-operations .queue-row-top strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.frame-operations .queue-row-name {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.frame-operations .queue-row-status {
+  gap: 0.3rem;
+}
+
+.frame-operations .queue-row .pill {
+  font-size: 0.75rem;
+}
+
+.frame-operations .progress {
+  height: 0.4rem;
+  background: #e3eaef;
+}
+
+.frame-operations .progress-fill {
+  background: linear-gradient(90deg, #27a3c4, var(--accent));
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.frame-operations .progress[aria-valuenow="5"] .progress-fill {
+  background: linear-gradient(90deg, #3fb37a, var(--ok));
+}
+
+@media (min-width: 900px) {
+  .frame-operations .orders-left .pager {
+    position: sticky;
+    bottom: -1.25rem;
+    margin: 0 -1.25rem -1.25rem;
+    padding: 0.6rem 1.25rem;
+    border-top: 1px solid var(--line);
+    background: rgb(255 255 255 / 96%);
+  }
+}
+
+/* Empty detail pane with a photo. */
+.frame-operations .detail-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 2rem;
+  text-align: center;
+}
+
+.detail-empty-photo {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  aspect-ratio: 900 / 420;
+  border-radius: 0.75rem;
+  object-fit: cover;
+}
+
+/* Order detail: checklist steps read as cards. */
+.frame-operations .checklist-steps details {
+  border-radius: 0.7rem;
+  background: #fff;
+}
+
+.frame-operations .checklist-steps details[open] {
+  border-color: #9cc6d4;
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations .step-number {
+  border: 0;
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+}
+
+.frame-operations .checklist-steps summary:has(.pill-ok) .step-number {
+  background: var(--ok);
+  color: #fff;
+}
+
+/* Admin tabs as a segmented bar. */
+.frame-operations .admin-tabs {
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations .admin-tab {
+  border-color: transparent;
+  border-radius: 0.55rem;
+  font-size: 0.92rem;
+}
+
+.frame-operations .admin-tab:hover {
+  background: var(--page);
+}
+
+.frame-operations .admin-tab.is-active {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Figures: Health panel and Reports. */
+.frame-operations .health-figure,
+.frame-operations .report-card {
+  position: relative;
+  padding: 0.9rem 1rem;
+  border-radius: 0.7rem;
+  background: linear-gradient(180deg, #fff 0%, #f8fbfc 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.frame-operations .health-figure::before,
+.frame-operations .report-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 0.7rem 0 0 0.7rem;
+  background: var(--accent);
+  content: "";
+}
+
+.frame-operations .health-figure dt,
+.frame-operations .report-card-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.frame-operations .report-card-value {
+  font-size: 1.5rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.frame-operations .health-value {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tables. */
+.frame-operations .detail-table th {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.frame-operations .detail-table tbody tr:hover {
+  background: #f5f9fb;
+}
+
+@media (max-width: 760px) {
+  .frame-operations .brand {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .frame-operations .site-header .button {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.8rem;
+    white-space: nowrap;
+  }
+
+  .frame-operations .ops-nav ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .frame-operations .ops-nav-link {
+    white-space: nowrap;
+  }
+
+  .frame-operations .auth-split {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-photo {
+    min-height: 0;
+    aspect-ratio: 16 / 7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-operations .button,
+  .frame-operations .queue-row,
+  .frame-operations .progress-fill,
+  .frame-operations .ops-nav-link {
+    transition: none;
+  }
+}
