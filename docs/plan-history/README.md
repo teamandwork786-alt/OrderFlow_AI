@@ -27,3 +27,4 @@
 | `plan-after-S2A.md` | `c3ff711` (`integrated-S2A`) | `f10317c8142953a10ac6ff2bf8e08703619b978f` (v03.3) |
 | `plan-after-S2B.md` | `7324608` (`integrated-S2B`) | `05a24fcd2ee5b477a1bbba249552067da8aa9048` (v03.3) |
 | `plan-after-S2C.md` | `65f9b63` (`integrated-S2C`) | `7c7886953b575654ceb39c00a125d11bb7f2e734` (v03.3) |
+| `plan-after-S3.md` | `57694ce` (`integrated-S3`) | `a38d09af07507380c87639613dfef438c052107c` (v03.3) |
