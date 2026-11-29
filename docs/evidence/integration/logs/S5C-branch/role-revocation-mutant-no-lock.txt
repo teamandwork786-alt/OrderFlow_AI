@@ -1,0 +1,60 @@
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S01 the app role cannot delete or truncate user_roles but can revoke through the function 62ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S02 the function removes one pair only and touches no other user 7ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S03 the read-only role and PUBLIC cannot call the function 11ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S04 the function is SECURITY DEFINER, owned by the owner role, with a fixed search path 2ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S05 the last Owner cannot lose the Owner role; with a second Owner it can (rolled back) 6ms
+ × apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S08 Owner revocations are serialized: a second one waits for the first, so two Owners cannot remove each other at once 5030ms
+   → expected +0 to be 1 // Object.is equality
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S06 customer and staff roles still cannot be combined, also after a revoke 13ms
+ ✓ apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S07 the migration is recorded 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/api/tests/sql/role-revocation.test.ts > Slice 5C SQL contracts (0015_role_revocation) > 5C-S08 Owner revocations are serialized: a second one waits for the first, so two Owners cannot remove each other at once
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ apps/api/tests/sql/role-revocation.test.ts:188:10
+    186|           { timeout: 5000 }
+    187|         )
+    188|         .toBe(1);
+       |          ^
+    189|       expect(finished).toBe(false);
+    190|       await a.query("ROLLBACK");
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/api/tests/sql/role-revocation.test.ts:175:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  07:56:59
+   Duration  6.84s (tests 99%)
+

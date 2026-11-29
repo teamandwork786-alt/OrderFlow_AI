@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLE_KEYS, type RoleKey } from "./permissions.js";
 
 export const OidcClaimsSchema = z.object({
   subject: z.string().min(1).max(255),
@@ -1222,3 +1223,92 @@ export type DispatchPerformanceReport = z.infer<
 export type RefundApplicantsReport = z.infer<
   typeof RefundApplicantsReportSchema
 >;
+
+// ---------------------------------------------------------------------------
+// Slice 5C: users, roles and Admin & Health (PRD FR-14, section 2.3).
+// ---------------------------------------------------------------------------
+
+/** Plain names for the ten roles, as the screens show them. */
+export const ROLE_LABELS: Record<RoleKey, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  staff_picker_packer: "Picker and packer (steps 1 and 2)",
+  staff_inspector: "Inspector (steps 3 to 5)",
+  staff_full: "Full staff (steps 1 to 5)",
+  cap_dispatch: "Dispatch capability",
+  cap_delivery: "Delivery capability",
+  cap_report: "Report capability",
+  cap_order_intake: "Order intake capability",
+  customer: "Customer"
+};
+
+export const RoleKeySchema = z.enum(ROLE_KEYS as [RoleKey, ...RoleKey[]]);
+
+/** The Owner role: only an Owner may grant or revoke it. */
+export const OWNER_ROLE: RoleKey = "owner";
+
+/**
+ * Customer accounts and staff accounts are separate (PRD 2.4). A role may be
+ * added to an account only if it stays on one side of that line.
+ */
+export function roleCombinationProblem(
+  held: readonly string[],
+  adding: string
+): string | null {
+  if (held.includes(adding)) return null;
+  if (adding === "customer" && held.length > 0) {
+    return "The Customer role cannot be added to an account that has staff roles.";
+  }
+  if (adding !== "customer" && held.includes("customer")) {
+    return "A staff role cannot be added to a customer account.";
+  }
+  return null;
+}
+
+export const AdminUserSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string(),
+  roles: z.array(RoleKeySchema),
+  created_at: z.iso.datetime({ offset: true })
+});
+
+export const AdminUserListSchema = z.object({
+  items: z.array(AdminUserSchema),
+  page: z.number().int(),
+  page_size: z.number().int(),
+  total: z.number().int()
+});
+
+export const AdminUserQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  role: RoleKeySchema.optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+export const RoleChangeBodySchema = z
+  .object({ request_id: z.uuid(), role: RoleKeySchema })
+  .strict();
+
+export const AdminHealthSchema = z.object({
+  checked_at: z.iso.datetime({ offset: true }),
+  database_state: z.enum(["ok", "unavailable"]),
+  last_payment_event_at: z.iso.datetime({ offset: true }).nullable(),
+  rejected_payment_events_24h: z.number().int().nonnegative(),
+  unreviewed_offline_issues: z.number().int().nonnegative(),
+  open_address_requests: z.number().int().nonnegative(),
+  active_stock_holds: z.number().int().nonnegative(),
+  pending_stock_requests: z.number().int().nonnegative(),
+  failed_emails_24h: z.number().int().nonnegative(),
+  allow_offline_dispatch_override: z.boolean(),
+  admin_can_perform_staff_tasks: z.boolean(),
+  payment_adapter: z.enum(["mock", "none"]),
+  email_adapter: z.enum(["mock"])
+});
+
+export type AdminUser = z.infer<typeof AdminUserSchema>;
+export type AdminUserList = z.infer<typeof AdminUserListSchema>;
+export type AdminUserQuery = z.infer<typeof AdminUserQuerySchema>;
+export type RoleChangeBody = z.infer<typeof RoleChangeBodySchema>;
+export type AdminHealth = z.infer<typeof AdminHealthSchema>;

@@ -36,6 +36,8 @@ test("1D-E01 to E05 catalogue, photos and delivery charge", async ({
 
   await test.step("1D-E01 Owner adds a product", async () => {
     await page.getByRole("link", { name: "Admin & Health" }).click();
+    await expect(page).toHaveURL(/\/admin\/health$/);
+    await page.getByRole("link", { name: "Products" }).click();
     await expect(page).toHaveURL(/\/admin\/products$/);
     const form = page.getByRole("form", { name: "New product" });
     await form.getByLabel("Title").fill(title);

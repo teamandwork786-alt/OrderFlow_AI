@@ -310,3 +310,24 @@ export function declineStockRequest(
     correlationId
   );
 }
+
+/**
+ * Health counters (FR-14). A hold is active while the request is pending and
+ * has not lapsed; a pending request is any not yet decided, the same list the
+ * Stock requests screen shows first.
+ */
+export async function stockRequestCounts(): Promise<{
+  active_holds: number;
+  pending_requests: number;
+}> {
+  const rows = await prisma.$queryRaw<
+    Array<{ active_holds: number; pending_requests: number }>
+  >`
+    SELECT count(*) FILTER (WHERE status = 'PENDING' AND expires_at > now())::int AS active_holds,
+           count(*) FILTER (WHERE status = 'PENDING')::int AS pending_requests
+      FROM product_stock_requests`;
+  return {
+    active_holds: rows[0]?.active_holds ?? 0,
+    pending_requests: rows[0]?.pending_requests ?? 0
+  };
+}

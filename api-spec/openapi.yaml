@@ -2079,6 +2079,171 @@ paths:
           $ref: "#/components/responses/ApiError"
         "503":
           $ref: "#/components/responses/ApiError"
+  /api/v1/admin/health:
+    get:
+      operationId: getAdminHealth
+      summary: Read the status panel (Slice 5C, FR-14)
+      description: >-
+        Requires `system.manage` (Owner and Admin). Counts, times and switch
+        states only: no secret, address or customer data. Never cached.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The current figures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminHealth"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: List accounts and their roles (Slice 5C)
+      description: >-
+        Requires `users.manage` (Owner and Admin). Ordered by name. The search
+        matches name or email. The identity subject is never returned.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum:
+              [
+                owner,
+                admin,
+                staff_picker_packer,
+                staff_inspector,
+                staff_full,
+                cap_dispatch,
+                cap_delivery,
+                cap_report,
+                cap_order_intake,
+                customer
+              ]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: A page of accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/users/<built-in function id>/roles:
+    post:
+      operationId: grantUserRole
+      summary: Give an account a role (Slice 5C)
+      description: >-
+        Requires `users.manage` and `X-CSRF-Token`. Idempotent on
+        `request_id`; a role already held changes nothing. Only the Owner may
+        grant `owner` (403 `OWNER_ROLE_RESTRICTED`). 409
+        `SELF_ROLE_CHANGE_NOT_ALLOWED` for your own account, 409
+        `ROLE_COMBINATION_NOT_ALLOWED` when a customer role would meet a staff
+        role, 409 `IDEMPOTENCY_CONFLICT` for a reused request id. Writes a
+        `ROLE_ASSIGNED` audit event.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleChangeBody"
+      responses:
+        "200":
+          description: The account after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/admin/users/<built-in function id>/roles/revoke:
+    post:
+      operationId: revokeUserRole
+      summary: Take a role away from an account (Slice 5C)
+      description: >-
+        Requires `users.manage` and `X-CSRF-Token`. Idempotent on
+        `request_id`. Takes effect on the account's next request; an account
+        left with no role is signed out and becomes a customer account at its
+        next sign-in. Only the Owner may revoke `owner` (403
+        `OWNER_ROLE_RESTRICTED`); the last Owner cannot lose it (409
+        `LAST_OWNER`); 409 `ROLE_NOT_ASSIGNED` when the account lacks the role;
+        409 `SELF_ROLE_CHANGE_NOT_ALLOWED` for your own account. Writes a
+        `ROLE_REVOKED` audit event.
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleChangeBody"
+      responses:
+        "200":
+          description: The account after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
 components:
   securitySchemes:
     sessionCookie:
@@ -3579,6 +3744,93 @@ components:
                 type: string
               quantity:
                 type: integer
+    AdminUser:
+      type: object
+      required: [id, name, email, roles, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              [
+                owner,
+                admin,
+                staff_picker_packer,
+                staff_inspector,
+                staff_full,
+                cap_dispatch,
+                cap_delivery,
+                cap_report,
+                cap_order_intake,
+                customer
+              ]
+        created_at: { type: string, format: date-time }
+    AdminUserList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        page: { type: integer }
+        page_size: { type: integer }
+        total: { type: integer }
+    RoleChangeBody:
+      type: object
+      additionalProperties: false
+      required: [request_id, role]
+      properties:
+        request_id: { type: string, format: uuid }
+        role:
+          type: string
+          enum:
+            [
+              owner,
+              admin,
+              staff_picker_packer,
+              staff_inspector,
+              staff_full,
+              cap_dispatch,
+              cap_delivery,
+              cap_report,
+              cap_order_intake,
+              customer
+            ]
+    AdminHealth:
+      type: object
+      required:
+        - checked_at
+        - database_state
+        - last_payment_event_at
+        - rejected_payment_events_24h
+        - unreviewed_offline_issues
+        - open_address_requests
+        - active_stock_holds
+        - pending_stock_requests
+        - failed_emails_24h
+        - allow_offline_dispatch_override
+        - admin_can_perform_staff_tasks
+        - payment_adapter
+        - email_adapter
+      properties:
+        checked_at: { type: string, format: date-time }
+        database_state: { type: string, enum: [ok, unavailable] }
+        last_payment_event_at: { type: [string, "null"], format: date-time }
+        rejected_payment_events_24h: { type: integer, minimum: 0 }
+        unreviewed_offline_issues: { type: integer, minimum: 0 }
+        open_address_requests: { type: integer, minimum: 0 }
+        active_stock_holds: { type: integer, minimum: 0 }
+        pending_stock_requests: { type: integer, minimum: 0 }
+        failed_emails_24h: { type: integer, minimum: 0 }
+        allow_offline_dispatch_override: { type: boolean }
+        admin_can_perform_staff_tasks: { type: boolean }
+        payment_adapter: { type: string, enum: [mock, none] }
+        email_adapter: { type: string, enum: [mock] }
   responses:
     ApiError:
       description: Request failed

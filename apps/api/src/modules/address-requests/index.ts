@@ -530,3 +530,10 @@ export async function voidOpenAddressRequest(
   });
   return true;
 }
+
+/** Health counter (FR-14): address change requests still waiting for a decision. */
+export async function countOpenAddressRequests(): Promise<number> {
+  const rows = await prisma.$queryRaw<Array<{ total: number }>>`
+    SELECT count(*)::int AS total FROM address_change_requests WHERE status = 'OPEN'`;
+  return rows[0]?.total ?? 0;
+}

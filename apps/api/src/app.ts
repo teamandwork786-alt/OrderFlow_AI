@@ -102,7 +102,10 @@ export function createApp(options: AppOptions = {}): Application {
   app.use("/api/v1", createStorefrontRouter());
   app.use("/api/v1", createOrdersRouter());
   app.use("/api/v1", createPaymentsRouter(paymentAdapter));
-  app.use("/api/v1", createAdminRouter());
+  app.use(
+    "/api/v1",
+    createAdminRouter({ paymentAdapter: paymentAdapter ? "mock" : undefined })
+  );
   app.use("/api/v1", createStockRouter());
   app.use("/api/v1", createRefundsRouter());
   app.use("/api/v1", createReportsRouter());

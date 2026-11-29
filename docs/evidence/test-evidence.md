@@ -699,6 +699,45 @@ Notes:
 - A person rehearsing the demo path by hand on a desktop and a phone, and reading the report wording (plan human task). The browser test is a smoke test with mock data, not that rehearsal.
 - Gate decisions: none recorded.
 
+# Slice 5C: Users, roles and Admin & Health
+
+Branch `slice/5C-admin-health` (local sandbox; not pushed). Migration `0015_role_revocation`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker). The browser tests ran in the system Chrome.
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 310 passed in 31 files (16 new: 11 API, 5 web unit) |
+| `npm run test:sql` | 106 passed in 15 files (99 before plus 7 new) |
+| Playwright (whole suite) | 32 passed, 1 skipped (the opt-in 1E-E07 performance case). The 5C spec was also run alone: 1 passed |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 5C-S01 to S07 | App role cannot delete or truncate `user_roles`; the function removes one pair; the read-only role cannot run it; security definer, owner and search path; last Owner refused; customer and staff exclusion still holds; migration recorded | PASS |
+| 5C-A01 to A11 | Route access and CSRF; list search, filter, paging and no identity subject; grant with audit, replay and conflicting replay; immediate revocation and sign-out of an account with no role; Admin cannot touch Owner, Owner can; all ten roles and the customer and staff rule; own-account and bad input refused; last Owner; health access and shape; counters follow data; audit holds identifiers only | PASS |
+| 5C-U01 to U05 | Roles offered per actor and account, combination rule, strict body, health schema | PASS |
+| 5C-E01 to E08 | Browser flow in `docs/slices/SLICE_5C_CONTEXT.md`: health counters; Owner adds and removes a role; combination hidden in the screen; own row not editable; Admin has no Owner option; other staff sent away; 375, 768 and 1280 px; keyboard | PASS |
+
+Changes to earlier tests, with reasons:
+- `1D-E01` (catalogue browser test): Admin & Health now opens on Health, so the step clicks the Products tab before checking the products address.
+
+Run history, stated plainly:
+- First run of the 5C API tests: 1 of 8 failed. It was a test defect: the check that the list shows no identity subject searched the JSON for "ur-", which also matched the fixture emails. The fixture emails were renamed; the service code was not changed. The final API file has 11 tests, all passing.
+- First browser run of the 5C spec: step E01 passed and E02 failed because the demo accounts are stored with `@example.test` addresses while sign-in uses `@example.com`. The spec now searches the stored address. A second run stopped at a link name that matched two links ("Admin & Health" and "Health"); the spec now matches the exact name. The third run passed.
+- After the browser runs the demo accounts were checked: Owner, Admin and Picker hold their original single role.
+- The whole browser suite was run once after restarting the API (order creation limit); leftover test products were already hidden: 32 passed, 1 skipped.
+
+Notes:
+- The API tests create synthetic accounts in the local test database. The last-Owner test temporarily removes other Owner rows with the owner connection and puts them back in a `finally` block.
+- Revocation was tested against live sessions: a role removed by an Admin stops working on the target's next request.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and migration `0015_role_revocation` inside the containers (human task; no Docker here). Migration 0015 was applied natively with `npm run db:migrate`.
+- A person looking at the Health panel and the Users and roles screen by hand on a desktop and a phone (plan human task). The browser test is not that review.
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -731,3 +770,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S5A | main | exit 0 / 0 / 0 / 0 | 268 passed (268) | 90 passed (90) | whole suite: 1 skipped 30 passed  |
 | S5B | branch | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | reports: 1 passed (15.5s) |
 | S5B | main | exit 0 / 0 / 0 / 0 | 294 passed (294) | 99 passed (99) | whole suite: 1 skipped 31 passed  |
+| S5C | branch | exit 0 / 0 / 0 / 0 | 310 passed (310) | 107 passed (107) | users-health: 1 passed (14.9s) |

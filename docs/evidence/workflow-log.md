@@ -349,6 +349,30 @@ Human follow-up:
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
 
+# Slice 5C workflow log
+
+Date: 2026-11-28
+Branch: `slice/5C-admin-health` (local sandbox; not pushed)
+Mode: AFK for the screens, HITL for the role rules. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL cases: `0015_role_revocation` (the `revoke_user_role` function with the last-Owner guard, and its grant), the users module (list, grant, revoke, idempotency, audit), the health module that gathers counters exposed by the modules that own them, four admin routes, shared schemas, OpenAPI, the Health landing and Users and roles screens, and a browser spec.
+
+Notable points:
+- The plan said 5C needs no migration, but the application role cannot delete from `user_roles`, so removing a role needs a controlled database function. This is recorded in `docs/proposed-changes.md` for a human decision; it was not hidden.
+- The service and the database both enforce the last-Owner rule and the customer and staff rule; the tests check the database side alone (SQL) and the service side (API).
+- Two defects were test defects: the first list test searched the JSON for the text "ur-", which also matched the test emails; the fixture emails were renamed. The first browser run looked for demo accounts by their sign-in address (`@example.com`) while the database stores `@example.test`; the spec now searches the stored address.
+- The Admin & Health landing changed from Products to Health, so one earlier browser step (`1D-E01`) now clicks the Products tab first.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Look at the Health panel and the Users and roles screen by hand (desktop and phone).
+- Decide the proposed changes dated 2026-11-28 (Slice 5C section).
+- Docker only: migration 0015 was not run in containers.
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -369,3 +393,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |
 | S5A | delivered code unchanged, implementation commit `6f3fa91` | `ea50eb1` re-applies the 2C offline test fix; `72ccaf3` fix(5A): refunds SQL test creates its own product | Refund labels exact; no REFUNDED status; no money movement |
 | S5B | delivered code unchanged, implementation commit `a4a6d4f` | none | Analytics isolated (read-only role, views only, constant-time secret, no host port); demo path test 5B-E01..E07 |
+| S5C | delivered code unchanged, implementation commit `90a20e7` | none (added test `f9e952a` 5C-S08) | Issue A reviewed: technically safe, decision on the 'no DELETE' exception PENDING |

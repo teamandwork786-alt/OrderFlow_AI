@@ -1,11 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  AdminUserQuerySchema,
   OfflineConflictQuerySchema,
+  RoleChangeBodySchema,
   CreateProductBodySchema,
   UpdateProductBodySchema,
   UpdateProductImageBodySchema
 } from "@orderflow/shared";
+import { getAdminHealth } from "../../modules/health/index.js";
+import { grantRole, listUsers, revokeRole } from "../../modules/users/index.js";
 import { requireCsrf } from "../middleware/require-csrf.js";
 import { requirePermission } from "../middleware/require-permission.js";
 import { requireSession } from "../middleware/require-session.js";
@@ -32,7 +36,7 @@ const PagingSchema = z.object({
 const IdSchema = z.uuid();
 
 function actorOf(response: {
-  locals: { authenticated?: { actor: { id: string } } };
+  locals: { authenticated?: { actor: { id: string; roles: string[] } } };
 }) {
   const context = response.locals.authenticated;
   if (!context) {
@@ -42,8 +46,73 @@ function actorOf(response: {
 }
 
 /** Admin & Health routes. Each carries its own permission key. */
-export function createAdminRouter(): Router {
+export function createAdminRouter(
+  options: { paymentAdapter?: "mock" | undefined } = {}
+): Router {
   const router = Router();
+
+  // Status panel (FR-14): counts, times and switch states only.
+  router.get(
+    "/admin/health",
+    requireSession,
+    requirePermission("system.manage"),
+    async (_request, response) => {
+      response
+        .setHeader("Cache-Control", "no-store")
+        .json(await getAdminHealth({ paymentAdapter: options.paymentAdapter }));
+    }
+  );
+
+  // Users and roles (PRD 2.3, 2.4). Names and emails are shown only to those
+  // who hold `users.manage`, and are never written to a log.
+  router.get(
+    "/admin/users",
+    requireSession,
+    requirePermission("users.manage"),
+    async (request, response) => {
+      const query = AdminUserQuerySchema.parse(request.query);
+      const { items, total } = await listUsers(query);
+      response
+        .setHeader("Cache-Control", "no-store")
+        .json({ items, page: query.page, page_size: query.page_size, total });
+    }
+  );
+
+  router.post(
+    "/admin/users/:id/roles",
+    requireSession,
+    requireCsrf,
+    requirePermission("users.manage"),
+    async (request, response) => {
+      const body = RoleChangeBodySchema.parse(request.body);
+      response.json(
+        await grantRole(
+          actorOf(response),
+          String(request.params.id),
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  router.post(
+    "/admin/users/:id/roles/revoke",
+    requireSession,
+    requireCsrf,
+    requirePermission("users.manage"),
+    async (request, response) => {
+      const body = RoleChangeBodySchema.parse(request.body);
+      response.json(
+        await revokeRole(
+          actorOf(response),
+          String(request.params.id),
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
 
   router.get(
     "/admin/email-outbox",

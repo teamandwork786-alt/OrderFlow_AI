@@ -1,0 +1,11 @@
+label=S5C-branch head=f9e952a branch=slice/5C-admin-health start=2026-11-29T07:57:25+05:00
+lint exit=0 start=2026-11-29T07:57:25+05:00 end=2026-11-29T07:57:29+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:57:29+05:00 end=2026-11-29T07:57:46+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:57:46+05:00 end=2026-11-29T07:57:52+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:57:52+05:00 end=2026-11-29T07:58:09+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:58:10+05:00 end=2026-11-29T07:58:54+05:00 Test Files  31 passed (31) | Tests  310 passed (310) | dropped orderflow_t_20261129075810_2811321 
+test:sql exit=0 start=2026-11-29T07:58:54+05:00 end=2026-11-29T07:59:13+05:00 Test Files  15 passed (15) | Tests  107 passed (107) | dropped orderflow_t_20261129075854_2813440 
+e2e-migrate-seed exit=0 orderflow_e2e: 15 applied, last 0015_role_revocation; 2 guard passes
+servers: oidc analytics api web ready=1 after 3s
+e2e[users-health] exit=0 start=2026-11-29T07:59:18+05:00 end=2026-11-29T07:59:33+05:00 1 passed (14.9s)  traces=1
+end=2026-11-29T07:59:36+05:00 tree=0 changed paths
