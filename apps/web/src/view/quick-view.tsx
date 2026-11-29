@@ -48,7 +48,7 @@ export function QuickView({ product, unit, onAdd, onClose }: QuickViewProps) {
               alt={product.title}
             />
           ) : (
-            <CategoryTile category={product.category} />
+            <CategoryTile category={product.category} title={product.title} />
           )}
           {product.images.length > 1 && (
             <div className="sf-thumbs" role="group" aria-label="Photos">
