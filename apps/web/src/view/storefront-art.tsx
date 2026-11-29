@@ -1,4 +1,4 @@
-/** Inline SVG artwork. No icon library. Real photos replace the tile when a product has them (Slice 1D). */
+/** Brand mark (inline SVG) and product pictures: uploaded photos first, bundled stock photos otherwise. */
 import type { StorefrontProduct } from "@orderflow/shared";
 import { imageUrl } from "../model/storefront-api.js";
 
@@ -27,70 +27,69 @@ export function BotanicalMark({ size = 28 }: { size?: number }) {
   );
 }
 
-const PALETTE: Record<string, { bg: string; fg: string }> = {
-  Mirrors: { bg: "#EFE6D8", fg: "#8A6A2F" },
-  Lamps: { bg: "#F1E9DF", fg: "#B4532A" },
-  "Vases & Glass": { bg: "#F0E8DC", fg: "#A36A2E" },
-  "Artificial Plants": { bg: "#E5EAE1", fg: "#4A5D4E" }
+/**
+ * Stock photographs bundled with the web app (Unsplash License, free to use),
+ * shown until an Admin uploads the product's own photos (Slice 1D).
+ */
+const STOCK_BY_TITLE: Record<string, string> = {
+  "Wavy Full-Length Golden Arch Mirror": "golden-arch-mirror",
+  "Arched Brass Vanity Table Mirror": "brass-vanity-mirror",
+  "Pleated Linen & Ceramic Table Lamp": "linen-table-lamp",
+  "Sculptural Rattan & Brass Floor Lamp": "rattan-floor-lamp",
+  "Crushed Glass & Gold Leaf Statement Vase": "statement-vase",
+  "Amber Fluted Borosilicate Hurricane Vase": "hurricane-vase",
+  "Fiddle Leaf Fig in Textured Terracotta Pot": "fiddle-leaf-fig",
+  "Trailing Olive Branch Ceramic Planter": "olive-planter"
 };
 
-export function CategoryTile({ category }: { category: string }) {
-  const colours = PALETTE[category] ?? { bg: "#F3EFEA", fg: "#4A5D4E" };
+const STOCK_BY_CATEGORY: Record<string, string> = {
+  Mirrors: "golden-arch-mirror",
+  Lamps: "evening-lamp",
+  "Vases & Glass": "statement-vase",
+  "Artificial Plants": "fig-in-pot"
+};
+
+export const HERO_PHOTO = "/photos/hero.webp";
+
+function stockPhoto(category: string, title?: string): string {
+  const name =
+    (title && STOCK_BY_TITLE[title]) ??
+    STOCK_BY_CATEGORY[category] ??
+    "fig-in-pot";
+  return `/photos/${name}.webp`;
+}
+
+/** A real stock photograph for a product that has no uploaded photo yet. */
+export function CategoryTile({
+  category,
+  title
+}: {
+  category: string;
+  title?: string;
+}) {
   return (
-    <svg
-      className="tile-art"
-      viewBox="0 0 200 200"
-      role="img"
-      aria-label={`${category} illustration`}
-      style={{ background: colours.bg, color: colours.fg }}
-    >
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      >
-        {category === "Mirrors" && (
-          <>
-            <path d="M70 160V72c0-26 60-26 60 0v88Z" />
-            <path d="M80 150V76c0-18 40-18 40 0v74" opacity=".5" />
-          </>
-        )}
-        {category === "Lamps" && (
-          <>
-            <path d="M70 70h60l14 50H56Z" />
-            <path d="M100 120v34M80 160h40" />
-          </>
-        )}
-        {category === "Vases & Glass" && (
-          <>
-            <path d="M88 44h24M92 44c0 22-26 30-26 62 0 28 14 50 34 50s34-22 34-50c0-32-26-40-26-62" />
-            <path d="M82 112c10 6 26 6 36 0" opacity=".5" />
-          </>
-        )}
-        {category === "Artificial Plants" && (
-          <>
-            <path d="M100 150V70" />
-            <path d="M100 118c-22 0-30-14-30-28 18 0 30 10 30 28Zm0-24c22 0 30-14 30-28-18 0-30 10-30 28Z" />
-            <path d="M76 150h48l-6 28H82Z" />
-          </>
-        )}
-        {!PALETTE[category] && <circle cx="100" cy="100" r="40" />}
-      </g>
-    </svg>
+    <img
+      className="tile-art tile-photo"
+      src={stockPhoto(category, title)}
+      alt={title ?? category}
+      loading="lazy"
+      decoding="async"
+    />
   );
 }
 
-/** The product's first photo, or the category tile when it has none. */
+/** The product's first uploaded photo, or a stock photograph when it has none. */
 export function ProductPicture({ product }: { product: StorefrontProduct }) {
   const first = product.images[0];
-  if (!first) return <CategoryTile category={product.category} />;
+  if (!first)
+    return <CategoryTile category={product.category} title={product.title} />;
   return (
     <img
       className="tile-art tile-photo"
       src={imageUrl(first.path)}
       alt={product.title}
       loading="lazy"
+      decoding="async"
     />
   );
 }
