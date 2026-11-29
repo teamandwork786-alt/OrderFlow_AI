@@ -1,6 +1,6 @@
 # S2C: Offline mode with cache, queue, sync and Owner dispatch override
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T03:07:49+05:00, phase: main). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T08:16:42+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -16,8 +16,8 @@ Integration record written by the Claude Code agent from real command output (ge
 | Implementation commit | `e6e7580` |
 | Fix commits | `955e2f5`, `395d61d` |
 | Branch evidence commit | `4b69138` |
-| Merge commit | `65f9b63` |
-| Tag | `integrated-S2C` (annotated) |
+| Merge commit | `b74fabb` |
+| Tag | `integrated-S2C` (annotated) on `65f9b63` - tagged by mistake on 65f9b63, the evidence commit right after the merge (its only parent is the merge b74fabb; it differs from the merge only in docs/evidence and docs/proposed-changes.md, no code and no plan.md change). Cause: finish-main.sh tagged HEAD after an extra evidence commit. Tags are never moved or deleted, so it stays; found and recorded 2026-11-29T08:17+05:00. |
 | Migration | `0009_offline` |
 
 ## B. Gate 1 - Slice Readiness
@@ -68,6 +68,7 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T03:06:30+05:00 | Main whole-suite attempts 1 and 2 failed; diagnosis; attempt 3 passed | Gate 4 | verify-all.sh S2C-main ALL (default workers), then E2E_EXTRA=--workers=1 twice, plus the offline spec alone twice | attempt 1: 2 timeouts (load); attempt 2: 1 intermittent offline failure; solo x2 pass; attempt 3: 26 passed, 1 skipped |
 | 2026-11-29T03:07:48+05:00 | Annotated tag integrated-S2C on merge 65f9b63 | Prompt 04 step 10 | git tag -a integrated-S2C 65f9b63 | tag -> 65f9b63 |
 | 2026-11-29T03:07:48+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S2C 299f865 | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T08:16:42+05:00 | Recorded later: integrated-S2C points at 65f9b63, not at the merge b74fabb | Final Git verification found the wrong target | git for-each-ref refs/tags; git log -1 b74fabb 65f9b63; git diff --stat b74fabb 65f9b63 | 65f9b63 = evidence commit after the merge (only parent b74fabb; docs only); tag not moved (rule); records corrected; finish-main.sh now tags the latest merge commit |
 
 ## F. Apply details
 
@@ -276,9 +277,9 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 ## L. Integration evidence
 
 - Merge command: `git merge --no-ff slice/2C-offline -m "merge: Slice 2C offline mode with cache, queue, sync and Owner dispatch override into main"`
-- Merge commit: `65f9b63` (2026-11-29T03:07:48+05:00), parents `b74fabb`
+- Merge commit: `b74fabb` (2026-11-29T02:44:01+05:00), parents `299f865 4b69138`
 - Conflicts: none
-- Tag: `integrated-S2C` (annotated) on the merge commit
+- Tag: `integrated-S2C` (annotated) on `65f9b63` - NOT the merge commit: tagged by mistake on 65f9b63, the evidence commit right after the merge (its only parent is the merge b74fabb; it differs from the merge only in docs/evidence and docs/proposed-changes.md, no code and no plan.md change). Cause: finish-main.sh tagged HEAD after an extra evidence commit. Tags are never moved or deleted, so it stays; found and recorded 2026-11-29T08:17+05:00.
 - Branch frozen: tip `4b69138`; recorded tip at merge `4b69138`; unchanged
 
 ## M. Context updates
@@ -319,7 +320,7 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation e6e7580, fixes 955e2f5 395d61d, merge 65f9b63
+- Commits: skeleton n/a, implementation e6e7580, fixes 955e2f5 395d61d, merge b74fabb
 - Logs: `docs/evidence/integration/logs/S2C-branch/`, `docs/evidence/integration/logs/S2C-main/`
 - Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S2C-branch/`, `~/orderflow-integration-work/e2e-artifacts/S2C-main/`
 - Test ids: 2C-A01, 2C-A02, 2C-A03, 2C-A04, 2C-A05, 2C-A06, 2C-A07, 2C-A08, 2C-A09, 2C-A10, 2C-A11, 2C-A12, 2C-A13, 2C-A14, 2C-A15, 2C-A16, 2C-S01, 2C-S02, 2C-S03, 2C-S04, 2C-E01
@@ -331,7 +332,7 @@ Slice: S2C Offline mode with cache, queue, sync and Owner dispatch override
 Branch: slice/2C-offline (tip 4b69138, frozen: yes)
 Implementation commit: e6e7580
 Fix commits: 955e2f5 395d61d
-Merge commit: 65f9b63   Tag: integrated-S2C
+Merge commit: b74fabb   Tag: integrated-S2C
 Migration applied (orderflow_e2e and disposable test databases only): 0009_offline
 Files applied: 59 (new=19, replace-unchanged=37, replace-with-local-change=3)
 Local fixes re-applied: 8bf6b73 (dispatch title '#') re-applied as 955e2f5 on the S2C copy of dispatch-section.tsx
@@ -344,5 +345,5 @@ Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-r
 Failures and fixes: 9 unit tests failed on a fresh test database (two test-isolation defects in the delivered offline test file); Whole browser suite on main after the merge: 2 timeouts with 6 workers, then 1 intermittent offline failure
 Not verified: Docker Compose, manual and phone checks, dev database migration.
 Human-only tasks: 5 (section N).
-Current main: 65f9b63 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+Current main: b74fabb (merge), then 65f9b63 and 139dc54 (evidence); working tree clean: yes (before the evidence commit)
 ```
