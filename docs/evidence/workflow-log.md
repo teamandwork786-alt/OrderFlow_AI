@@ -272,6 +272,32 @@ Human follow-up:
 - Decide the proposed changes dated 2026-11-28 (Slice 4A section).
 - Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
 
+
+---
+
+# Slice 4B workflow log
+
+Date: 2026-11-28
+Branch: `slice/4B-cancellation` (local sandbox; not pushed)
+Mode: HITL slice. Implemented on the owner's explicit instruction to complete all remaining slices in one pass. No per-slice plan approval was recorded; none is claimed.
+AI session link: https://claude.ai/code/session_01X9BVubpxetrrYRMaGN8MYU
+
+Implemented, tests first for the SQL and API cases: `0012_cancellation`, `markCancelled` in the lifecycle module, `voidOpenAddressRequest` in the address-requests module, the new cancellation module and `POST /orders/:id/cancel`, the cancelled fields on the staff order detail, the Cancel dialog and cancelled note, OpenAPI and shared schemas, and the browser spec.
+
+Notable points:
+- The lifecycle graph already allowed `CANCELLED` from three states since 1B; this slice adds the data (reason, time), a CHECK that ties them to the status, and the set-once guard.
+- Cancel and the address workflow share the order row lock with checklist and dispatch, so none of them interleave; this is tested over four rounds.
+- Eight earlier test files created `CANCELLED` fixtures with a bare status update and had to write the new fields as well. A leftover-data problem in 3-A09 (155 pending synthetic stock requests had built up in the shared test database) was found at the same time and fixed in the test.
+- The first browser run failed because the spec tried to find a cancelled order in the staff queue; staff have no Cancelled list by design, so the spec now opens it by link. The second failure was a Tab count in the spec itself.
+- Items were recorded in `docs/proposed-changes.md` for a human to decide; none was applied to the read-only documents.
+
+Decision: awaiting the human's Accept, Revise, or Reject review. No acceptance or merge decision has been recorded.
+
+Human follow-up:
+- Cancel an unpaid and a paid order by hand on a desktop and a phone; read the dialog wording and decide it.
+- Decide the proposed changes dated 2026-11-28 (Slice 4B section).
+- Record Gate 2 to 4 and the decision in `plan.md` sections 9 and 10.
+
 ---
 
 ## Local integration (agent)
@@ -289,3 +315,4 @@ Kept by the Claude Code agent during the local integration of the delivered slic
 | S2C | delivered code unchanged, implementation commit `e6e7580` | `955e2f5` re-applies the 2B dispatch title fix; `395d61d` fix(2C): offline sync tests independent of other test data (assertions unchanged) | Issue B reviewed: FR-07 device rules met; package and folder deviations recorded in proposed-changes.md |
 | S3 | delivered code unchanged, implementation commit `375f043` | none | Stock holds evaluated on read, no timers; stock and stock-requests module split listed by the delivery for decision |
 | S4A | delivered code unchanged, implementation commit `11252fe` | none | 0011 strengthens two triggers; column grants for Apply (address, epoch) protected by triggers; 3 earlier tests adjusted by the delivery (refusals kept) |
+| S4B | delivered code unchanged, implementation commit `46dd669` | `ca29d02` re-applies the 1E-A11 and 2C test-isolation fixes to the S4B copies | 0012 backfill UPDATE affected 0 rows here; listed for human approval |

@@ -150,3 +150,31 @@ export async function markDelivered(
     );
   }
 }
+
+/**
+ * Cancellation (PRD FR-09): PENDING_PAYMENT, PAID or PREPARING to CANCELLED.
+ * The reason and the server clock time are written together with the status;
+ * the database CHECK ties the three, and the guard keeps the two new columns
+ * set-once. CANCELLED is terminal.
+ */
+export async function markCancelled(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  reason: string
+): Promise<void> {
+  const changed = await transaction.$executeRaw`
+    UPDATE orders
+       SET lifecycle_status = 'CANCELLED',
+           order_version = order_version + 1,
+           cancelled_at = now(),
+           cancellation_reason = ${reason}
+     WHERE id = ${orderId}::uuid
+       AND lifecycle_status IN ('PENDING_PAYMENT', 'PAID', 'PREPARING')`;
+  if (changed !== 1) {
+    throw new DomainError(
+      "INVALID_LIFECYCLE",
+      "The order is not in a state that allows this.",
+      409
+    );
+  }
+}

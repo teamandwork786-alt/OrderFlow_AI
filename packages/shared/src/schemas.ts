@@ -462,6 +462,15 @@ export const DeliverBodySchema = z
   })
   .strict();
 
+/** Cancellation before dispatch (FR-09). The reason is required. */
+export const CancelOrderBodySchema = z
+  .object({
+    request_id: z.uuid(),
+    expected_version: z.int().min(1),
+    reason: z.string().trim().min(1).max(200)
+  })
+  .strict();
+
 export const TRACKING_NUMBER_PATTERN = /^[A-Za-z0-9-]{6,30}$/;
 
 export const ConfirmPaymentBodySchema = z.object({
@@ -526,6 +535,9 @@ export const StaffOrderSchema = StaffOrderRowSchema.extend({
   delivery_charge_pkr: MoneySchema,
   dispatched_at: z.iso.datetime().nullable(),
   delivered_at: z.iso.datetime().nullable(),
+  /** Set once an order is cancelled (Slice 4B); never shown to customers. */
+  cancelled_at: z.iso.datetime().nullable(),
+  cancellation_reason: z.string().nullable(),
   items: z.array(
     z.object({
       product_id: z.uuid(),
@@ -587,6 +599,7 @@ export type PaymentEventView = z.infer<typeof PaymentEventSchema>;
 export type ConfirmPaymentBody = z.infer<typeof ConfirmPaymentBodySchema>;
 export type DispatchBody = z.infer<typeof DispatchBodySchema>;
 export type DeliverBody = z.infer<typeof DeliverBodySchema>;
+export type CancelOrderBody = z.infer<typeof CancelOrderBodySchema>;
 export type ManualOrderBody = z.infer<typeof ManualOrderBodySchema>;
 export type ManualOrderCreated = z.infer<typeof ManualOrderCreatedSchema>;
 

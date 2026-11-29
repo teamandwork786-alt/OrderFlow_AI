@@ -1,0 +1,14 @@
+.env not found. Continuing without it.
+.env not found. Continuing without it.
+
+> test:e2e
+> node --env-file-if-exists=.env.example --env-file-if-exists=.env node_modules/@playwright/test/cli.js test cancellation --output /home/pasha/orderflow-integration-work/e2e-artifacts/S4B-branch/test-results --trace on --reporter=list,html
+
+.env not found. Continuing without it.
+
+Running 1 test using 1 worker
+
+.env not found. Continuing without it.
+  ✓  1 apps/web/tests/e2e/cancellation.spec.ts:79:1 › 4B-E01 to E07 Owner cancels with a reason, the open address request is voided, staff and customer see it, all five groups show (23.1s)
+
+  1 passed (25.2s)

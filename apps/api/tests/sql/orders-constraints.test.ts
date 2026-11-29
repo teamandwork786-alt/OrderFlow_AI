@@ -235,7 +235,11 @@ describe("Slice 1B SQL contracts (0002_orders)", () => {
       delivered_at = COALESCE(delivered_at,
         CASE WHEN $2::varchar = 'DELIVERED' THEN now() - interval '1 hour' END),
       delivered_by = COALESCE(delivered_by,
-        CASE WHEN $2::varchar = 'DELIVERED' THEN $3::uuid END)`;
+        CASE WHEN $2::varchar = 'DELIVERED' THEN $3::uuid END),
+      cancelled_at = COALESCE(cancelled_at,
+        CASE WHEN $2::varchar = 'CANCELLED' THEN now() END),
+      cancellation_reason = COALESCE(cancellation_reason,
+        CASE WHEN $2::varchar = 'CANCELLED' THEN 'Test fixture' END)`;
     for (const from of states) {
       for (const to of states) {
         // A no-op update is not a transition.

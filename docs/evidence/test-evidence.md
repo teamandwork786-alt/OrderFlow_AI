@@ -577,6 +577,46 @@ Notes:
 - A person checking the review screen by eye with a real-looking Pakistani address and on a phone (plan human task).
 - Gate decisions: none recorded.
 
+# Slice 4B: Order cancellation
+
+Branch `slice/4B-cancellation` (local sandbox; not pushed). Migration `0012_cancellation`. Run on 2026-11-28 in the sandbox against native PostgreSQL 16 (no Docker).
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npx prettier --check .` | Clean |
+| `npm test` | 254 passed in 24 files |
+| `npm run test:sql` | 84 passed in 12 files (80 before plus 4 new) |
+| Playwright (whole suite) | 29 passed, 1 skipped (the opt-in 1E-E07 performance case). The 4B spec was also run alone: 1 passed |
+
+| Test | What it proves | Result |
+|---|---|---|
+| 4B-S01 to S04 | CHECK ties CANCELLED to a reason and a time; the two fields are set once and cannot be rewritten; the app role holds only the column grants it needs; migration recorded | PASS |
+| 4B-A01 to A08 | Cancel from PENDING_PAYMENT, PAID and PREPARING; replay with the same request id; version conflict; refusal from other statuses; roles and CSRF; reason rules; an open address request is voided in the same transaction; staff and customer views; audit holds no reason text | PASS |
+| 4B-U01 to U02 | Cancel form rules and request id handling in the web controller | PASS |
+| 4B-E01 to E07 | Browser flow described in `docs/slices/SLICE_4B_CONTEXT.md`: dialog, required reason, keyboard use, what staff and the customer see afterwards, 375, 768 and 1280 px | PASS |
+
+Changes to earlier tests, with reasons:
+- Fixtures that insert CANCELLED orders directly now also write `cancelled_at` and `cancellation_reason`, because the new CHECK requires them. Files: `address-requests.integration.test.ts`, `sql/address-requests.test.ts`, `checklist.integration.test.ts`, `staff-orders.integration.test.ts`, `payments.integration.test.ts`, `offline.integration.test.ts`, `dispatch.integration.test.ts`, `sql/orders-constraints.test.ts` (1B-S06). The behaviour they test is unchanged.
+- `3-A09` (stock API) now declines leftover pending requests from earlier runs at its start. The shared test database had 155 pending requests, more than one page, so the case could not see its own request.
+- `1D-E05b` (catalogue browser spec) now waits for the edit form to close before it checks the product is hidden. See run history.
+
+Run history, stated plainly:
+- The first 4B browser runs failed in the spec itself: a wrong Tab count in the keyboard step, and staff cannot find a cancelled order in their queue (there is no cancelled list for staff), so the spec opens it through its direct link. After those fixes the spec passed.
+- The first full Playwright run ended with 28 passed, 1 skipped, 1 failed: `1B-E01` expected 8 storefront products and saw 9. Cause: the catalogue spec created a synthetic product ("E2E Garland ...") and its cleanup step saw the text "Hidden (not listed)" from the form's option list before the save had finished, so the product stayed AVAILABLE. The leftover product was hidden in the local database, the cleanup step was fixed, and the whole suite was run again: 29 passed, 1 skipped.
+- 4B-A05 first expected NO_OPEN_ADDRESS_REQUEST for an apply after a cancel; the real and correct answer is INVALID_LIFECYCLE, so the assertion was changed.
+
+Notes:
+- Browser and API tests create synthetic orders, cancellations and reasons in the local databases. Recreate the database volume to clear them.
+- The order creation limit (10 an hour per user) applies to repeated browser runs; restart the API to reset it.
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild and the `0012_cancellation` migration inside the containers (human task; no Docker here). Migrations 0010 to 0012 were applied natively with `npm run db:migrate`.
+- A person cancelling an unpaid and a paid order by hand on desktop and phone, and judging the dialog wording (plan human task).
+- Gate decisions: none recorded.
+
 ---
 
 ## Local integration results (agent)
@@ -603,3 +643,4 @@ Results the Claude Code agent ran itself during the local integration (2026-11-2
 | S3 | main | exit 0 / 0 / 0 / 0 | 227 passed (227) | 72 passed (72) | whole suite: 1 skipped 27 passed  |
 | S4A | branch | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | address-requests: 1 passed (23.7s) |
 | S4A | main | exit 0 / 0 / 0 / 0 | 244 passed (244) | 80 passed (80) | whole suite: 1 skipped 28 passed  |
+| S4B | branch | exit 0 / 0 / 0 / 0 | 254 passed (254) | 84 passed (84) | cancellation: 1 passed (25.2s) |

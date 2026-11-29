@@ -1126,3 +1126,46 @@ h1 {
 .address-history {
   margin-top: 0.75rem;
 }
+
+/* Cancellation (Slice 4B): a confirmation dialog and the cancelled note */
+.button-danger {
+  color: #fff;
+  background: #9b1c12;
+}
+
+.button-danger:hover {
+  background: #7a140c;
+}
+
+.cancel-section {
+  margin: 1rem 0;
+}
+
+.cancel-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  border: 2px solid #9b1c12;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--surface);
+  overflow: auto;
+}
+
+.cancel-dialog::backdrop {
+  background: rgb(31 41 51 / 55%);
+}
+
+.cancel-dialog h3 {
+  margin-top: 0;
+}
+
+.cancel-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cancel-effects {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.25rem;
+}

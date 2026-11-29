@@ -37,9 +37,10 @@ async function fixtureOrder(
   const result = await owner.query<{ id: string; order_number: string }>(
     `INSERT INTO orders (public_token, source, customer_user_id, recipient_name,
        recipient_phone, recipient_email, delivery_address, lifecycle_status, payment_verified_at,
-       subtotal_pkr, delivery_charge_pkr, total_pkr)
+       subtotal_pkr, delivery_charge_pkr, total_pkr, cancelled_at, cancellation_reason)
      VALUES ($1, $2, $3, $4, '+923001234567', $8, 'House 1, Street 2, Lahore',
-       $5, $6, $7, 0, $7)
+       $5::text, $6, $7, 0, $7,
+       CASE WHEN $5::text = 'CANCELLED' THEN now() - interval '5 minutes' END, CASE WHEN $5::text = 'CANCELLED' THEN 'Test fixture' END)
      RETURNING id, order_number`,
     [
       randomBytes(16).toString("hex"),

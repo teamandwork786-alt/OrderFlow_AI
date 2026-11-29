@@ -479,6 +479,14 @@ describe("Slice 3 stock availability requests", () => {
   });
 
   it("3-A09 the request list: pending (lapsed ones included) and reviewed views, paging, Owner and Admin only", async () => {
+    // The test database is shared across runs and earlier runs leave pending
+    // synthetic requests behind; close them so the list stays within one page.
+    await owner.query(
+      `UPDATE product_stock_requests
+          SET status = 'DECLINED', reviewed_by = (SELECT id FROM users ORDER BY created_at LIMIT 1),
+              reviewed_at = now(), decision_note = 'Test cleanup of leftovers'
+        WHERE status = 'PENDING'`
+    );
     const live = await createProduct();
     const lapsedProduct = await createProduct();
     const liveRequest = (

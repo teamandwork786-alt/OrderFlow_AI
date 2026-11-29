@@ -93,7 +93,7 @@ async function fixtureOrder(
   }
   if (options.status === "CANCELLED") {
     await owner.query(
-      `UPDATE orders SET lifecycle_status = 'CANCELLED' WHERE id = $1`,
+      `UPDATE orders SET lifecycle_status = 'CANCELLED', cancelled_at = now(), cancellation_reason = 'Test fixture' WHERE id = $1`,
       [row.id]
     );
   }

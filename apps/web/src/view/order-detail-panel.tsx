@@ -10,6 +10,7 @@ import {
   paymentPillClass
 } from "./order-labels.js";
 import { AddressRequestSection } from "./address-request-section.js";
+import { CancelSection } from "./cancel-section.js";
 import { ChecklistSection } from "./checklist-section.js";
 import { DispatchSection } from "./dispatch-section.js";
 import { NotesSection } from "./notes-section.js";
@@ -103,6 +104,20 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
             </div>
           </dl>
 
+          {data.lifecycle_status === "CANCELLED" &&
+            !hasPermission(permissions, "order.cancel") && (
+              <p
+                className="status-message"
+                role="status"
+                data-testid="cancelled-note"
+              >
+                <strong>This order was cancelled.</strong>
+                {data.cancellation_reason
+                  ? ` Reason: ${data.cancellation_reason}`
+                  : ""}
+              </p>
+            )}
+
           {hasPermission(permissions, "order.address.update") && (
             <AddressRequestSection order={data} />
           )}
@@ -163,6 +178,9 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
             canDispatch={hasPermission(permissions, "dispatch.create")}
             canDeliver={hasPermission(permissions, "delivery.confirm")}
           />
+          {hasPermission(permissions, "order.cancel") && (
+            <CancelSection order={data} />
+          )}
           <NotesSection
             order={data}
             canRecord={hasPermission(permissions, "order.exception.record")}

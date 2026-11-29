@@ -1,0 +1,22 @@
+2026-11-29T07:15:51+05:00 slice-tools.sh preview S4B (before apply, HEAD 7fae6ea)
+LOCAL-CHANGE apps/api/tests/offline.integration.test.ts (HEAD differs from last delivered copy S2C/apps/api/tests/offline.integration.test.ts)
+LOCAL-CHANGE apps/api/tests/staff-orders.integration.test.ts (HEAD differs from last delivered copy S1E/apps/api/tests/staff-orders.integration.test.ts)
+LOCAL-CHANGE docs/evidence/test-evidence.md (HEAD differs from last delivered copy S4A/docs/evidence/test-evidence.md)
+LOCAL-CHANGE docs/evidence/workflow-log.md (HEAD differs from last delivered copy S4A/docs/evidence/workflow-log.md)
+LOCAL-CHANGE docs/proposed-changes.md (HEAD differs from last delivered copy S4A/docs/proposed-changes.md)
+preview S4B: 37 files; new=10; replace-unchanged=22; replace-with-local-change=5
+replaced files: api-spec/openapi.yaml apps/api/prisma/schema.prisma apps/api/src/http/routes/orders.ts apps/api/src/modules/address-requests/index.ts apps/api/src/modules/audit/index.ts apps/api/src/modules/lifecycle/index.ts apps/api/src/modules/orders/staff.ts apps/api/tests/address-requests.integration.test.ts apps/api/tests/checklist.integration.test.ts apps/api/tests/dispatch.integration.test.ts apps/api/tests/offline.integration.test.ts apps/api/tests/payments.integration.test.ts apps/api/tests/sql/address-requests.test.ts apps/api/tests/sql/orders-constraints.test.ts apps/api/tests/staff-orders.integration.test.ts apps/api/tests/stock.integration.test.ts apps/web/src/view/order-detail-panel.tsx apps/web/src/view/styles.css apps/web/tests/e2e/catalogue.spec.ts docker/postgres/grants.sql docs/evidence/test-evidence.md docs/evidence/workflow-log.md docs/proposed-changes.md packages/shared/src/api-types.d.ts packages/shared/src/schemas.ts plan.md README.md 
+migration 0012_cancellation statements:
+6:ALTER TABLE orders
+12:UPDATE orders
+17:ALTER TABLE orders
+29:CREATE OR REPLACE FUNCTION orders_guard_update() RETURNS trigger
+2026-11-29T07:15:51+05:00 apply-slice.sh S4B .
+applied S4B to .
+2026-11-29T07:15:51+05:00 slice-tools.sh postapply S4B
+postapply S4B: delivered files identical in working tree: yes
+changed paths: 37; manifest lines: 37; EXTRA (not in manifest): none
+manifest files with no git change (identical to HEAD): 0 
+git diff --check: clean
+ 27 files changed, 431 insertions(+), 77 deletions(-)
+package files changed: none

@@ -69,8 +69,9 @@ async function fixtureOrder(options: {
     `INSERT INTO orders (public_token, source, customer_user_id, recipient_name,
        recipient_phone, recipient_email, delivery_address, lifecycle_status,
        payment_verified_at, dispatched_at, delivered_at, delivered_by,
-       subtotal_pkr, delivery_charge_pkr, total_pkr)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 500, 0, 500)
+       subtotal_pkr, delivery_charge_pkr, total_pkr, cancelled_at, cancellation_reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text, $9, $10, $11, $12, 500, 0, 500,
+       CASE WHEN $8::text = 'CANCELLED' THEN now() - interval '5 minutes' END, CASE WHEN $8::text = 'CANCELLED' THEN 'Test fixture' END)
      RETURNING id, order_number`,
     [
       randomBytes(16).toString("hex"),

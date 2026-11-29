@@ -1,6 +1,7 @@
 import { Router, type Response } from "express";
 import {
   AddNoteBodySchema,
+  CancelOrderBodySchema,
   ChecklistActionBodySchema,
   CreateOrderBodySchema,
   DeliverBodySchema,
@@ -17,6 +18,7 @@ import { requirePermission } from "../middleware/require-permission.js";
 import { requireSession } from "../middleware/require-session.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
 import { changeChecklistStep } from "../../modules/checklist/index.js";
+import { cancelOrder } from "../../modules/cancellation/index.js";
 import { deliverOrder } from "../../modules/delivery/index.js";
 import { dispatchOrder } from "../../modules/dispatch/index.js";
 import { processOfflineSync } from "../../modules/offline-sync/index.js";
@@ -172,6 +174,26 @@ export function createOrdersRouter(): Router {
       const body = DeliverBodySchema.parse(request.body);
       response.json(
         await deliverOrder(
+          actor,
+          String(request.params.id),
+          body,
+          response.locals.correlationId
+        )
+      );
+    }
+  );
+
+  // Cancellation before dispatch (FR-09). Owner and Admin only.
+  router.post(
+    "/orders/:id/cancel",
+    requireSession,
+    requirePermission("order.cancel"),
+    requireCsrf,
+    async (request, response) => {
+      const { actor } = authenticated(response);
+      const body = CancelOrderBodySchema.parse(request.body);
+      response.json(
+        await cancelOrder(
           actor,
           String(request.params.id),
           body,
