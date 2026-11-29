@@ -1,6 +1,6 @@
 # S4A: Customer address change requests with Owner/Admin review
 
-Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:09:12+05:00, phase: branch). Agent automated checks only; no human review is recorded here.
+Integration record written by the Claude Code agent from real command output (generated 2026-11-29T07:15:50+05:00, phase: main). Agent automated checks only; no human review is recorded here.
 
 ## A. Identity
 
@@ -15,9 +15,9 @@ Integration record written by the Claude Code agent from real command output (ge
 | Evidence skeleton commit | n/a |
 | Implementation commit | `11252fe` |
 | Fix commits | none |
-| Branch evidence commit | this commit |
-| Merge commit | (pending merge) |
-| Tag | (pending) |
+| Branch evidence commit | `b2b32a9` |
+| Merge commit | `d42c680` |
+| Tag | `integrated-S4A` (annotated) |
 | Migration | `0011_address_requests` |
 
 ## B. Gate 1 - Slice Readiness
@@ -59,6 +59,10 @@ WHO for every row: Claude Code agent (supervised by: (human to fill)).
 | 2026-11-29T07:09:11+05:00 | Reviewed the three earlier tests adjusted by the delivery and the new column grants | Prompt 04: do not weaken tests or grants | git diff of catalogue.integration, checklist-notes (SQL) and payments-constraints (SQL) tests; grants.sql diff; architecture 8.3 and 8.5 | refusal assertions kept (now trigger messages); grants are column-level and needed by Apply; consistent with architecture |
 | 2026-11-29T07:09:12+05:00 | Implementation commit 11252fe with the guide's exact message | Prompt 04 step 9 | git add -A (43 staged, all in the S4A manifest); git commit -F <message from DELIVERY_GUIDE.md> | 11252fe: feat(4A): customer address change requests with Owner/Admin review |
 | 2026-11-29T07:09:12+05:00 | Gate 3 automated checks (branch) | Prompt 01 step 6 | slice-tools.sh gate3 S4A bbce862 | 14 PASS, 0 FAIL/REVIEW |
+| 2026-11-29T07:09:13+05:00 | Branch evidence commit b2b32a9 | Prompt 01 step 8 | gen-record.mjs S4A branch; logs copied; carried sections re-appended | b2b32a9 |
+| 2026-11-29T07:09:13+05:00 | Merged into main: d42c680 | Prompt 04 step 10 (authorised local merge, not a sign-off) | git switch main (clean); git merge --no-ff slice/4A-address-requests -m 'merge: Slice 4A customer address change requests with Owner/Admin review into main' | merge d42c680, parents bbce862 b2b32a9, no conflicts, tree identical to branch tip b2b32a9 |
+| 2026-11-29T07:15:49+05:00 | Annotated tag integrated-S4A on merge d42c680 | Prompt 04 step 10 | git tag -a integrated-S4A d42c680 | tag -> d42c680 |
+| 2026-11-29T07:15:50+05:00 | Gate 3 on main | Prompt 01 step 9-10 | slice-tools.sh gate3 S4A bbce862 | 14 PASS, 0 FAIL/REVIEW |
 
 ## F. Apply details
 
@@ -203,8 +207,56 @@ end=2026-11-29T07:08:33+05:00 tree=43 changed paths
 Main run summary (after the merge):
 
 ```text
-(pending merge)
+label=S4A-main head=d42c680 branch=main start=2026-11-29T07:09:13+05:00
+lint exit=0 start=2026-11-29T07:09:13+05:00 end=2026-11-29T07:09:18+05:00 last="> eslint ."
+typecheck exit=0 start=2026-11-29T07:09:18+05:00 end=2026-11-29T07:09:36+05:00 last="> tsc -p tsconfig.json"
+format:check exit=0 start=2026-11-29T07:09:36+05:00 end=2026-11-29T07:09:42+05:00 last="All matched files use Prettier code style!"
+build exit=0 start=2026-11-29T07:09:42+05:00 end=2026-11-29T07:10:03+05:00 last="  dist/workbox-9c191d2f.js"
+test exit=0 start=2026-11-29T07:10:03+05:00 end=2026-11-29T07:11:00+05:00 Test Files  22 passed (22) | Tests  244 passed (244) | dropped orderflow_t_20261129071003_2703699 
+test:sql exit=0 start=2026-11-29T07:11:00+05:00 end=2026-11-29T07:11:27+05:00 Test Files  11 passed (11) | Tests  80 passed (80) | dropped orderflow_t_20261129071100_2705911 
+e2e-migrate-seed exit=0 orderflow_e2e: 11 applied, last 0011_address_requests; 2 guard passes
+servers: oidc api web ready=1 after 3s
+e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:11:33+05:00 end=2026-11-29T07:15:39+05:00 1 skipped 28 passed (4.1m)  traces=29
+end=2026-11-29T07:15:41+05:00 tree=0 changed paths
 ```
+
+Testing evidence on main:
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| S4A (main) | Regression | npm run lint | exit 0 | exit 0 | Pass |
+| S4A (main) | Regression | npm run typecheck | exit 0 | exit 0 | Pass |
+| S4A (main) | Regression | npm run format:check | exit 0 | exit 0 | Pass |
+| S4A (main) | Regression | npm run build | exit 0 | exit 0 | Pass |
+| All slices so far (main) | Regression | npm test on a new disposable database | every test passes | Test Files  22 passed (22) / Tests  244 passed (244) | Pass |
+| All slices so far (main) | SQL contract | npm run test:sql on a new disposable database | every test passes | Test Files  11 passed (11) / Tests  80 passed (80) | Pass |
+| All slices so far (main) | Regression | npm run test:e2e (whole suite) against the isolated stack | every test passes | e2e[ALL](--workers=1) exit=0 start=2026-11-29T07:11:33+05:00 end=2026-11-29T07:15:39+05:00 1 skipped 28 passed (4.1m)  traces=29 | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A01 | Negative | api/tests/address-requests.integration.test.ts: 4A-A01 a customer files a request for their own order; a second is refused; a repeat replays (scenario 38) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A02 | BVA | api/tests/address-requests.integration.test.ts: 4A-A02 ownership, roles, CSRF and validation (scenarios 31, 37) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A03 | Integration | api/tests/address-requests.integration.test.ts: 4A-A03 the window and the lifecycle decide who may file (scenario 48) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A04 | Security/Permission | api/tests/address-requests.integration.test.ts: 4A-A04 staff cannot see, search, open, check off or dispatch an order with an open request (scenarios 40, 49, 53) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A05 | Integration | api/tests/address-requests.integration.test.ts: 4A-A05 apply with steps done resets the checklist, returns PREPARING to PAID and uses exactly the proposed address (scenarios 38, 50) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A06 | Integration | api/tests/address-requests.integration.test.ts: 4A-A06 apply with no steps done keeps the epoch, still bumps the version, and works for Admin and on an unpaid order | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A07 | Integration | api/tests/address-requests.integration.test.ts: 4A-A07 decline needs a reason, keeps progress and the version, and lets the customer ask again (scenario 50) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A08 | Negative | api/tests/address-requests.integration.test.ts: 4A-A08 apply and decline refuse anything but one open request of that order (scenario 39) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A09 | Negative | api/tests/address-requests.integration.test.ts: 4A-A09 apply is refused for an order that has already been dispatched (before dispatch only) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A10 | Integration | api/tests/address-requests.integration.test.ts: 4A-A10 the offline queue is held and reset the same way (scenarios 40, 49, 51) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A11 | Negative | api/tests/address-requests.integration.test.ts: 4A-A11 a request and a checklist action never interleave (concurrency) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A12 | Integration | api/tests/address-requests.integration.test.ts: 4A-A12 the request lists and one order's history are for Owner and Admin only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A13 | Integration | api/tests/address-requests.integration.test.ts: 4A-A13 the customer sees the request state and nothing staff-only | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-A14 | Integration | api/tests/address-requests.integration.test.ts: 4A-A14 address_change_window_hours is a setting for Owner and Admin, validated and audited | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-U01 | Negative | web/tests/unit/address.test.ts: 4A-U01 a queued action refused because of an open request reads as an on-hold message | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-U02 | Integration | web/tests/unit/address.test.ts: 4A-U02 a customer request needs an order number and a real address, and nothing extra | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-U03 | Integration | web/tests/unit/address.test.ts: 4A-U03 apply needs the order version and decline needs a reason | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S01 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S01 only one OPEN request per order; a closed one does not block a new one (scenario 38) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S02 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S02 the CHECK rules: blank address, status values, decision fields agree | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S03 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S03 the proposed address never changes, only an OPEN request can be decided, and rows are never deleted | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S04 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S04 filing is refused after the window and for an order that is dispatched, delivered or cancelled (scenario 48) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S05 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S05 the pending flag follows the requests, leaves order_version alone, and cannot be written directly | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S06 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S06 the delivery address changes only to the proposed address of an open request, before dispatch (scenario 39) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S07 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S07 dispatch is refused while a request is OPEN and allowed again once it is decided (scenario 40) | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-S08 | SQL contract | api/tests/sql/address-requests.test.ts: 4A-S08 revisions are append-only, one per request; grants; setting and migration recorded | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
+| FR-04 (customer address change requests, apply or decline, checklist reset) 4A-E01 | Browser E2E | web/tests/e2e/address-requests.spec.ts:80:1: 4A-E01 to E07 customer asks, staff are held out, Owner declines then applies | the behaviour named in the test holds (all assertions pass) | passed in this run (main) | Pass |
 
 ## J. Failures, iterations and corrections
 
@@ -218,11 +270,15 @@ The local `--no-ff` merge was authorised by the user as a technical integration 
 
 ## L. Integration evidence
 
-(pending merge)
+- Merge command: `git merge --no-ff slice/4A-address-requests -m "merge: Slice 4A customer address change requests with Owner/Admin review into main"`
+- Merge commit: `d42c680` (2026-11-29T07:09:13+05:00), parents `bbce862 b2b32a9`
+- Conflicts: none
+- Tag: `integrated-S4A` (annotated) on the merge commit
+- Branch frozen: tip `b2b32a9`; recorded tip at merge `b2b32a9`; unchanged
 
 ## M. Context updates
 
-- plan.md: changes listed in F. (blob recorded after merge)
+- plan.md: changes listed in F. Blob after merge: `7cde4eab79dee35648343db3b17a5743a9b309b9`; retrieve with `git show integrated-S4A:plan.md`; snapshot `docs/plan-history/plan-after-S4A.md`.
 - docs/proposed-changes.md: items added by the delivered slice (for human decision, not decided by the agent):
 
 ```text
@@ -255,7 +311,30 @@ Human-only tasks (from the delivery guide):
 
 ## O. Evidence index
 
-- Commits: skeleton n/a, implementation 11252fe, fixes none, merge (pending)
-- Logs: `docs/evidence/integration/logs/S4A-branch/`
-- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S4A-branch/`
+- Commits: skeleton n/a, implementation 11252fe, fixes none, merge d42c680
+- Logs: `docs/evidence/integration/logs/S4A-branch/`, `docs/evidence/integration/logs/S4A-main/`
+- Browser artefacts (outside the repository): `~/orderflow-integration-work/e2e-artifacts/S4A-branch/`, `~/orderflow-integration-work/e2e-artifacts/S4A-main/`
 - Test ids: 4A-A01, 4A-A02, 4A-A03, 4A-A04, 4A-A05, 4A-A06, 4A-A07, 4A-A08, 4A-A09, 4A-A10, 4A-A11, 4A-A12, 4A-A13, 4A-A14, 4A-U01, 4A-U02, 4A-U03, 4A-S01, 4A-S02, 4A-S03, 4A-S04, 4A-S05, 4A-S06, 4A-S07, 4A-S08, 4A-E01
+
+## Slice report
+
+```text
+Slice: S4A Customer address change requests with Owner/Admin review
+Branch: slice/4A-address-requests (tip b2b32a9, frozen: yes)
+Implementation commit: 11252fe
+Fix commits: none
+Merge commit: d42c680   Tag: integrated-S4A
+Migration applied (orderflow_e2e and disposable test databases only): 0011_address_requests
+Files applied: 43 (new=12, replace-unchanged=28, replace-with-local-change=3)
+Local fixes re-applied: none
+Conflicts: none
+Branch: lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Branch: unit exit=0, 244 passed (244); SQL exit=0, 80 passed (80); browser e2e[address-requests] exit=0 1 passed (23.7s)  traces=1
+Main:   lint exit=0; typecheck exit=0; format exit=0; build exit=0
+Main:   unit exit=0, 244 passed (244); SQL exit=0, 80 passed (80); browser e2e[ALL](--workers=1) exit=0 1 skipped 28 passed (4.1m)  traces=29
+Gates (agent checks): G1 items present; G2 see tables; G3 all PASS; G4 main re-run above. Human decision: PENDING.
+Failures and fixes: none in the slice
+Not verified: Docker Compose, manual and phone checks, dev database migration.
+Human-only tasks: 4 (section N).
+Current main: d42c680 (merge; evidence commit follows); working tree clean: yes (before the evidence commit)
+```
