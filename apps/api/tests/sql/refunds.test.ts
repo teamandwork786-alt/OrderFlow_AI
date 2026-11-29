@@ -30,8 +30,18 @@ async function insertUser(): Promise<string> {
 }
 
 const actor = await insertUser();
+// The file creates its own product so it does not depend on rows left by
+// other test files (a fresh database has no products).
 const productId = must(
-  (await owner.query<{ id: string }>(`SELECT id FROM products LIMIT 1`)).rows[0]
+  (
+    await owner.query<{ id: string }>(
+      `INSERT INTO products (sku, title, description, category, finish,
+         dimensions_cm, dimensions_in, price_pkr, availability)
+       VALUES ($1, $2, 'Test piece', 'Wall Art', 'Matte', '30 x 30', '11.8 x 11.8', 500, 'AVAILABLE')
+       RETURNING id`,
+      [`SQL-5A-${randomUUID().slice(0, 8)}`, "SQL 5A product"]
+    )
+  ).rows[0]
 ).id;
 
 interface Fixture {
