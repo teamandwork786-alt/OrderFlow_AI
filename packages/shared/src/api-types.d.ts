@@ -1975,6 +1975,15 @@ export interface components {
     };
   };
   responses: {
+    /** @description More than `AUTH_RATE_LIMIT_PER_15_MIN` sign-in starts (or callbacks) from one IP in 15 minutes. Code `TOO_MANY_SIGN_IN_ATTEMPTS`. A browser gets the `SignInFailureRedirect` (303) with that code instead. */
+    SignInRateLimited: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["ApiError"];
+      };
+    };
     /** @description A failed sign-in requested by a browser (`Accept` prefers `text/html`). Instead of a JSON body the browser is sent to `/admin/sign-in` (staff portal) or `/sign-in` (customer portal) on the web origin with `sign_in_error=<error code>` and `ref=<correlation id>`; the customer page also keeps a non-root `return_to`. The page shows a fixed message per code; no detail is exposed. Other clients get the `ApiError` body with the same code and status as listed. */
     SignInFailureRedirect: {
       headers: {
@@ -2052,6 +2061,7 @@ export interface operations {
       };
       303: components["responses"]["SignInFailureRedirect"];
       400: components["responses"]["ApiError"];
+      429: components["responses"]["SignInRateLimited"];
       503: components["responses"]["ApiError"];
     };
   };
@@ -2081,6 +2091,7 @@ export interface operations {
       303: components["responses"]["SignInFailureRedirect"];
       400: components["responses"]["ApiError"];
       401: components["responses"]["ApiError"];
+      429: components["responses"]["SignInRateLimited"];
       503: components["responses"]["ApiError"];
     };
   };

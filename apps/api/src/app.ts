@@ -17,6 +17,10 @@ import { correlationId } from "./http/middleware/correlation-id.js";
 import { errorHandler } from "./http/middleware/error-handler.js";
 import { requirePermission } from "./http/middleware/require-permission.js";
 import { requireSession } from "./http/middleware/require-session.js";
+import {
+  signInPageUrl,
+  wantsSignInPage
+} from "./http/middleware/sign-in-redirect.js";
 import { createAdminRouter } from "./http/routes/admin.js";
 import { createAuthRouter } from "./http/routes/auth.js";
 import { createMyOrdersRouter } from "./http/routes/my-orders.js";
@@ -80,8 +84,8 @@ export function createApp(options: AppOptions = {}): Application {
   });
   app.use("/health", healthLimiter);
   // Keep the callback's expected redirect separate from sign-in attempt limits.
-  app.use("/api/v1/auth/oidc/sign-in", createOidcRateLimiter());
-  app.use("/api/v1/auth/oidc/callback", createOidcRateLimiter());
+  app.use("/api/v1/auth/oidc/sign-in", createOidcRateLimiter("sign-in"));
+  app.use("/api/v1/auth/oidc/callback", createOidcRateLimiter("callback"));
 
   app.get("/health", async (_request, response) => {
     try {
@@ -141,11 +145,36 @@ export function createApp(options: AppOptions = {}): Application {
   return app;
 }
 
-function createOidcRateLimiter() {
+function createOidcRateLimiter(stage: "sign-in" | "callback") {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: config.AUTH_RATE_LIMIT_PER_15_MIN,
     standardHeaders: "draft-8",
-    legacyHeaders: false
+    legacyHeaders: false,
+    // A browser is sent back to its sign-in page with a message instead of a
+    // bare "Too many requests" page; API clients get the usual JSON error.
+    handler: (request, response) => {
+      const correlationId: string = response.locals.correlationId;
+      logger.warn(
+        { correlation_id: correlationId, stage },
+        "sign-in rate limit reached"
+      );
+      const code = "TOO_MANY_SIGN_IN_ATTEMPTS";
+      if (wantsSignInPage(request)) {
+        const portal = request.query.portal === "staff" ? "staff" : "customer";
+        response.redirect(
+          303,
+          signInPageUrl(config, portal, code, correlationId)
+        );
+        return;
+      }
+      response.status(429).json({
+        error: {
+          code,
+          message: "Too many sign-in attempts. Please try again later.",
+          correlation_id: correlationId
+        }
+      });
+    }
   });
 }

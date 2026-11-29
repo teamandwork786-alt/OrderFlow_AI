@@ -19,6 +19,10 @@ import {
   sessionStore
 } from "../../modules/auth/session.js";
 import { logger } from "../../observability/logger.js";
+import {
+  signInPageUrl,
+  wantsSignInPage
+} from "../middleware/sign-in-redirect.js";
 import { DomainError } from "../../modules/errors/domain-error.js";
 import { provisionUserFromOidcClaims } from "../../modules/users/service.js";
 
@@ -250,27 +254,20 @@ export function createOidcSignInRouter({
         "sign-in failed unexpectedly"
       );
     }
-    if (request.accepts(["json", "html"]) !== "html") {
+    if (!wantsSignInPage(request)) {
       next(error);
       return;
     }
-    const page = new URL(
-      target.portal === "staff" ? "/admin/sign-in" : "/sign-in",
-      config.WEB_ORIGIN
+    response.redirect(
+      303,
+      signInPageUrl(
+        config,
+        target.portal,
+        domainError?.code ?? "INTERNAL_ERROR",
+        correlationId,
+        target.returnTo
+      )
     );
-    page.searchParams.set(
-      "sign_in_error",
-      domainError?.code ?? "INTERNAL_ERROR"
-    );
-    page.searchParams.set("ref", correlationId);
-    if (
-      target.portal === "customer" &&
-      target.returnTo &&
-      target.returnTo !== "/"
-    ) {
-      page.searchParams.set("return_to", target.returnTo);
-    }
-    response.redirect(303, page.toString());
   }
 
   async function auditSignInFailure(
