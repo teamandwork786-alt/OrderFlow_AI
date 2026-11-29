@@ -390,10 +390,13 @@ describe("Slice 1E staff queue and search", () => {
       name: `${tag} Detail`,
       stepsDone: 2
     });
+    // The test creates its own product so it does not depend on rows left by
+    // other test files (a fresh database has no products).
+    const product = await productFixture("250.00");
     await owner.query(
       `INSERT INTO order_items (order_id, product_id, product_title, product_sku, quantity, unit_price_pkr, line_total_pkr)
-       SELECT $1, id, title, sku, 2, 250, 500 FROM products LIMIT 1`,
-      [order.id]
+       SELECT $1, id, title, sku, 2, 250, 500 FROM products WHERE id = $2`,
+      [order.id, product.id]
     );
     const staff = await createSessionForRole("staff_full");
     const app = await createTestApp();
