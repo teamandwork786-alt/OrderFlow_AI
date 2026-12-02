@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OrderFlow AI – Demo Prep Guide</title>
+<style>
+:root{--bg:#f7f5ef;--surface:#fff;--ink:#0b0b0d;--muted:#4a4f57;--sky:#38b6ff;--sky-d:#0a7fc4;--line:#d9d5c8;--hero:#0b0b0d;--hero-ink:#f7f5ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0d;--surface:#16181c;--ink:#f7f5ef;--muted:#aab0b8;--sky:#5cc4ff;--sky-d:#5cc4ff;--line:#2a2e34;--hero:#000;--hero-ink:#f7f5ef}}
+:root[data-theme="dark"]{--bg:#0b0b0d;--surface:#16181c;--ink:#f7f5ef;--muted:#aab0b8;--sky:#5cc4ff;--sky-d:#5cc4ff;--line:#2a2e34;--hero:#000;--hero-ink:#f7f5ef}
+html{scroll-padding-top:60px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+header.hero{background:var(--hero);color:var(--hero-ink);padding:44px 20px 36px;border-bottom:4px solid var(--sky)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.hero h1{margin:0 0 6px;font-size:clamp(28px,5vw,42px);letter-spacing:-.5px}
+.hero h1 span{color:var(--sky)}
+.hero p{margin:0;color:#c9ccd1;max-width:700px}
+nav{position:sticky;top:0;background:var(--hero);z-index:5;overflow-x:auto;white-space:nowrap;border-bottom:1px solid #222}
+nav a{display:inline-block;color:var(--hero-ink);text-decoration:none;padding:12px 14px;font-size:14px}
+nav a:hover{color:var(--sky)}
+section{padding:34px 0 6px}
+h2{font-size:26px;margin:0 0 6px;display:flex;gap:10px;align-items:center}
+h2::before{content:"";width:8px;height:26px;background:var(--sky);border-radius:3px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.grid .card{margin:0}
+.card h3{margin:0 0 6px;font-size:17px;color:var(--sky-d)}
+.tag{display:inline-block;background:var(--sky);color:#001826;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
+th{background:var(--hero);color:var(--hero-ink);text-align:left;padding:10px 12px}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+tr.me td:first-child{border-left:4px solid var(--sky)}
+code{background:rgba(56,182,255,.16);padding:1px 6px;border-radius:5px;font-size:.9em}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+dl div{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:10px;padding:10px 14px}
+dt{font-weight:700}
+dd{margin:2px 0 0;color:var(--muted);font-size:14.5px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none}
+summary::before{content:"Q";background:var(--ink);color:var(--bg);border-radius:5px;padding:0 7px;margin-right:10px;font-size:13px}
+details[open] summary{color:var(--sky-d)}
+details .a{padding:0 16px 14px 16px;color:var(--ink)}
+details .a p{margin:4px 0}
+.warn{border-left:4px solid #e0a100}
+.bar{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pts{font-weight:800;color:var(--sky-d)}
+ol.script li,ul.t li{margin-bottom:6px}
+footer{padding:30px 0 50px;color:var(--muted);text-align:center;font-size:14px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<h1>OrderFlow <span>AI</span> – Demo Prep Guide</h1>
+<p>Introduction to Software Engineering · Final Project (D4) · 100 marks. Built from your report, plan.md, PRD and the demo rubric.</p>
+</div></header>
+<nav><div class="wrap">
+<a href="#about">Project</a><a href="#slices">Slices &amp; owners</a><a href="#explain">Slices explained</a><a href="#tech">Technologies</a><a href="#terms">Key terms</a><a href="#rubric">Rubric map</a><a href="#qa">Likely questions</a><a href="#weak">Weak spots</a><a href="#script">Demo script</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="about">
+<h2>1. What the project is about</h2>
+<p class="sub">Say this in 30 seconds.</p>
+<div class="card">
+<p><b>OrderFlow AI</b> lets a small Pakistani home-decoration business take orders online and process them in a staff queue. A customer signs in, browses products, checks out (prices computed on the server), and gets a confirmation email and a tracking link. Staff then work the order through payment verification, a five-step parcel checklist, dispatch and delivery, with offline mode, stock requests, address changes, cancellation, refunds and a performance report.</p>
+<p><b>Purpose:</b> replace scattered chat/phone orders with one system where every role sees and does only what the rules allow, while totals, order numbers and emails stay correct even when requests repeat or race. <b>Course angle:</b> the whole thing was built with an AI-native workflow: slice by slice, with human approval gates.</p>
+</div>
+<div class="grid">
+<div class="card"><h3>Roles</h3>Customer, Owner, Admin, three staff profiles (<code>staff_picker_packer</code> steps 1–2, <code>staff_inspector</code> steps 3–5, <code>staff_full</code> all five) and capability roles (<code>cap_dispatch</code>, <code>cap_delivery</code>, <code>cap_report</code>, <code>cap_order_intake</code>).</div>
+<div class="card"><h3>Order lifecycle</h3><code>PENDING_PAYMENT</code> → <code>PAID</code> → checklist → dispatched → delivered, or cancelled/refunded. Staff never see unpaid orders; Admin/Owner do.</div>
+<div class="card"><h3>Mocked on purpose</h3>Payment gateway, email delivery, Google/Apple sign-in (simulated OIDC identities) and courier are mock adapters. Demo data is synthetic.</div>
+</div>
+</section>
+
+<section id="slices">
+<h2>2. Slices and who built what</h2>
+<p class="sub">15 vertical slices (plan v03). Each touches UI, API, domain rules, database and tests, and has its own migration. Highlighted rows are Ibrahim (25I-3059), the Process Lead.</p>
+<div class="tbl"><table>
+<tr><th>Slice</th><th>Owner</th><th>What it does</th><th>Migration</th></tr>
+<tr class="me"><td><b>1A</b></td><td>Ibrahim</td><td>Sign-in and role-based landing; RBAC permission map, sessions (HttpOnly cookies), CSRF, append-only audit; email/password plus simulated Google/Apple customers</td><td>0001_identity</td></tr>
+<tr class="me"><td><b>1B</b></td><td>Ibrahim</td><td>Storefront, server-priced idempotent checkout, My orders with customer isolation</td><td>0002_orders</td></tr>
+<tr class="me"><td><b>1C</b></td><td>Ibrahim</td><td>Confirmation email via outbox row in the order transaction, after-commit delivery, token status link, Admin/Owner outbox view</td><td>0003_email_outbox</td></tr>
+<tr><td>1D</td><td>Ihtesham</td><td>Catalogue management, phone photo upload, delivery charge setting</td><td>0004_product_images_settings</td></tr>
+<tr class="me"><td><b>1E</b></td><td>Ibrahim</td><td>Scoped staff queue, order detail, search by number/name/tracking/exact phone, manual orders</td><td>0005_order_search</td></tr>
+<tr><td>1F</td><td>Ihtesham</td><td>Payment verification: mock gateway, webhook, manual confirmation → <code>PAID</code></td><td>0006_payments</td></tr>
+<tr><td>2A</td><td>Taha</td><td>Staff workspace, five-step checklist, concurrent lock and epoch guard, Admin staff-mode switch</td><td>0007_checklist_notes</td></tr>
+<tr><td>2B</td><td>Ahmed</td><td>Idempotent dispatch with tracking number, delivery confirmation</td><td>0008_dispatch</td></tr>
+<tr><td>2C</td><td>Taha</td><td>Offline mode; Owner override for offline dispatch</td><td>0009_offline</td></tr>
+<tr><td>3</td><td>Taha</td><td>Stock availability requests; Owner/Admin decide; storefront reflects it</td><td>0010_stock_requests</td></tr>
+<tr><td>4A</td><td>Ahmed</td><td>Customer address-change requests; Owner/Admin apply or decline</td><td>0011_address_requests</td></tr>
+<tr><td>4B</td><td>Ahmed</td><td>Cancellation before dispatch; five Needs attention groups</td><td>0012_cancellation</td></tr>
+<tr><td>5A</td><td>Ahmed</td><td>Refund applications, review, paid-outside record</td><td>0013_refunds</td></tr>
+<tr><td>5B</td><td>Ihtesham</td><td>Dispatch performance report with excluded count; full demo path</td><td>0014_reporting_views</td></tr>
+<tr><td>5C</td><td>Ihtesham</td><td>Users, roles, Admin &amp; Health, offline conflicts review</td><td>none</td></tr>
+</table></div>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h3>Ibrahim</h3>1A, 1B, 1C, 1E + Overall Process Lead (Gate 1 sign-off, plan.md history, workflow evidence log, Git workflow).</div>
+<div class="card"><h3>Ihtesham</h3>1D, 1F, 5B, 5C + Docker/scaffold maintenance and ADRs.</div>
+<div class="card"><h3>Taha</h3>2A, 2C, 3.</div>
+<div class="card"><h3>Ahmed</h3>2B, 4A, 4B, 5A + Gate 5 final end-to-end check.</div>
+</div>
+<p class="sub" style="margin-top:12px">Each person must be able to explain every slice’s purpose at a high level, and own theirs in depth. Rubric Criterion 6 tests exactly this.</p>
+</section>
+
+<section id="explain">
+<h2>Slices explained</h2>
+<p class="sub">A slice is one small feature built top to bottom (screen, API, business rules, database, tests) that a named person can actually use. Each slice adds its own migration on top of the previous one.</p>
+
+<h3 style="margin:18px 0 8px"><span class="tag">Phase 1</span>Customer and staff basics</h3>
+<div class="grid">
+<div class="card"><h3>1A · Sign in &amp; land in the right place <small>(Ibrahim)</small></h3>Email/password sign-in, plus simulated Google/Apple customers. Each role lands on its own page. Includes the RBAC permission map, sessions, CSRF and the append-only audit log. Everything later depends on it.</div>
+<div class="card"><h3>1B · Customer places an order <small>(Ibrahim)</small></h3>Browse, bag, checkout. The server computes the price; a changed price returns <code>PRICE_CHANGED</code>. A double click creates one order (idempotency). Customers see only their own orders in My orders.</div>
+<div class="card"><h3>1C · Confirmation email &amp; status link <small>(Ibrahim)</small></h3>The email row is saved in the same transaction as the order and sent after commit. The customer opens a token tracking link. Admin/Owner read the mock outbox.</div>
+<div class="card"><h3>1D · Admin manages the catalogue <small>(Ihtesham)</small></h3>Admin/Owner add products with phone photos and set the delivery charge. The customer sees both on the storefront.</div>
+<div class="card"><h3>1E · Staff queue &amp; manual orders <small>(Ibrahim)</small></h3>A scoped queue (staff never see unpaid orders). Search by order number, name, tracking number or exact phone. Admin/Owner/Intake can create manual orders, e.g. from a phone call or WhatsApp.</div>
+<div class="card"><h3>1F · Payment verification <small>(Ihtesham)</small></h3>Customer pays via the mock gateway, or Admin confirms manually. <code>PENDING_PAYMENT</code> becomes <code>PAID</code>. The amount must match exactly; mismatches are stored as rejected with a reason.</div>
+</div>
+
+<h3 style="margin:22px 0 8px"><span class="tag">Phase 2</span>Fulfilling the order</h3>
+<div class="grid">
+<div class="card"><h3>2A · Staff workspace &amp; checklist <small>(Taha)</small></h3>Five-step parcel checklist on a paid order. Picker/packer does steps 1–2, inspector 3–5, full staff all. A lock stops two people working the same step. Owner can switch on Admin staff-mode.</div>
+<div class="card"><h3>2B · Dispatch &amp; delivery <small>(Ahmed)</small></h3>An authorized user dispatches once with a tracking number. Dispatch is blocked until the checklist is complete. Delivery is then confirmed.</div>
+<div class="card"><h3>2C · Offline mode <small>(Taha)</small></h3>Staff keep working without internet. Owner/Admin can dispatch offline only under the Owner override. Conflicts are reviewed later.</div>
+<div class="card"><h3>3 · Stock availability requests <small>(Taha)</small></h3>Staff report an item out of stock; Owner/Admin decide; the storefront reflects the decision.</div>
+</div>
+
+<h3 style="margin:22px 0 8px"><span class="tag">Phase 3</span>Exceptions and reporting</h3>
+<div class="grid">
+<div class="card"><h3>4A · Address change requests <small>(Ahmed)</small></h3>A customer reports a wrong address; Owner/Admin apply or decline.</div>
+<div class="card"><h3>4B · Cancellation &amp; Needs attention <small>(Ahmed)</small></h3>Owner/Admin cancel before dispatch. Five groups flag problems: <code>PAYMENT_ISSUE</code>, <code>SLA_OVERDUE</code>, <code>OFFLINE_CONFLICT</code>, <code>STOCK_ISSUE</code>, <code>ADDRESS_CHANGE_REQUEST</code>.</div>
+<div class="card"><h3>5A · Refund applications <small>(Ahmed)</small></h3>Staff submit, Owner/Admin review, with an optional record for refunds paid outside the system.</div>
+<div class="card"><h3>5B · Dispatch performance report <small>(Ihtesham)</small></h3>Owner/Admin read a report that shows the excluded-order count. Also runs the full demo path.</div>
+<div class="card"><h3>5C · Users, roles &amp; Admin &amp; Health <small>(Ihtesham)</small></h3>Manage users and roles, read system health, review offline conflicts. No new migration.</div>
+</div>
+
+<h3 style="margin:22px 0 8px">How they connect</h3>
+<div class="card"><p style="margin:0"><b>1A → 1B → 1C → 1D → 1E → 1F → 2A → 2B → 2C → 3 → 4A → 4B → 5A → 5B → 5C</b></p>
+<p style="margin:8px 0 0;color:var(--muted)">Each slice depends on the one before. You can’t check out (1B) without sign-in (1A). Staff can’t pack (2A) until payment makes an order <code>PAID</code> (1F). That is why the plan is ordered this way.</p></div>
+
+<h3 style="margin:22px 0 8px">One-liners for Ibrahim’s slices</h3>
+<div class="grid">
+<div class="card"><span class="tag">1A</span>Who you are and what you are allowed to do.</div>
+<div class="card"><span class="tag">1B</span>How a customer safely places an order.</div>
+<div class="card"><span class="tag">1C</span>How the customer gets proof and tracking.</div>
+<div class="card"><span class="tag">1E</span>How staff find and create orders without seeing what they should not.</div>
+</div>
+</section>
+
+<section id="tech">
+<h2>3. Technologies used</h2>
+<div class="grid">
+<div class="card"><h3>Frontend</h3>React + Vite web client. Shows status in text and colour; keyboard-usable.</div>
+<div class="card"><h3>Backend</h3>Node 22, one Express API. <b>Zod</b> validates input; <code>requirePermission</code> and <code>staffOrderScope</code> enforce access.</div>
+<div class="card"><h3>Database</h3>PostgreSQL 16 via <b>Prisma</b> plus parameterised SQL. Triggers, CHECK constraints, role grants (app role has no DELETE/TRUNCATE).</div>
+<div class="card"><h3>Testing</h3>Unit/API tests (<code>npm test</code>), SQL tests (<code>test:sql</code>), <b>Playwright</b> browser tests, lint, typecheck, format check.</div>
+<div class="card"><h3>Ops</h3>Docker Compose, OpenAPI docs, Git branches <code>slice/&lt;id&gt;-&lt;name&gt;</code>, tags and merges.</div>
+<div class="card"><h3>AI tooling</h3>Claude Code / AI agent used for planning, HITL plans, implementation and drafting. Humans approve and decide.</div>
+</div>
+</section>
+
+<section id="terms">
+<h2>4. Key terms to know cold</h2>
+<dl>
+<div><dt>Vertical slice</dt><dd>A thin feature cutting through UI, API, domain, database and tests that a named person can use end to end. Opposite of building layers separately.</dd></div>
+<div><dt>HITL / AFK</dt><dd>Human-in-the-loop: AI proposes a plan, a human approves before code. AFK: AI works away from keyboard on low-risk work (e.g. UI of 5C). Risky slices (auth, payment, uploads) are HITL.</dd></div>
+<div><dt>Accept / Revise / Reject</dt><dd>The human decision after review of each slice, recorded in plan.md section 10 and the workflow log.</dd></div>
+<div><dt>Gates 1–5</dt><dd>1 scope and plan; 2 design and tests; 3 works end to end in mock mode; 4 verification evidence; 5 final acceptance (Ahmed).</dd></div>
+<div><dt>RBAC</dt><dd>Role-based access control. A permission map (e.g. <code>orders.read</code>, <code>dispatch.create</code>) is shared by API, web and DB tests.</dd></div>
+<div><dt>staffOrderScope</dt><dd>Reusable filter so staff see only orders in their scope (never unpaid ones); used by both list and detail.</dd></div>
+<div><dt>CSRF / HttpOnly session</dt><dd>Server sessions in HttpOnly cookies (no tokens in browser storage) plus CSRF protection on state-changing requests.</dd></div>
+<div><dt>Idempotency</dt><dd>Repeating the same request (double click, retry) creates one order. Uses a <code>request_id</code> key serialised by a transaction-scoped advisory lock.</dd></div>
+<div><dt>Server-side pricing / PRICE_CHANGED</dt><dd>Totals computed with decimal arithmetic on the server. Client sends expected total; mismatch returns <code>PRICE_CHANGED</code> so the customer consents to the new price.</dd></div>
+<div><dt>Email outbox</dt><dd>The email row is inserted in the same transaction as the order, delivered by an <code>EmailAdapter</code> after commit. Failure is audited and never fails the order.</dd></div>
+<div><dt>Append-only audit</dt><dd>Audit log rows can’t be updated or deleted (DB-enforced). Contains no address or phone.</dd></div>
+<div><dt>Lifecycle trigger / set-once columns</dt><dd>DB-level rules: only valid status transitions allowed; some columns can be written once. Protects data even if app code has a bug.</dd></div>
+<div><dt>Exact phone search + rate limit</dt><dd>Phone is a sensitive key, so search is exact on a normalised value (<code>orders_phone_normalized_idx</code>), with its own rate limit, not fuzzy.</dd></div>
+<div><dt>Mock adapters</dt><dd>Payment, email, courier and OIDC are swappable interfaces with mock implementations, so the demo needs no external accounts.</dd></div>
+<div><dt>CCP</dt><dd>Complex Computing Problem analysis: complexity, alternatives, trade-offs, integration, evaluation, feasibility, ethics.</dd></div>
+<div><dt>PII</dt><dd>Personally identifiable information. Kept out of logs, emails and audit.</dd></div>
+<div><dt>Needs attention</dt><dd>Five groups: <code>PAYMENT_ISSUE</code>, <code>SLA_OVERDUE</code>, <code>OFFLINE_CONFLICT</code>, <code>STOCK_ISSUE</code>, <code>ADDRESS_CHANGE_REQUEST</code>.</dd></div>
+</dl>
+</section>
+
+<section id="rubric">
+<h2>5. Rubric map: what the TA scores</h2>
+<div class="tbl"><table>
+<tr><th>Criterion</th><th>Pts</th><th>What to show / say</th></tr>
+<tr><td>1. Validate, Plan &amp; plan.md evolution</td><td class="pts">15</td><td>Open plan.md: change log v01 (Shopify) → v02 (5 slices) → v03 (15 vertical slices) → v03.1 (ownership) → v03.2 (1A addendum) → v03.3. Show git history for retrievable versions and why the plan changed (Shopify dropped for standalone).</td></tr>
+<tr><td>2. AI-native slice workflow</td><td class="pts">20</td><td>Walk the 9-step slice loop (scope, design check, tests first, HITL plan, implement, conformance review, quality gates, decision, merge). Give one real example of a correction loop: test 1E-A11 passed only with leftover data, found on a fresh DB and fixed.</td></tr>
+<tr><td>3. Working product</td><td class="pts">25</td><td>Live: customer sign-in → order → My orders; email in outbox; status link; staff queue, phone search, manual order; then later slices (payment, checklist, dispatch…).</td></tr>
+<tr><td>4. Integration, validation, deployment</td><td class="pts">15</td><td>Run checks (lint, typecheck, tests), show edge cases (double submit, PRICE_CHANGED, customer A can’t see customer B), run via README/Docker.</td></tr>
+<tr><td>5. CCP analysis &amp; judgment</td><td class="pts">15</td><td>Use the 8-point CCP in the report: advisory lock vs ON CONFLICT, outbox vs synchronous email, exact vs fuzzy phone, sessions vs JWT, ethics/privacy.</td></tr>
+<tr><td>6. Evidence, demo, participation</td><td class="pts">10</td><td>Evidence logs, Git commits per member, each member explains and defends. TA fills this.</td></tr>
+</table></div>
+<p class="sub" style="margin-top:10px">Late penalty is on obtained marks (20% for 1–10 min up to zero after two days). Missed demos get zero. Bring the printed rubric with the self-assessment filled for criteria 1–5.</p>
+</section>
+
+<section id="qa">
+<h2>6. Likely questions and model answers</h2>
+<p class="sub">Click a question to open the answer. Practise answering aloud before opening.</p>
+
+<details><summary>What problem does OrderFlow AI solve, and for whom?</summary><div class="a"><p>A small Pakistani home-decoration shop that takes orders informally. The system gives customers online ordering and gives staff a controlled queue, so each role sees only what it should and totals, order numbers and emails stay correct under retries and races.</p></div></details>
+
+<details><summary>Why vertical slices instead of building frontend, backend and database separately?</summary><div class="a"><p>Every slice ends in something a named person can use and a reviewer can see without waiting for later work. It reduces integration risk, makes AI tasks small enough to review, and each slice has its own migration, tests and decision. No foundation slice: scaffolding is built inside the first slice that needs it.</p></div></details>
+
+<details><summary>Explain your AI-native workflow. Where is the human?</summary><div class="a"><p>Per slice: scope → design check → tests first → HITL plan (agent proposes, human approves, wireframes too) → implement → conformance review by a different member → quality gates → human decision (Accept/Revise/Reject) → human merge. Agents can’t record decisions or sign-offs; those are human-only per AGENTS.md.</p></div></details>
+
+<details><summary>Why were some slices HITL and others AFK?</summary><div class="a"><p>Risk. Authentication, payment, file upload, authorization, dispatch and stock holds are HITL because mistakes are costly. 5C’s UI is AFK because it is lower risk, but its role rules remain HITL.</p></div></details>
+
+<details><summary>How did plan.md evolve? Why did the plan change?</summary><div class="a"><p>v01 was a Shopify and native design. v02 became a standalone web app with five slices after the Gate 1 review. v03 made all slices vertical (15), removing foundation/hardening slices. v03.1 rewrote ownership per slice. v03.2 added the human-approved 1A addendum (email/password and simulated Google/Apple). v03.3 logs 1C, 1D and 1E implementation. The change log is append-only and history is in Git.</p></div></details>
+
+<details><summary>How do you stop a customer being charged a different price than they saw?</summary><div class="a"><p>The server computes the price with decimal arithmetic. The client sends its expected total; if it differs, the API returns <code>PRICE_CHANGED</code> and the customer must confirm the new total.</p></div></details>
+
+<details><summary>What happens if a customer double-clicks Place Order?</summary><div class="a"><p>Idempotency: the same <code>request_id</code> is serialised by a transaction-scoped advisory lock, so only one order is created and the retry returns it. Tested in 1B-A13.</p></div></details>
+
+<details><summary>Why an advisory lock instead of INSERT … ON CONFLICT DO NOTHING?</summary><div class="a"><p>Both give the same behaviour; we chose the lock to serialise concurrent identical requests cleanly. Trade-off acknowledged in the CCP alternatives.</p></div></details>
+
+<details><summary>Why an email outbox rather than just sending the email?</summary><div class="a"><p>The outbox row is written in the same transaction as the order, so an order never exists without its email record and vice versa. Delivery happens after commit through an adapter; if sending fails, it’s audited but the order still succeeds.</p></div></details>
+
+<details><summary>How do you enforce roles? What if a developer forgets a check?</summary><div class="a"><p>Two layers: <code>requirePermission</code> and <code>staffOrderScope</code> in the API, and database rules (lifecycle trigger, CHECK constraints, role grants). Every endpoint has a permission key and a role-denial test; test 1A-04 compares the permission map with migrated roles.</p></div></details>
+
+<details><summary>How do you protect customer data and privacy?</summary><div class="a"><p>Customers read only their own orders; staff only orders in scope; no address or phone in logs, emails or audit; HttpOnly cookies; CSRF; exact phone search with rate limit; synthetic demo data.</p></div></details>
+
+<details><summary>Why server sessions and not JWTs?</summary><div class="a"><p>HttpOnly session cookies keep credentials out of browser storage (XSS exposure) and let the server revoke sessions. Trade-off: server state.</p></div></details>
+
+<details><summary>Why exact phone search and not partial?</summary><div class="a"><p>Phone numbers are sensitive; partial search enables enumeration. Exact normalised matching with its own rate limit protects privacy at some convenience cost.</p></div></details>
+
+<details><summary>What testing did you do and what were the results?</summary><div class="a"><p>On the 1A–1E package: lint, typecheck, format clean; <code>npm test</code> 126/126 (after fixing 1E-A11); SQL 39/39; Playwright 22 passed, 1 opt-in skipped. On final main with all 15 slices: 315/315 unit/API, 107/107 SQL, 33 browser passed. Case counts: 64 (1A), 44 (1B), 20 (1C), 30 (1E).</p></div></details>
+
+<details><summary>Tell me about a bug the AI introduced and how you caught it.</summary><div class="a"><p>AI-delivered test 1E-A11 only passed because other tests left data behind. We found it on a fresh database and fixed test isolation. Lesson: run on a fresh DB each time and don’t trust green tests blindly.</p></div></details>
+
+<details><summary>What about performance?</summary><div class="a"><p>Queue API p95 was 12 ms originally and 20 ms on final main; first render 747 ms and 320 ms with 100 orders, on development machines. It’s not a load test. Queue uses paging and indexes (<code>orders_queue_idx</code>).</p></div></details>
+
+<details><summary>Can this scale?</summary><div class="a"><p>One API process and one PostgreSQL instance suit a single shop. Paging and indexes help; we’d measure on the target host. Long-lived test databases slowed browser tests, showing the need for fresh DBs.</p></div></details>
+
+<details><summary>What would you do differently / what are the limitations?</summary><div class="a"><p>Be honest: some Gate 4 decisions, cross-member conformance reviews and manual device checks aren’t recorded; README/AGENTS.md have stale lines; payments and email are mocks; no five-participant usability study. Next steps: real gateway, load testing, record the missing reviews.</p></div></details>
+
+<details><summary>Which part did YOU write and how do we verify it?</summary><div class="a"><p>Name your slices and point to Git: branch <code>slice/&lt;id&gt;-&lt;name&gt;</code>, commits, merges and tags. The report says contributions are attributed by Git, not asserted. Be ready to open a file and explain it.</p></div></details>
+
+<details><summary>How was AI used, and is the code really yours?</summary><div class="a"><p>AI generated and revised code under human-approved plans. Humans reviewed, modified, tested and made every Accept/Revise/Reject decision. AI use is disclosed in the report and the workflow log. Be ready to explain any file you own.</p></div></details>
+
+<details><summary>What does a trigger do for you that application code cannot?</summary><div class="a"><p>It enforces rules even when a bug or a different client bypasses the app: only legal status transitions, set-once columns, append-only audit. The app role has no DELETE/TRUNCATE.</p></div></details>
+</section>
+
+<section id="weak">
+<h2>7. Weak spots: be honest, don’t bluff</h2>
+<div class="card warn"><ul class="t">
+<li>Gate 4 Accept/Revise/Reject is recorded in plan.md only for 1A (and 1B scope). Other slices’ decisions are not recorded. Say so, and explain what you did instead.</li>
+<li>Cross-member conformance reviews and manual device/assistive-tech checks are not recorded.</li>
+<li>Docker Compose was verified only in the original runs.</li>
+<li>README and AGENTS.md contain stale statements (README says no app code exists; <code>db:reset</code> listed but missing).</li>
+<li>Payment, email, courier and Google/Apple are mocks.</li>
+<li>Timings are development-machine figures, not load tests.</li>
+</ul></div>
+</section>
+
+<section id="script">
+<h2>8. Suggested demo script (about 10 minutes)</h2>
+<ol class="script card">
+<li><b>Intro (30 s):</b> problem, roles, 15 slices, four owners.</li>
+<li><b>plan.md and Git (1 min):</b> change log, slice table, decisions section, <code>git log</code>, branches and tags.</li>
+<li><b>Customer flow (2 min):</b> sign in → browse → bag → checkout → order number → My orders. Double-click once to show idempotency.</li>
+<li><b>Email (1 min):</b> open the mock outbox, click the status link; show customer B cannot open customer A’s order.</li>
+<li><b>Staff flow (2 min):</b> Admin queue, exact phone search, manual order; show staff cannot see unpaid orders.</li>
+<li><b>Later slices (2 min):</b> payment → PAID, checklist, dispatch, delivery, report (owners present their own).</li>
+<li><b>Checks (1 min):</b> run lint/typecheck/tests or show saved logs in <code>verification/logs/</code>.</li>
+<li><b>CCP and limits (1 min):</b> two trade-offs, privacy, honest limitations.</li>
+</ol>
+<div class="card"><h3>Before you walk in</h3><ul class="t">
+<li>Fresh database and seeded demo users; app running; backup screen recording.</li>
+<li>Printed rubric with criteria 1–5 self-assessed; group details filled.</li>
+<li>Know the demo logins and which role lands where.</li>
+<li>Each member rehearses their slices and one decision they made.</li>
+</ul></div>
+</section>
+</main>
+<footer>Good luck! Know your slices, show the evidence, and answer honestly.</footer>
+</body>
+</html>
