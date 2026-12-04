@@ -28,24 +28,24 @@ The test database was migrated from empty during the first test setup; subsequen
 |---|---|---|---|---|---|
 | 1A-01 / Sc32 | F | Sign in as Owner, Admin, each staff profile, and both customers; read `/me`; sign out. | Seeded roles are preserved; staff land on `/orders`, customers on `/shop`; sign-out ends the session. | All seven demo sign-ins landed correctly; sign-out succeeded and `/me` returned 401. | PASS |
 | 1A-02 / Sc32 | F | Create a new account through mock OIDC and sign in. | One customer role; `/me` returns the token name and customer permissions. | New-account E2E passed; provisioned as customer and landed on `/shop`. | PASS |
-| 1A-03 / FR-05 | F | Call `/me` for Picker, Inspector, Full, Admin, and Owner. | Allowed steps are 1–2, 3–5, 1–5, none, and 1–5 respectively. | Returned checklist-step sets matched for every role. | PASS |
-| 1A-04 / §2.2 | F | Compare shared permission map and migrated database roles and grants. | Exact match; retired role and permission keys are absent. | Database/shared permission comparison passed. | PASS |
+| 1A-03 / FR-05 | F | Call `/me` for Picker, Inspector, Full, Admin, and Owner. | Allowed steps are 1 to 2, 3 to 5, 1 to 5, none, and 1 to 5 respectively. | Returned checklist-step sets matched for every role. | PASS |
+| 1A-04 / section 2.2 | F | Compare shared permission map and migrated database roles and grants. | Exact match; retired role and permission keys are absent. | Database/shared permission comparison passed. | PASS |
 | 1A-05 / FR-14 | F | Call `/health` while PostgreSQL is available. | 200 healthy status with no connection details or secrets. | Returned 200 with app and database healthy; body contained no connection string or password. | PASS |
 | 1A-06 / FR-13 | F | Commit an allowed audit event, then roll back another event. | Committed event remains; rolled-back event does not. | Event count increased on commit and remained unchanged after rollback. | PASS |
 | 1A-07 / NFR-08 | F | Build and start Compose; run guarded seed. | PostgreSQL, migrate, API, mock OIDC, and web are available; demo identities exist. | Four long-running services healthy; migration exited 0; guarded seed completed. | PASS |
 | 1A-08 / Sc28, FR-13 | N | Attempt an audit event with an unapproved `details` key. | Rejected by the per-event allowlist; no event stored. | Returned `VALIDATION_FAILED`; audit count was unchanged. | PASS |
 | 1A-09 / Sc28 | N | Access `/me` without a session, with a tampered cookie, and after session expiry. | 401 `UNAUTHENTICATED`; no identity data returned. | Missing/tampered cookies returned 401; a valid session expired after 12 hours. | PASS |
 | 1A-10 / NFR-04 | N | Sign out with missing, wrong, and another user's CSRF token, then the correct token. | Invalid tokens return 403 without ending the session; correct token succeeds. | Invalid attempts returned 403 and preserved the session; correct token returned 204. | PASS |
-| 1A-11 / §2.4 | N | Validate expired, wrong-audience, wrong-issuer, and bad-signature ID tokens; submit wrong callback state. | Rejected; no session or new user is created. | All four tokens were rejected; wrong state returned 401 with user count unchanged. | PASS |
+| 1A-11 / section 2.4 | N | Validate expired, wrong-audience, wrong-issuer, and bad-signature ID tokens; submit wrong callback state. | Rejected; no session or new user is created. | All four tokens were rejected; wrong state returned 401 with user count unchanged. | PASS |
 | 1A-12 / Sc28 | N | Exercise every seeded role against every permission key. | API allows only the PRD matrix; Admin checklist permissions are denied by default. | All role/permission endpoint combinations matched the matrix; denied requests returned 403. | PASS |
 | 1A-13 / Sc32 | N / SQL | Assign customer and staff roles in both directions through service and database. | Both mixed-role assignments are rejected. | Service checks and database exclusion trigger rejected both directions. | PASS |
 | 1A-14 / Sc66 | N | Concurrently provision the same new OIDC subject twice. | Both operations succeed with one user and one customer role row. | Both returned the same user ID; exactly one user and customer role row existed. | PASS |
 | 1A-15 / NFR-04 | N | Inspect session cookie, browser storage, and request logs after sign-in. | HttpOnly/SameSite set, Secure configurable, no token browser storage or PII in logs. | E2E cookie flags and empty local/session storage passed; captured API logs contained no identity data. | PASS |
-| 1A-16 / §2.4 | N | Customer opens `/orders` and calls a staff permission endpoint. | UI displays no-access; API returns 403. | No-access page and API `FORBIDDEN` response passed. | PASS |
+| 1A-16 / section 2.4 | N | Customer opens `/orders` and calls a staff permission endpoint. | UI displays no-access; API returns 403. | No-access page and API `FORBIDDEN` response passed. | PASS |
 | 1A-17 / Sc18 | SQL | UPDATE and DELETE audit rows as Owner and app; INSERT as app. | Updates/deletes are rejected; inserts are permitted. | Owner trigger and app privileges rejected modifications; app insert succeeded. | PASS |
-| 1A-18 / §8.5 | SQL | Check app SELECT/INSERT/UPDATE grants, forbidden privileges, and read-only base-table access. | App has only intended table/column access, no DELETE/TRUNCATE; RO cannot read base tables. | Allowed app operations succeeded; forbidden operations and RO base-table SELECT were rejected. | PASS |
-| 1A-19 / §8.3 | SQL | Insert two users with the same OIDC subject. | Second insert is rejected by uniqueness constraint. | Duplicate subject insert was rejected. | PASS |
-| 1A-20 / §8.3 | SQL | Apply `0001_identity` to an empty test database and deploy again. | Initial migration succeeds; subsequent deploy is a no-op. | Fresh migration succeeded; repeat deploy was a no-op with one completed migration record. | PASS |
+| 1A-18 / section 8.5 | SQL | Check app SELECT/INSERT/UPDATE grants, forbidden privileges, and read-only base-table access. | App has only intended table/column access, no DELETE/TRUNCATE; RO cannot read base tables. | Allowed app operations succeeded; forbidden operations and RO base-table SELECT were rejected. | PASS |
+| 1A-19 / section 8.3 | SQL | Insert two users with the same OIDC subject. | Second insert is rejected by uniqueness constraint. | Duplicate subject insert was rejected. | PASS |
+| 1A-20 / section 8.3 | SQL | Apply `0001_identity` to an empty test database and deploy again. | Initial migration succeeds; subsequent deploy is a no-op. | Fresh migration succeeded; repeat deploy was a no-op with one completed migration record. | PASS |
 
 ## Customer sign-in mode follow-up
 
@@ -63,3 +63,142 @@ Branch: `feat/customer-sign-in-modes`
 | `docker compose --env-file .env.example up --build -d mock-oidc api web` | Rebuilt successfully; API, mock OIDC, web, and PostgreSQL reported healthy. |
 
 The customer CTA tests verify that Email, Google, and Apple use `portal=customer&mode=sign-in`, and account creation uses `portal=customer&mode=sign-up`. The mock issuer renders only the selected form; an omitted mode retains both forms. The internal staff portal remains unchanged.
+
+---
+
+# Slice 1B test evidence (customer places an order)
+
+Date: 2026-11-27
+Branch: `slice/1B-customer-order`
+Environment label: **native run** (sandbox, 2 vCPU, Node 22.23.5, PostgreSQL 16.15 started natively, system Google Chrome for Playwright). Docker is not available in this sandbox, so the Docker Compose rebuild is **not verified** here and is listed as a human task below.
+Method: tests were written first and run red (the SQL tests failed with `relation "orders" does not exist`, the API tests failed because the products table and routes were missing, the money test failed on the missing module), then the implementation was added.
+
+## Quality gate results
+
+| Command or check | Actual result |
+|---|---|
+| `npm run lint` | Passed. |
+| `npm run typecheck` | Passed. |
+| `npm run format:check` | Passed. |
+| `npm test` | Passed: 74 tests in 8 files (44 from Slice 1A, 25 API tests for 1B, 5 web money unit tests). |
+| `npm run test:sql` | Passed: 17 tests in 2 files (6 from Slice 1A, 11 for 1B). |
+| `npm run test:e2e` (system Chrome, API restarted first to reset the sign-in limiter) | Passed: 17 tests (14 from Slice 1A, 3 for 1B; the 1B journey test has six named steps). |
+| Public product list latency (`GET /api/v1/storefront/products`, 8 products, 200 sequential requests, local) | p50 2.6 ms, p95 5.4 ms, max 41.4 ms. Local, single machine; this is not a load test. |
+
+## Slice 1B cases
+
+| Case / Scenario | Condition | Result |
+|---|---|---|
+| 1B-S01 | `0002_orders` exists; deploy twice | PASS: one completed migration record. |
+| 1B-S02 | Order numbers unique `OF-NNNNNN`; set-once | PASS |
+| 1B-S03 / Sc65 | `total = subtotal + delivery`; non-negative money | PASS |
+| 1B-S04 | STOREFRONT needs customer and email; MANUAL has no customer; source set | PASS |
+| 1B-S05 | Token format, unique, set-once; customer set-once | PASS |
+| 1B-S06 | Lifecycle graph: all 8 allowed pairs succeed, every other pair is rejected | PASS |
+| 1B-S07 | Item `line_total = unit_price x quantity`, quantity 1..20 | PASS |
+| 1B-S08 | Checklist step 1..5, unique per order, completion flag consistent | PASS |
+| 1B-S09 | `(actor, request_id)` unique | PASS |
+| 1B-S10 | App role: insert and `FOR SHARE` read only; no UPDATE, DELETE or TRUNCATE; RO role has no base table access | PASS |
+| 1B-S11 / Sc65 | Timestamp CHECKs (dispatch needs payment time and order, delivery needs dispatch and deliverer) | PASS |
+| 1B-A01 | Public list hides `HIDDEN`, shows `OUT_OF_STOCK` | PASS |
+| 1B-A02 / Sc1 | Order from server prices, 5 checklist rows, audit allowlist, token not returned | PASS |
+| 1B-A03 | Anonymous create returns 401 | PASS |
+| 1B-A04 | Missing or wrong CSRF returns 403 | PASS |
+| 1B-A05 / Sc2 | Client prices and totals ignored | PASS |
+| 1B-A06, A07 | `PRICE_CHANGED` with `current_total`, decimal comparison | PASS |
+| 1B-A08 / Sc47 | Hidden, out-of-stock and unknown products return 422 with ids; nothing created | PASS |
+| 1B-A09, A10 | 14 invalid bodies return 400; boundary values accepted | PASS |
+| 1B-A11 to A15 | Idempotent replay, different payload 409, 5 concurrent duplicates create one order, no PII stored, failures not stored | PASS |
+| 1B-A16 | Per-user rate limit (10 per hour), other users unaffected | PASS |
+| 1B-A17 / Sc17 | `/my/orders` returns only own orders | PASS |
+| 1B-A18, A19 | Foreign and unknown order number give an identical 404; customer DTO has no internal fields | PASS |
+| 1B-A20 to A22 / Sc31 | 401 without session; staff roles get 403 on customer routes and on create; customer gets 403 on a staff permission | PASS |
+| 1B-A23 / Sc37 (part) | No customer edit route after submission | PASS |
+| 1B-A24 | Idempotency hash is a 64-character digest | PASS |
+| 1B-A25 | A stored idempotency key with no readable order returns 409, not a server error | PASS |
+| 1B-W01 | Client money helper (BigInt minor units) | PASS |
+| 1B-E01 | Browse, filter, search, cm/in toggle, quick view, no internal wording | PASS |
+| 1B-E07 | A bag line for a product that is no longer sold is removed with a notice | PASS |
+| 1B-E02 to E06 | Bag survives reload, sign-in return to checkout, `PRICE_CHANGED` and `PRODUCT_UNAVAILABLE` messages (responses stubbed in the browser), single order on double click, awaiting-payment page with read-only address, other customer sees "Order not found", sign-out empties the bag | PASS |
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild with `--env-file .env.example` (human task; sandbox has no Docker). The grants file and migration were applied and re-applied natively through `npm run db:migrate`.
+- Manual checkout in a real browser by a person, and a review of the drafted product descriptions.
+- Scenario 37 second half (address request on another customer's order) belongs to Slice 4A by decision D12; 1B covers "no customer edit after submission".
+- Web fonts: the sandbox is offline, so screenshots show the Georgia fallback. The Google Fonts link is in `index.html` with `display=swap`.
+- The slide-out drawer and quick-view dialogs close with Escape and restore focus; they do not trap Tab focus. No assistive-technology testing was done.
+
+
+Review follow-up (2026-11-27): after review against the latest GitHub branch, `lucide-react` was removed again (decision D2), stale bag lines are pruned, the bag Checkout control is a real disabled button when an item is unavailable, and `npm run db:generate` now runs before `typecheck`, `build`, `test` and `test:sql` so a stale Prisma client cannot cause type errors after pulling new models. Re-run results above are from this follow-up.
+
+## Slice 1B local Compose run follow-up
+
+Date: 2026-11-27
+Branch: `S1B-Customer-order`
+Environment: local Docker Compose, Node 22, PostgreSQL 16.
+
+The initial browser run was against stale Slice 1A containers and an unseeded Compose database: the storefront endpoint returned 404 before rebuild, and the newly built endpoint returned an empty catalogue. After the user's approval, the current Slice 1B containers were rebuilt and the guarded seed was run against the configured local database.
+
+| Command or check | Actual result |
+|---|---|
+| `docker compose --env-file .env.example up --build -d api web mock-oidc` | Completed; API, web, mock OIDC, and PostgreSQL reported healthy. |
+| `ALLOW_DESTRUCTIVE_SEED=true node --env-file=.env.example --import tsx apps/api/scripts/seed.ts` | Completed; upserted the Owner, six demo identities, and eight catalogue products. |
+| `GET http://localhost:3000/health` and `GET http://localhost:4000/health` | Both returned healthy status. |
+| `GET http://localhost:3000/api/v1/storefront/products` | Returned HTTP 200 with all eight seeded products. |
+| `npm run lint`, `npm run typecheck`, `npm run format:check` | All passed. |
+| `npm test` | Passed: 74 tests in 8 files. |
+| `npm run test:sql` | Passed: 17 SQL tests in 2 files. |
+| `npm run test:e2e` | Passed: 17 Playwright tests, including the storefront journey and customer-isolation coverage. |
+
+This local Compose run supersedes the earlier note above that a Docker rebuild was not verified in the native sandbox. The human browser walkthrough and review of drafted product descriptions remain outstanding; no Accept decision is recorded.
+
+
+---
+
+# Slice 1C evidence
+
+Date: 2026-11-28
+Environment: native run in the agent sandbox (Node 22, PostgreSQL 16 started locally, Vite dev server, system Chrome). No Docker in this environment.
+Method: the SQL and integration tests were written first; the SQL file was run before the migration existed and failed with `relation "email_outbox" does not exist` (7 of 7 failed), then passed after the migration.
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Clean |
+| `npm run typecheck` | Clean |
+| `npm run format:check` | Clean |
+| `npm test` | 85 tests in 9 files passed |
+| `npm run test:sql` | 24 tests in 3 files passed |
+| `npm run test:e2e` (sandbox config using system Chrome) | 19 tests passed |
+
+| Case | What it checks | Result |
+|---|---|---|
+| 1C-S01 to S07 | One row per order, FK, status and error-code CHECKs, column-level UPDATE grant, no DELETE or TRUNCATE, read-only role denied, FAILED is final | PASS |
+| 1C-A01 / Sc36 | Exactly one `STORED` email created in the order transaction with order number, name and tracking link | PASS |
+| 1C-A02 | No address, phone, note or price in subject or body | PASS |
+| 1C-A03, A04 | Replay creates no second email; a refused order leaves no email | PASS |
+| 1C-A05 / Sc36 | Delivery failure: order still 201, row `FAILED`, audit event without PII | PASS |
+| 1C-A06, A07 | Owner and Admin read the outbox; 8 other roles 403; anonymous 401; paging and validation | PASS |
+| 1C-A08 | Status link returns exactly the seven status fields | PASS |
+| 1C-A09 | Wrong, missing, malformed token and unknown number give one identical 404 | PASS |
+| 1C-A10 / Sc29 | Per-IP rate limit returns 429 | PASS |
+| 1C-A11 | Audit allowlist rejects an extra key | PASS |
+| 1C-E01 to E04 | Owner reads email in the browser, visitor opens the link, bad links show one message, Staff has no outbox | PASS |
+| 1C-E05 | No horizontal overflow at 375 px on `/track` and the outbox | PASS |
+
+## Not verified here (be explicit)
+
+- Docker Compose rebuild (human task; no Docker in this environment). `docker-compose.yml` gained two variables for the API service.
+- A person reading an outbox email by eye, and confirming the wording.
+- The `Referrer-Policy: no-referrer` header for the web page itself: the Vite preview server cannot set per-route headers, so the page sets `<meta name="referrer">`; the API response header is tested.
+- Gate decisions: none recorded.
+
+---
+
+## Local integration results (agent)
+
+Results the Claude Code agent ran itself during the local integration (2026-11-29). Unit and SQL tests ran on a new disposable database each time; browser tests ran against isolated servers and the `orderflow_e2e` database. Counts are from this integration, not from the delivered text above. Per-slice detail: `docs/evidence/integration/<slice>.md`.
+
+| Slice | Run | lint / typecheck / format / build | Unit (npm test) | SQL (test:sql) | Browser |
+|---|---|---|---|---|---|
+| S1C | branch | exit 0 / 0 / 0 / 0 | 85 of 85 passed (9 files) | 24 of 24 passed (3 files) | confirmation-email: 2 of 2 passed |

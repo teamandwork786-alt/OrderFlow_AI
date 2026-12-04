@@ -1,6 +1,6 @@
 # plan.md: OrderFlow AI master plan
 
-**Plan version:** v03.1 | **Date:** 26 November 2026 | **Aligned to:** PRD v4.4, `docs/architecture.md` v4.4, `AGENTS.md` v4.4
+**Plan version:** v03.3 | **Date:** 28 November 2026 | **Aligned to:** PRD v4.4, `docs/architecture.md` v4.4, `AGENTS.md` v4.4
 **Status:** **Gate 1 pending.** No slice may start until the Gate 1 sign-off in section 9 is recorded by a human.
 **History:** v01 (Shopify and native edition) and v02 (seven slices, one up-front migration) are in the git history; the earlier prototype code is on branch `legacy/s1-prototype`.
 
@@ -435,6 +435,7 @@ The vertical order accepts a small, listed amount of change to earlier work, eac
 - The Needs attention component (2A) takes groups as data; slices 1F, 2C, 3 and 4A each add a group, and 4B checks all five.
 - Order creation (1B) calls `stock.isHeld` behind an interface that returns "not held"; Slice 3 supplies the real implementation.
 - Order creation gains the single `email_outbox` insert in 1C inside the same transaction.
+- The delivery charge in 1B is the typed config value `DELIVERY_CHARGE_PKR` (default `0.00`); Slice 1D replaces it with the `system_settings` value and re-runs the 1B order total tests.
 - `PATCH /settings/operations` (1D) accepts each new key when its slice seeds it.
 - The queue and detail components built in 1E are the ones 2A extends; nothing is thrown away.
 - SQL constraint tests are written in the slice that creates each object and re-run at every gate.
@@ -522,3 +523,4 @@ Each slice is signed off by the one person accountable for it (section 1). The f
 | 26 Nov 2026 | v03 | All slices made vertical at the planner's direction: 15 slices (1A to 1F, 2A to 2C, 3, 4A, 4B, 5A to 5C); no foundation or hardening slice (Gate 5 is a gate); migrations created per slice from `0001`; scenarios 16, 18, 29, 40, 49, 67, 68 re-owned; aligned to v4.4 documents | Team with AI agent |
 | 26 Nov 2026 | v03.1 | Team and ownership rewritten as per-slice end-to-end ownership (planner's review comment), mapped onto the 15 slice IDs, with the six unassigned slices distributed between Ihtesham, Taha and Ahmed; Gate 1 sign-off table made slice by slice; slice loop steps now name the slice owner so they no longer conflict with section 1 | Team with AI agent |
 | 27 Nov 2026 | v03.2 | Human-approved Slice 1A scope addendum: email/password mock sign-in, customer-selected account passwords, and fixed Google/Apple demo customer identities through OIDC | Ibrahim / AI agent |
+| 28 Nov 2026 | v03.3 | Slice 1C implemented by the AI agent and awaiting review: `0003_email_outbox`, mock email outbox, status link, Admin & Health shell. No gate or slice decision recorded; sections 9 and 10 unchanged | AI agent |

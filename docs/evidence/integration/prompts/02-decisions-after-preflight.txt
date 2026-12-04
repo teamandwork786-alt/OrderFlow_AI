@@ -1,0 +1,199 @@
+I have reviewed your preflight report and made the following decisions.
+
+DECISION 1 — APPROVE SLICE 1B MERGE INTO MAIN
+
+I approve merging S1B-Customer-order into local main.
+
+Use the recommended --no-ff merge:
+
+git merge --no-ff S1B-Customer-order \
+  -m "merge: Slice 1B customer order into main"
+
+Before merging:
+1. Verify the working tree is clean.
+2. Confirm the current branch and HEAD.
+3. Confirm the four Slice 1B commits:
+   - ad8339d feat(1B): customer places an order
+   - e6b645f fix(1B): review follow-up
+   - a3c8b28 test: run test files one at a time
+   - 31305b4 docs: record Slice 1B local Compose verification
+4. Confirm main has not changed unexpectedly.
+5. Confirm there are no unexpected files or changes in the merge.
+
+Then:
+6. Switch to local main.
+7. Merge S1B-Customer-order using --no-ff.
+8. Verify the resulting merge commit.
+9. Confirm main contains the complete Slice 1B implementation.
+10. Run the relevant Slice 1B tests on main.
+11. Report the merge commit hash, test results and git status.
+
+Do not push to GitHub.
+
+Do not create the pre-delivery-main tag yet. First complete the
+merge and report its verification results. We will confirm the
+tag separately.
+
+DECISION 2 — DELIVERY FOLDER CONFIRMED
+
+The correct delivery folder is:
+
+~/Downloads/orderflow-delivery/
+
+I confirm this is the intended delivery folder.
+
+You have already established that the extracted folder matches
+the ZIP contents.
+
+Continue inspecting the delivery package using this folder.
+
+Read and inspect:
+- DELIVERY_GUIDE.md
+- apply-slice.sh
+- verify-slice.sh
+- slice-manifest.txt
+- All 13 slice folders from S1C through S5C.
+
+Before applying any slice:
+1. Verify its base branch and expected parent slice.
+2. Check that its files match the current PRD and architecture.
+3. Identify any conflicts, missing files or unexpected changes.
+4. Report any discrepancy before applying it.
+
+Do not blindly copy or overwrite files.
+
+DECISION 3 — DATABASE SEEDING NOT APPROVED
+
+I DO NOT authorize running the seed script at this stage.
+
+The development database currently contains existing data:
+- 29 users
+- 2 orders
+- 5 order items
+- 367 audit events
+- 8 products
+
+Preserve all existing data.
+
+Specifically:
+- Do not run db:seed.
+- Do not set ALLOW_DESTRUCTIVE_SEED=true.
+- Do not reset either database.
+- Do not drop or recreate databases.
+- Do not truncate tables.
+- Do not run destructive migrations.
+- Do not modify existing records merely to make tests pass.
+
+The orderflow_test database also contains existing records.
+Do not reset it without first explaining exactly what the test
+process will delete and obtaining my explicit approval.
+
+Read-only database inspection is permitted.
+
+If testing requires a clean database, propose a separate,
+isolated test database instead of touching existing data.
+
+DECISION 4 — DOCKER CONTAINERS MUST KEEP RUNNING
+
+I DO NOT authorize stopping or restarting the existing containers.
+
+Keep these running:
+- ise_project-api-1
+- ise_project-web-1
+- ise_project-mock-oidc-1
+- ise_project-postgres-1
+
+Do not execute:
+docker compose down
+docker compose stop
+docker compose restart
+
+Do not stop individual containers either.
+
+If a port conflict prevents testing, find a safe alternative:
+- Use different ports for local processes.
+- Use an isolated Compose project if necessary.
+- Do not disrupt the currently running application.
+
+ENVIRONMENT AND .ENV FILE
+
+The current .env file is absent, and the existing Compose stack
+was started using .env.example.
+
+Do not generate random database passwords or change the
+credentials of the existing PostgreSQL roles.
+
+Preserve compatibility with the running PostgreSQL container
+and its existing roles:
+- orderflow_owner
+- orderflow_app
+- orderflow_ro
+
+Do not overwrite .env.example.
+
+Before creating a new .env file or changing environment
+configuration, explain the proposed changes and wait for my
+approval.
+
+PROJECT REQUIREMENTS AND GOVERNING DOCUMENTS
+
+Follow the latest OrderFlow AI PRD v4.4, Architecture v4.4,
+AGENTS.md v4.4 and the latest plan.md.
+
+These are the governing project documents.
+
+Important:
+- Follow the standalone OrderFlow storefront scope.
+- Do not reintroduce superseded Shopify-based requirements.
+- Do not introduce a native mobile application.
+- Live PayFast integration remains Phase 2.
+- Follow the planned slice sequence and acceptance criteria.
+- Do not silently change architecture, scope or requirements.
+- Do not mark human approval or sign-off on my behalf.
+
+GIT AND PROJECT SAFETY
+
+- Do not push commits to GitHub.
+- Do not modify remote branches.
+- Do not force-push.
+- Do not rewrite existing history.
+- Do not delete existing branches.
+- Do not discard uncommitted work.
+- Do not amend existing commits.
+- Do not modify PRD, architecture, AGENTS.md or plan.md
+  without reporting the proposed change and obtaining approval.
+- Do not create approval records or sign-off entries for me.
+
+NEXT STEPS
+
+Execute the approved Slice 1B merge first.
+
+After the merge:
+1. Verify the merged code and run the relevant tests.
+2. Report the merge commit hash.
+3. Report the test results.
+4. Confirm local main is clean.
+5. Finish inspecting the delivery package.
+6. Prepare a clear delivery/preflight report.
+7. Identify any issues that need my decision.
+
+Do not begin applying Slice 1C yet.
+
+Do not begin the next slice until I have reviewed the
+Slice 1B merge verification and the delivery/preflight report
+and explicitly approved proceeding.
+
+IMPORTANT EXECUTION RULE:
+
+You have permission to execute the Slice 1B merge described
+above. You have permission to inspect files, Git history,
+delivery contents and database metadata.
+
+You do NOT have permission to perform destructive database
+operations, stop containers, change environment credentials,
+push to GitHub or apply subsequent slices.
+
+If anything unexpected happens during the merge, stop and
+report it rather than attempting an automatic destructive fix.
+
+Start with the Slice 1B merge now.
